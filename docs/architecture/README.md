@@ -108,7 +108,7 @@ O administrador pode fazer tudo. Fora do rascunho, um gatilho do banco impede mu
 - **Lição arquivada:** volta ao ar quando uma versão nova dela é publicada.
 - **Pré-requisitos:** `LessonOrder` junta os pré-requisitos extras com a ordem das trilhas e recusa qualquer círculo, que trancaria as lições para sempre. Confere também ao reordenar.
 - **Markdown:** a API recusa HTML, imagem no meio do texto e links que não sejam http, https ou mailto. A tela também nunca interpreta HTML. São duas barreiras independentes.
-- **Uma tela só:** `LessonView` desenha a lição na prévia e, na parte 6, para o aluno.
+- **Uma tela só:** `LessonView` desenha a lição na prévia e para o aluno.
 
 ### Questões
 
@@ -123,8 +123,8 @@ As questões fazem parte da versão: são salvas com o rascunho, congelam com el
 - **Duas cobranças:** `QuestionRules.mismatches` recusa o salvamento de um gabarito sem sentido, como uma alternativa certa que não existe (`ANSWER_KEY_INVALID`). `QuestionRules.missing` só cobra o que falta escrever ao enviar para revisão. A dica, os comentários e as habilidades são opcionais, e uma lição pode não ter questões.
 - **`question_key`:** é o mesmo em todas as versões da questão, e nenhuma outra lição pode usá-lo. O histórico e a revisão do aluno vão seguir esse código.
 - **Correção:** `Grader` não usa banco nem rede. Nas lacunas, ignora espaços sobrando e aspas curvas do teclado do celular; maiúsculas contam, a não ser que o editor diga o contrário. Ao ordenar, trocar entre si dois blocos iguais não é erro. Em um erro, só comenta as alternativas erradas que foram marcadas, para não entregar o gabarito.
-- **Embaralhar:** o banco guarda os blocos na ordem certa. A parte 6 precisa embaralhá-los antes de enviar ao aluno.
-- **Uma tela só:** os componentes de `AnswerField` servem à prévia e, na parte 6, ao aluno.
+- **Embaralhar:** o banco guarda os blocos na ordem certa. `StudyQuestion.body` embaralha blocos e alternativas, sempre do mesmo jeito em cada passagem pela lição, e evita entregar os blocos já em uma ordem aceita.
+- **Uma tela só:** os componentes de `AnswerField` servem à prévia e ao aluno.
 
 ### Imagens
 
@@ -133,6 +133,17 @@ PNG, JPEG ou WebP de até 2 MB, reconhecidos pelos primeiros bytes do arquivo. F
 ### Auditoria
 
 Cada mudança publica um `ContentChanged`, e `AuditLog` o grava em `audit_logs` na mesma transação: ou ficam a mudança e o registro, ou nenhum dos dois. Fora de uma transação, a mudança falha. Assim, `content` não depende de `administration`. A tela de consulta chega na parte 12.
+
+## Estudo
+
+`content` entrega o catálogo como o visitante o vê, e `progress` junta a ele a matrícula e o estado de cada lição. Por isso `/learning-paths` e `/journeys/{slug}` são atendidos por `progress`. As respostas ficam em `assessment`.
+
+- **Lição liberada:** abre quando a anterior da trilha e os pré-requisitos extras estão concluídos (`LessonMap`). Lição fora do ar não conta. Quem já abriu uma lição não a perde se outra entrar antes dela.
+- **Trilha e jornada:** o pré-requisito entre trilhas só avisa. Uma jornada fica ativa por vez, e as trilhas dela começam sozinhas; as outras exigem **Começar a trilha**.
+- **Passagem pela lição (`lesson_sessions`):** fica presa à versão que o aluno abriu, mesmo que outra seja publicada. Abrir de novo retoma a mesma passagem.
+- **O que o aluno pode ver:** só `LessonSessions.result` decide. A dica vem no primeiro erro; a explicação e a solução, no acerto ou no terceiro erro. Ver a solução não resolve a questão: é preciso responder certo.
+- **Reenvio:** cada resposta leva um código gerado no navegador (`clientAttemptId`). Repetir o código devolve o mesmo resultado, sem contar outra tentativa. A passagem fica travada durante a correção, para dois envios simultâneos não se misturarem.
+- **Concluir:** chega na parte 7. Até lá, o banco e o mapa já entendem uma lição concluída, mas nenhum endereço da API conclui.
 
 ## Log sem dados pessoais
 
