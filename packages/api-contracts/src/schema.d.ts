@@ -166,6 +166,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/auth/providers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Diz quais formas de entrar estão ligadas, além do e-mail e senha */
+        get: operations["getLoginProviders"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/auth/google": {
         parameters: {
             query?: never;
@@ -190,7 +207,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Recebe o retorno do Google, abre a sessão e volta ao app */
+        /**
+         * Recebe o retorno do Google, abre a sessão e volta ao app
+         * @description Com sucesso, volta para /inicio. Se falhar, volta para /entrar com o motivo em erro, que pode ser google-cancelado, google-falhou, google-email, google-bloqueada, google-outra-conta ou google-indisponivel.
+         */
         get: operations["googleCallback"];
         put?: never;
         post?: never;
@@ -1374,6 +1394,9 @@ export interface components {
             /** @description Se não estiver vazia, o app pede o aceite antes de seguir. */
             pendingConsents: components["schemas"]["Consent"][];
         };
+        LoginProviders: {
+            google: boolean;
+        };
         UpdateMeRequest: {
             name: string;
         };
@@ -1383,9 +1406,16 @@ export interface components {
         };
         Profile: {
             universityCourse: string | null;
+            /**
+             * @description Como a pessoa quer começar, do zero, pelo nivelamento (parte 10) ou escolhendo as trilhas.
+             * @enum {string}
+             */
+            startingPoint: "FROM_SCRATCH" | "LEVEL_ASSESSMENT" | "CHOOSE_PATHS";
             /** @enum {string} */
             experienceLevel: "BEGINNER" | "BASIC" | "INTERMEDIATE" | "ADVANCED";
+            /** @description Códigos curtos escolhidos pela tela. */
             goals: string[];
+            /** @description Códigos curtos escolhidos pela tela. */
             priorKnowledge: string[];
             /**
              * @description Nome IANA.
@@ -2399,6 +2429,26 @@ export interface operations {
             400: components["responses"]["E400"];
             403: components["responses"]["E403"];
             410: components["responses"]["E410"];
+        };
+    };
+    getLoginProviders: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Sucesso */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LoginProviders"];
+                };
+            };
         };
     };
     startGoogleLogin: {

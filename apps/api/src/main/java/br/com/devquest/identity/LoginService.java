@@ -19,10 +19,19 @@ class LoginService {
         this.limiter = limiter;
     }
 
+    /** Quem errou a senha e depois criou outra não precisa esperar para entrar. */
+    void forgetFailures(String email, String ip) {
+        limiter.reset(pair(email, ip));
+    }
+
+    private static Limit pair(String email, String ip) {
+        return Limit.of("login-pair", email + " " + ip, 5);
+    }
+
     /** A situação da conta só aparece para quem acerta a senha. */
     User authenticate(String email, String password, String ip) {
         // O par e-mail + IP tem o limite curto: um estranho em outra rede quase não atrapalha o dono.
-        Limit pair = Limit.of("login-pair", email + " " + ip, 5);
+        Limit pair = pair(email, ip);
         List<Limit> shared = List.of(Limit.of("login-email", email, 50), Limit.of("login-ip", ip, 100));
         limiter.register(List.of(pair, shared.get(0), shared.get(1)));
 

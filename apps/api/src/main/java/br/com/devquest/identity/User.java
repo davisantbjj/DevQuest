@@ -2,7 +2,7 @@ package br.com.devquest.identity;
 
 import java.util.UUID;
 
-/** O hash da senha é nulo em contas que só usam o Google (parte 2). */
+/** O hash da senha é nulo em contas que só usam o Google. */
 record User(UUID id, String name, String email, String passwordHash, AccountStatus status) {
 
     @Override

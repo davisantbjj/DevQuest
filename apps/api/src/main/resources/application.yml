@@ -70,7 +70,15 @@ devquest:
   consents:
     # Ao mudar uma versão, mude também em apps/web/src/legal/versions.ts.
     terms-version: "0.1"
-    privacy-version: "0.1"
+    privacy-version: "0.2"
+  # Login com Google. Vazio: o botão não aparece. O segredo nunca entra no repositório.
+  google:
+    client-id: ${GOOGLE_CLIENT_ID:}
+    client-secret: ${GOOGLE_CLIENT_SECRET:}
+    authorization-uri: https://accounts.google.com/o/oauth2/v2/auth
+    token-uri: https://oauth2.googleapis.com/token
+    jwk-set-uri: https://www.googleapis.com/oauth2/v3/certs
+    issuer: https://accounts.google.com
   # Primeiro administrador. Vazio: nenhum é criado.
   admin:
     email: ${ADMIN_EMAIL:}

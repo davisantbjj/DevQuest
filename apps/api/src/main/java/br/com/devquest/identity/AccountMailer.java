@@ -79,6 +79,43 @@ class AccountMailer {
                 """.formatted(properties.webUrl()));
     }
 
+    Message passwordReset(UUID userId, String email, String token) {
+        return new Message(userId, email, "Crie uma nova senha no DevQuest", """
+                Olá!
+
+                Para criar uma nova senha no DevQuest, abra este link:
+
+                %s/nova-senha#%s
+
+                Ele vale por 30 minutos e funciona uma vez só.
+
+                Se você não pediu isso, ignore este e-mail. Sua conta continua como está.
+                """.formatted(properties.webUrl(), token));
+    }
+
+    Message passwordChanged(UUID userId, String email) {
+        return new Message(userId, email, "Sua senha do DevQuest mudou", """
+                Olá!
+
+                A senha da sua conta no DevQuest acabou de mudar, e a conta saiu de todos os aparelhos.
+
+                Se não foi você, crie outra senha agora:
+
+                %s/recuperar-senha
+                """.formatted(properties.webUrl()));
+    }
+
+    Message googleLinked(UUID userId, String email) {
+        return new Message(userId, email, "O Google foi ligado à sua conta no DevQuest", """
+                Olá!
+
+                Alguém entrou no DevQuest com a conta do Google deste e-mail. A partir de agora, dá para \
+                entrar pelo Google ou com a senha.
+
+                Se não foi você, proteja sua conta do Google e fale com quem cuida do DevQuest.
+                """);
+    }
+
     /** O token vai depois do #, parte do endereço que o navegador não envia a nenhum servidor. */
     private String confirmationLink(String token) {
         return properties.webUrl() + "/confirmar-email#" + token;

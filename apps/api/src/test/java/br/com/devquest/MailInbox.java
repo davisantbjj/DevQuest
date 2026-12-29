@@ -18,7 +18,7 @@ import org.springframework.stereotype.Component;
 @Primary
 public class MailInbox implements MailSender {
 
-    private static final Pattern LINK = Pattern.compile("/confirmar-email#(\\S+)");
+    private static final Pattern LINK = Pattern.compile("/(?:confirmar-email|nova-senha)#(\\S+)");
 
     private final List<SimpleMailMessage> messages = new CopyOnWriteArrayList<>();
 

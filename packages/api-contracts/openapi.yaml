@@ -216,6 +216,21 @@ paths:
           $ref: '#/components/responses/E403'
         '410':
           $ref: '#/components/responses/E410'
+  /auth/providers:
+    get:
+      operationId: getLoginProviders
+      tags:
+      - Autenticação
+      summary: Diz quais formas de entrar estão ligadas, além do e-mail e senha
+      x-part: 2
+      security: []
+      responses:
+        '200':
+          description: Sucesso
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LoginProviders'
   /auth/google:
     get:
       operationId: startGoogleLogin
@@ -234,6 +249,9 @@ paths:
       - Autenticação
       summary: Recebe o retorno do Google, abre a sessão e volta ao app
       x-part: 2
+      description: Com sucesso, volta para /inicio. Se falhar, volta para /entrar com o motivo em erro, que pode
+        ser google-cancelado, google-falhou, google-email, google-bloqueada, google-outra-conta ou
+        google-indisponivel.
       security: []
       parameters:
       - name: code
@@ -360,6 +378,8 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/ConsentsRequest'
+      x-error-codes:
+      - CONSENT_OUTDATED
       responses:
         '204':
           description: Sucesso, sem corpo
@@ -2795,6 +2815,13 @@ components:
       - googleLinked
       - profile
       - pendingConsents
+    LoginProviders:
+      type: object
+      properties:
+        google:
+          type: boolean
+      required:
+      - google
     UpdateMeRequest:
       type: object
       properties:
@@ -2822,6 +2849,14 @@ components:
           type:
           - string
           - 'null'
+          maxLength: 120
+        startingPoint:
+          type: string
+          enum:
+          - FROM_SCRATCH
+          - LEVEL_ASSESSMENT
+          - CHOOSE_PATHS
+          description: Como a pessoa quer começar, do zero, pelo nivelamento (parte 10) ou escolhendo as trilhas.
         experienceLevel:
           type: string
           enum:
@@ -2831,12 +2866,18 @@ components:
           - ADVANCED
         goals:
           type: array
+          maxItems: 10
           items:
             type: string
+            pattern: ^[a-z0-9]+(-[a-z0-9]+)*$
+          description: Códigos curtos escolhidos pela tela.
         priorKnowledge:
           type: array
+          maxItems: 20
           items:
             type: string
+            pattern: ^[a-z0-9]+(-[a-z0-9]+)*$
+          description: Códigos curtos escolhidos pela tela.
         timezone:
           type: string
           examples:
@@ -2848,6 +2889,7 @@ components:
           maximum: 240
       required:
       - universityCourse
+      - startingPoint
       - experienceLevel
       - goals
       - priorKnowledge

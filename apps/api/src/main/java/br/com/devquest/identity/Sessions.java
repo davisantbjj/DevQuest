@@ -11,6 +11,7 @@ import org.springframework.security.core.context.SecurityContext;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.web.context.SecurityContextRepository;
 import org.springframework.security.web.csrf.CsrfTokenRepository;
+import org.springframework.session.FindByIndexNameSessionRepository;
 import org.springframework.stereotype.Component;
 
 /**
@@ -22,10 +23,13 @@ class Sessions {
 
     private final SecurityContextRepository contexts;
     private final CsrfTokenRepository csrfTokens;
+    private final FindByIndexNameSessionRepository<?> stored;
 
-    Sessions(SecurityContextRepository contexts, CsrfTokenRepository csrfTokens) {
+    Sessions(SecurityContextRepository contexts, CsrfTokenRepository csrfTokens,
+            FindByIndexNameSessionRepository<?> stored) {
         this.contexts = contexts;
         this.csrfTokens = csrfTokens;
+        this.stored = stored;
     }
 
     void open(UUID userId, Collection<Role> roles, HttpServletRequest request, HttpServletResponse response) {
@@ -50,6 +54,11 @@ class Sessions {
         }
         SecurityContextHolder.clearContext();
         renewCsrfToken(request, response);
+    }
+
+    /** Tira a conta de todos os aparelhos. Vale já no próximo pedido de cada um. */
+    void closeAll(UUID userId) {
+        stored.findByPrincipalName(userId.toString()).keySet().forEach(stored::deleteById);
     }
 
     private void renewCsrfToken(HttpServletRequest request, HttpServletResponse response) {

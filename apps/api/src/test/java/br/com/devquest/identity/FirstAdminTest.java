@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import br.com.devquest.IntegrationTest;
+import br.com.devquest.identity.VerificationTokens.Purpose;
 import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
@@ -66,12 +67,12 @@ class FirstAdminTest {
     void contaPendenteTrocaASenhaDesconhecidaEPerdeOLink() {
         String email = AccountFlow.newEmail();
         UUID id = users.insertPending("Estranho", email, passwords.hash("senha de um estranho")).orElseThrow();
-        String token = tokens.issue(id);
+        String token = tokens.issue(id, Purpose.EMAIL_VERIFICATION);
 
         run(email, PASSWORD);
 
         assertThat(passwords.matches(PASSWORD, users.findById(id).orElseThrow().passwordHash())).isTrue();
-        assertThat(tokens.consume(token)).isEmpty();
+        assertThat(tokens.consume(token, Purpose.EMAIL_VERIFICATION)).isEmpty();
     }
 
     @Test
@@ -83,7 +84,7 @@ class FirstAdminTest {
     }
 
     private void run(String email, String password) {
-        var properties = new IdentityProperties("", "", null, new IdentityProperties.Admin(email, password));
+        var properties = new IdentityProperties("", "", null, new IdentityProperties.Admin(email, password), null);
         new FirstAdmin(users, tokens, passwords, jdbc, properties).run(null);
     }
 }

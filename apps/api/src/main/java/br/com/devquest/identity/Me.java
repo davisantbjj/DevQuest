@@ -3,7 +3,7 @@ package br.com.devquest.identity;
 import java.util.List;
 import java.util.UUID;
 
-/** Usuário atual ({@code Me} no openapi.yaml). Perfil e Google chegam na parte 2. */
+/** Usuário atual ({@code Me} no openapi.yaml). */
 record Me(
         UUID id,
         String name,
@@ -11,6 +11,6 @@ record Me(
         List<Role> roles,
         boolean hasPassword,
         boolean googleLinked,
-        Object profile,
+        Profile profile,
         List<Consent> pendingConsents) {
 }
