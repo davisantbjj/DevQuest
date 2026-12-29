@@ -81,6 +81,18 @@ A espera começa em 30 segundos e dobra até 15 minutos; uma hora sem tentativas
 
 As versões dos termos ficam em `application.yml` e em `apps/web/src/legal/versions.ts`, e precisam ser iguais.
 
+## Catálogo
+
+O visitante só vê uma trilha se ela e a área dela estiverem publicadas, e uma jornada se tiver ao menos uma trilha visível. O resto responde 404, como se não existisse. O editor monta e altera; só o administrador publica ou arquiva uma trilha; o revisor só lê.
+
+- **Ordem:** a tela envia a árvore inteira da trilha na nova ordem. Se faltar ou sobrar um item, a API recusa com `STRUCTURE_MISMATCH`, porque outra pessoa mudou a trilha nesse meio-tempo. Quem muda a árvore segura a linha da trilha até o fim da transação.
+- **Pré-requisitos:** um ciclo, direto ou indireto, é recusado com `PREREQUISITE_CYCLE`.
+- **Lições:** chegam na parte 4. Até lá, as listas de lições vão vazias, duração e quantidade são zero, e dá para publicar uma trilha sem lição.
+
+### Auditoria
+
+Cada mudança publica um `ContentChanged`, e `AuditLog` o grava em `audit_logs` na mesma transação: ou ficam a mudança e o registro, ou nenhum dos dois. Fora de uma transação, a mudança falha. Assim, `content` não depende de `administration`. A tela de consulta chega na parte 12.
+
 ## Log sem dados pessoais
 
 Cada pedido gera uma linha com método, modelo da rota, status e duração. O endereço real, os parâmetros, o corpo e o IP ficam de fora, porque podem conter e-mail ou token. O PostgreSQL também é impedido de repetir os valores da linha nas mensagens de erro. No Docker, o log sai em JSON (formato ECS). O cabeçalho `X-Request-Id` liga uma resposta às linhas de log dela.

@@ -5,6 +5,7 @@ import jakarta.servlet.DispatcherType;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.scheduling.annotation.EnableAsync;
 import org.springframework.scheduling.annotation.EnableScheduling;
@@ -39,6 +40,9 @@ class SecurityConfig {
                                 "/api/v1/auth/verification-emails", "/api/v1/auth/login", "/api/v1/auth/providers",
                                 "/api/v1/auth/password-reset-requests", "/api/v1/auth/password-resets",
                                 "/api/v1/auth/google", "/api/v1/auth/google/callback").permitAll()
+                        // O catálogo é público, só para leitura.
+                        .requestMatchers(HttpMethod.GET, "/api/v1/learning-areas", "/api/v1/learning-paths",
+                                "/api/v1/learning-paths/*", "/api/v1/journeys", "/api/v1/journeys/*").permitAll()
                         // Barreira geral do painel; cada operação ainda restringe o próprio papel.
                         .requestMatchers("/api/v1/admin/**").hasAnyRole(
                                 Role.CONTENT_EDITOR.name(), Role.CONTENT_REVIEWER.name(), Role.ADMIN.name())

@@ -2,7 +2,7 @@ import { useEffect } from "react";
 import { Mascot } from "./Mascot.tsx";
 import { useSession } from "./session/session.ts";
 import { SystemStatus } from "./status/SystemStatus.tsx";
-import { ButtonLink } from "./ui/Button.tsx";
+import { ButtonLink, TextLink } from "./ui/Button.tsx";
 import { Icon, type IconName } from "./ui/Icon.tsx";
 import { Logo } from "./ui/Logo.tsx";
 
@@ -62,7 +62,7 @@ export function HomePage() {
           <h2 id="trails-title" className="text-2xl font-extrabold tracking-tight">
             As cinco primeiras trilhas
           </h2>
-          <p className="mt-1 text-muted">Ainda em construção.</p>
+          <p className="mt-1 text-muted">As lições ainda estão em construção.</p>
           <ul className="mt-5 space-y-4">
             {TRAILS.map(({ icon, name }) => (
               <li key={icon} className="flex items-center gap-3 text-lg font-bold">
@@ -71,6 +71,9 @@ export function HomePage() {
               </li>
             ))}
           </ul>
+          <p className="mt-6">
+            <TextLink to="/trilhas">Ver as trilhas</TextLink>
+          </p>
         </section>
         <SystemStatus />
       </main>

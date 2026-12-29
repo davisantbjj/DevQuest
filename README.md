@@ -2,7 +2,11 @@
 
 Plataforma gamificada para aprender programação e Engenharia de Software. O projeto é construído em partes, e cada parte chega por um pull request.
 
-Já funcionam a base (parte 0) e as contas (partes 1 e 2): cadastro, login com e-mail ou Google, recuperação de senha, papéis, configuração inicial e perfil.
+Já funcionam:
+
+- a base (parte 0);
+- as contas (partes 1 e 2): cadastro, login com e-mail ou Google, recuperação de senha, papéis, configuração inicial e perfil;
+- o catálogo (parte 3): trilhas e jornadas públicas, e o painel para montar áreas, trilhas, módulos e unidades.
 
 ## Rodar tudo
 
@@ -27,6 +31,12 @@ Para criar uma conta, use **Criar conta** na página inicial e abra o link de co
 ### Entrar como administrador
 
 Copie `.env.example` para `.env`, preencha `ADMIN_EMAIL` e `ADMIN_PASSWORD` e rode `docker compose up -d` de novo. A API cria a conta ao subir, já confirmada, e só se ainda não existir um administrador. Depois disso, trocar os valores não muda a conta.
+
+### Montar uma trilha
+
+Entre como administrador, abra **Painel** e crie nesta ordem: a área, a trilha e, dentro dela, os módulos e as unidades. Uma trilha só aparece em `/trilhas` depois que ela e a área estiverem publicadas.
+
+Nas cinco trilhas-piloto, use os endereços `logica`, `git`, `web`, `sql` e `java`. São os mesmos códigos do perfil do aluno, e cada um tem ícone próprio.
 
 ### Ligar o login com Google
 
@@ -83,6 +93,8 @@ Se a API do Docker estiver no ar, pare com `docker compose stop api` antes, porq
 | Tela | `npm test` | |
 | Estilo e tipos | `npm run lint` e `npm run typecheck` | |
 | Navegador | `npm run e2e` | Tudo no ar com `docker compose up` |
+
+O teste do painel precisa de um administrador: suba tudo com `ADMIN_EMAIL` e `ADMIN_PASSWORD` e defina as mesmas variáveis no terminal do teste. Sem elas, ele é pulado.
 
 Antes do primeiro teste de navegador, rode `npx playwright install chromium`. O GitHub Actions executa todos eles em cada pull request.
 

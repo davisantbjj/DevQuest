@@ -8,6 +8,7 @@ import java.util.Map;
 import java.util.UUID;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.mock.web.MockHttpServletResponse;
 import org.springframework.stereotype.Component;
 import org.springframework.test.web.servlet.MockMvc;
@@ -18,18 +19,20 @@ import tools.jackson.databind.json.JsonMapper;
 
 /** Faz pelos endpoints o que a tela faz. Cada chamada pode vir de um IP diferente. */
 @Component
-class AccountFlow {
+public class AccountFlow {
 
     static final String PASSWORD = "uma senha comprida";
     static final String CSRF = "token-de-teste";
 
     private final MockMvc mvc;
     private final MailInbox inbox;
+    private final JdbcClient jdbc;
     private final JsonMapper json = JsonMapper.shared();
 
-    AccountFlow(MockMvc mvc, MailInbox inbox) {
+    AccountFlow(MockMvc mvc, MailInbox inbox, JdbcClient jdbc) {
         this.mvc = mvc;
         this.inbox = inbox;
+        this.jdbc = jdbc;
     }
 
     static String newEmail() {
@@ -45,7 +48,7 @@ class AccountFlow {
                 Map.of("document", "TERMS", "version", "0.1"), Map.of("document", "PRIVACY", "version", "0.2")));
     }
 
-    String registerActive() throws Exception {
+    public String registerActive() throws Exception {
         String email = newEmail();
         register(email);
         String token = MailInbox.tokenIn(inbox.to(email, 1).getFirst());
@@ -69,17 +72,25 @@ class AccountFlow {
                 }));
     }
 
-    Cookie session(String email) throws Exception {
+    public Cookie session(String email) throws Exception {
         MockHttpServletResponse response = login(email, PASSWORD).andReturn().getResponse();
         assertThat(response.getStatus()).isEqualTo(200);
         return response.getCookie("SESSION");
+    }
+
+    /** Sessão de uma conta nova com um papel da equipe. */
+    public Cookie staffSession(String role) throws Exception {
+        String email = registerActive();
+        jdbc.sql("INSERT INTO user_roles (user_id, role) SELECT id, ? FROM users WHERE email = ?")
+                .params(role, email).update();
+        return session(email);
     }
 
     ResultActions post(String path, Object body, Cookie... cookies) throws Exception {
         return send(HttpMethod.POST, path, body, cookies);
     }
 
-    ResultActions send(HttpMethod method, String path, Object body, Cookie... cookies) throws Exception {
+    public ResultActions send(HttpMethod method, String path, Object body, Cookie... cookies) throws Exception {
         return mvc.perform(json(method, path, body, cookies));
     }
 

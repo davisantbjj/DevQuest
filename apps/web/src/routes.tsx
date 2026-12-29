@@ -4,10 +4,16 @@ import { ForgotPasswordPage } from "./account/ForgotPasswordPage.tsx";
 import { LoginPage } from "./account/LoginPage.tsx";
 import { NewPasswordPage } from "./account/NewPasswordPage.tsx";
 import { RegisterPage } from "./account/RegisterPage.tsx";
+import { CatalogPage } from "./catalog/CatalogPage.tsx";
+import { JourneyPage } from "./catalog/JourneyPage.tsx";
+import { PathPage } from "./catalog/PathPage.tsx";
 import { HomePage } from "./HomePage.tsx";
 import { PrivacyPage, TermsPage } from "./legal/LegalPages.tsx";
 import { NotFoundPage } from "./NotFoundPage.tsx";
-import { PanelPage } from "./panel/PanelPage.tsx";
+import { AreaPage, AreasPage } from "./panel/AreasPage.tsx";
+import { JourneyFormPage, JourneysPage } from "./panel/JourneysPage.tsx";
+import { PathEditorPage } from "./panel/PathEditorPage.tsx";
+import { NewPathPage, PathsPage } from "./panel/PathsPage.tsx";
 import { RequireProfile } from "./profile/OnboardingPage.tsx";
 import { ProfilePage } from "./profile/ProfilePage.tsx";
 import { RequireSession } from "./session/RequireSession.tsx";
@@ -23,6 +29,9 @@ export const routes: RouteObject[] = [
   { path: "/nova-senha", element: <NewPasswordPage /> },
   { path: "/termos", element: <TermsPage /> },
   { path: "/privacidade", element: <PrivacyPage /> },
+  { path: "/trilhas", element: <CatalogPage /> },
+  { path: "/trilhas/:slug", element: <PathPage /> },
+  { path: "/jornadas/:slug", element: <JourneyPage /> },
   {
     element: <RequireSession />,
     children: [
@@ -35,6 +44,19 @@ export const routes: RouteObject[] = [
       },
     ],
   },
-  { element: <RequireSession roles={STAFF} />, children: [{ path: "/painel", element: <PanelPage /> }] },
+  {
+    element: <RequireSession roles={STAFF} />,
+    children: [
+      { path: "/painel", element: <PathsPage /> },
+      { path: "/painel/trilhas/nova", element: <NewPathPage /> },
+      { path: "/painel/trilhas/:id", element: <PathEditorPage /> },
+      { path: "/painel/areas", element: <AreasPage /> },
+      { path: "/painel/areas/nova", element: <AreaPage key="nova" /> },
+      { path: "/painel/areas/:id", element: <AreaPage /> },
+      { path: "/painel/jornadas", element: <JourneysPage /> },
+      { path: "/painel/jornadas/nova", element: <JourneyFormPage key="nova" /> },
+      { path: "/painel/jornadas/:id", element: <JourneyFormPage /> },
+    ],
+  },
   { path: "*", element: <NotFoundPage /> },
 ];
