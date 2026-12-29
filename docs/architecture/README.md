@@ -31,6 +31,33 @@ O TypeScript está na versão 5.9 porque o gerador ainda não aceita uma mais no
 
 Todo erro sai como `application/problem+json` (RFC 9457), com um `code` estável. A tela decide pelo `code`, nunca pelo texto. Para um erro de regra, lance `ApiException` com o código previsto no contrato. Erros inesperados viram `INTERNAL_ERROR`, sem revelar a causa.
 
+## Contas e sessão
+
+A sessão fica no PostgreSQL (Spring Session) e o navegador guarda só o código dela, em um cookie `HttpOnly` e `SameSite=Lax`, por 30 dias. Não usamos JWT: assim dá para encerrar uma sessão na hora. O atributo `Secure` entra quando o pedido chega por HTTPS, o que depende de o proxy enviar `X-Forwarded-Proto`.
+
+A sessão guarda os papéis do usuário. Quem mudar um papel ou bloquear uma conta precisa encerrar as sessões dela.
+
+Todo pedido que altera dados devolve o cookie `XSRF-TOKEN` no cabeçalho `X-XSRF-TOKEN`. O cliente TypeScript faz isso sozinho.
+
+`SecurityConfig` exige login em tudo o que não está na lista de endereços livres, e um papel da equipe em `/api/v1/admin/**`. Cada operação do painel ainda precisa do próprio `@PreAuthorize`, com os papéis de `x-roles` no contrato.
+
+- **Senha:** Argon2id. O banco nunca vê a senha.
+- **Link de confirmação:** vale 24 horas e uma vez só, e o banco guarda apenas o hash. O token vai depois do `#`, parte do endereço que não chega a nenhum servidor nem ao log. A tela pede um clique, porque antivírus de e-mail abrem os links sozinhos.
+- **Quem tem conta:** cadastro, reenvio e login respondem igual para e-mail conhecido e desconhecido. Só o dono do e-mail é avisado.
+- **E-mails:** saem depois da transação e fora do pedido. Se o envio falhar, o log registra e a pessoa pede outro link. Os textos não repetem o nome digitado, para que ninguém use o cadastro para mandar recados a terceiros.
+
+| Limite | Antes da primeira espera |
+|---|---|
+| Login, por e-mail e rede | 5 erros |
+| Login, por e-mail | 50 erros |
+| Login, por rede | 100 erros |
+| E-mails enviados, por endereço | 5 |
+| E-mails enviados, por rede | 100 |
+
+A espera começa em 30 segundos e dobra até 15 minutos; uma hora sem tentativas zera a conta. Os limites por rede são altos porque uma turma inteira pode usar a mesma conexão.
+
+As versões dos termos ficam em `application.yml` e em `apps/web/src/legal/versions.ts`, e precisam ser iguais.
+
 ## Log sem dados pessoais
 
 Cada pedido gera uma linha com método, modelo da rota, status e duração. O endereço real, os parâmetros, o corpo e o IP ficam de fora, porque podem conter e-mail ou token. O PostgreSQL também é impedido de repetir os valores da linha nas mensagens de erro. No Docker, o log sai em JSON (formato ECS). O cabeçalho `X-Request-Id` liga uma resposta às linhas de log dela.

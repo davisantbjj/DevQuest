@@ -10,6 +10,7 @@ import org.springframework.http.HttpStatusCode;
 import org.springframework.http.MediaType;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
@@ -32,6 +33,7 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
             404, new Description("NOT_FOUND", "Não encontrado"),
             405, new Description("METHOD_NOT_ALLOWED", "Método não permitido"),
             409, new Description("CONFLICT", "Conflito com o estado atual"),
+            410, new Description("GONE", "Não vale mais"),
             413, new Description("PAYLOAD_TOO_LARGE", "Arquivo grande demais"),
             415, new Description("UNSUPPORTED_MEDIA_TYPE", "Formato não aceito"),
             429, new Description("TOO_MANY_REQUESTS", "Muitas tentativas"));
@@ -44,7 +46,17 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
         ProblemDetail problem = problem(ex.status());
         problem.setProperty("code", ex.code());
         problem.setDetail(ex.getMessage());
-        return respond(problem, new HttpHeaders());
+        HttpHeaders headers = new HttpHeaders();
+        if (ex instanceof TooManyAttemptsException tooMany) {
+            headers.set(HttpHeaders.RETRY_AFTER, String.valueOf(tooMany.retryAfterSeconds()));
+        }
+        return respond(problem, headers);
+    }
+
+    /** Recusa de {@code @PreAuthorize}, que acontece dentro do controller e não passa pelos filtros. */
+    @ExceptionHandler(AccessDeniedException.class)
+    ResponseEntity<Object> handleAccessDenied(AccessDeniedException ex) {
+        return respond(problem(HttpStatus.FORBIDDEN), new HttpHeaders());
     }
 
     @ExceptionHandler(Exception.class)

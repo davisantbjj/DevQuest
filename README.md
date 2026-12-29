@@ -2,7 +2,7 @@
 
 Plataforma gamificada para aprender programação e Engenharia de Software. O projeto é construído em partes, e cada parte chega por um pull request.
 
-Esta é a parte 0: a base. A página inicial mostra se a API e o banco respondem.
+Já funcionam a base (parte 0) e as contas (parte 1): cadastro, confirmação de e-mail, entrada, saída e papéis.
 
 ## Rodar tudo
 
@@ -21,6 +21,14 @@ A primeira vez demora alguns minutos, porque baixa as imagens e as dependências
 | http://localhost:3000 | DevQuest |
 | http://localhost:8080/api/actuator/health | Situação da API e do banco |
 | http://localhost:8025 | Caixa de e-mail de testes (Mailpit); nada sai para a internet |
+
+Para criar uma conta, use **Criar conta** na página inicial e abra o link de confirmação na caixa de e-mail de testes.
+
+### Entrar como administrador
+
+Copie `.env.example` para `.env`, preencha `ADMIN_EMAIL` e `ADMIN_PASSWORD` e rode `docker compose up -d` de novo. A API cria a conta ao subir, já confirmada, e só se ainda não existir um administrador. Depois disso, trocar os valores não muda a conta.
+
+### Parar
 
 Para parar, use `docker compose down`. Para apagar também os dados do banco, `docker compose down -v`.
 
@@ -41,6 +49,8 @@ Em um terminal, a API:
 cd apps/api
 ./mvnw spring-boot:run
 ```
+
+Para ter um administrador nesse modo, defina `ADMIN_EMAIL` e `ADMIN_PASSWORD` no terminal antes de subir a API.
 
 Em outro, a tela, que recarrega sozinha em http://localhost:5173:
 
