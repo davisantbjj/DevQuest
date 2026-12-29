@@ -7,7 +7,8 @@ Já funcionam:
 - a base (parte 0);
 - as contas (partes 1 e 2): cadastro, login com e-mail ou Google, recuperação de senha, papéis, configuração inicial e perfil;
 - o catálogo (parte 3): trilhas e jornadas públicas, e o painel para montar áreas, trilhas, módulos e unidades;
-- o editor de lições (parte 4): blocos de texto, código, imagem e destaque, com prévia, revisão, versões e publicação.
+- o editor de lições (parte 4): blocos de texto, código, imagem e destaque, com prévia, revisão, versões e publicação;
+- as questões (parte 5): quatro formatos, com gabarito, dica, comentários, explicação e habilidades.
 
 ## Rodar tudo
 

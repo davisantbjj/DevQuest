@@ -1,4 +1,5 @@
 import type { components } from "@devquest/api-contracts";
+import type { ReactNode } from "react";
 import { duration } from "../catalog/catalog.ts";
 import { Icon } from "../ui/Icon.tsx";
 import { LANGUAGES } from "./languages.ts";
@@ -15,10 +16,12 @@ const TONES = {
 
 type LessonViewProps = {
   lesson: Pick<Schemas["LessonSession"], "title" | "objective" | "estimatedMinutes" | "content" | "references">;
+  /** As questões, que vêm entre o conteúdo e as referências. */
+  children?: ReactNode;
 };
 
 /** A lição como o aluno a vê. A prévia do painel e a tela de estudo usam este mesmo componente. */
-export function LessonView({ lesson }: LessonViewProps) {
+export function LessonView({ lesson, children }: LessonViewProps) {
   const references = lesson.references.filter((reference) => reference.url);
   return (
     <article className="min-w-0 space-y-6">
@@ -31,6 +34,7 @@ export function LessonView({ lesson }: LessonViewProps) {
         // A ordem é a identidade do bloco: nada aqui guarda estado.
         <Block key={index} block={block} />
       ))}
+      {children}
       {references.length > 0 && (
         <section className="space-y-2 border-t border-line pt-5">
           <h3 className="font-bold">Para saber mais</h3>

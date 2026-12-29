@@ -1,4 +1,4 @@
-import { useDeferredValue, useEffect, useRef, useState } from "react";
+import { useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import { useBlocker } from "react-router";
 import { ApiError } from "../api.ts";
 import { LessonView } from "../lesson/LessonView.tsx";
@@ -10,8 +10,11 @@ import { SmallButton } from "../ui/SmallButton.tsx";
 import { TextArea } from "../ui/TextArea.tsx";
 import { BlockEditor } from "./BlockEditor.tsx";
 import { BLOCK_NAMES, type Draft, type DraftBlock, newBlock, newReference, toDraft, toInput } from "./draft.ts";
+import { FieldAlert } from "./FieldAlert.tsx";
 import { type AdminVersion, saveVersion, submitVersion, useVersionAction } from "./lessons.ts";
-import { move } from "./tree.ts";
+import { QuestionsPreview } from "./QuestionPreview.tsx";
+import { QuestionsSection } from "./QuestionsSection.tsx";
+import { move } from "../move.ts";
 
 /** Estado de uma navegação que pode jogar fora o que não foi salvo, como a de quem apagou a lição. */
 export const DISCARD = "discard-draft";
@@ -33,7 +36,8 @@ export function LessonEditor({ version, onDirty, onReload }: LessonEditorProps) 
   const [removed, setRemoved] = useState<{ block: DraftBlock; index: number }>();
   const [message, setMessage] = useState("");
   const form = useRef<HTMLFormElement>(null);
-  const preview = useDeferredValue(draft);
+  const deferred = useDeferredValue(draft);
+  const preview = useMemo(() => toInput(deferred), [deferred]);
   const dirty = JSON.stringify(toInput(draft)) !== saved.text;
 
   const { mutate, reset, error, isPending } = useVersionAction(async ({ submit }: { submit: boolean }) => {
@@ -186,6 +190,15 @@ export function LessonEditor({ version, onDirty, onReload }: LessonEditorProps) 
             </div>
           </section>
 
+          <QuestionsSection
+            questions={draft.questions}
+            onChange={(questions, rearranged) => {
+              if (rearranged) reset();
+              change({ questions });
+            }}
+            error={(field) => fieldError(error, field)}
+          />
+
           <section aria-labelledby="references-title" className="space-y-4">
             <h2 id="references-title" className="text-xl font-bold">
               Referências
@@ -250,7 +263,9 @@ export function LessonEditor({ version, onDirty, onReload }: LessonEditorProps) 
             Prévia: é assim que o aluno vai ver
           </h2>
           <div className="rounded-lg border border-line p-5">
-            <LessonView lesson={{ ...toInput(preview), title: preview.title || "Sem título" }} />
+            <LessonView lesson={{ ...preview, title: preview.title || "Sem título" }}>
+              <QuestionsPreview questions={preview.questions} />
+            </LessonView>
           </div>
         </section>
       </div>
@@ -280,14 +295,6 @@ export function LessonEditor({ version, onDirty, onReload }: LessonEditorProps) 
       </div>
     </div>
   );
-}
-
-function FieldAlert({ children }: { children?: string }) {
-  return children ? (
-    <p role="alert" className="text-sm font-medium text-danger">
-      {children}
-    </p>
-  ) : null;
 }
 
 /** Segura a saída da página enquanto houver mudanças não salvas. */

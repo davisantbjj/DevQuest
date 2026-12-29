@@ -1,5 +1,9 @@
 import type { ContentBlock } from "../lesson/LessonView.tsx";
 import type { AdminVersion, VersionInput } from "./lessons.ts";
+import { type DraftQuestion, toDraftQuestion, toQuestionInput } from "./questions.ts";
+
+export const MARKDOWN_HINT =
+  "Aceita Markdown: **negrito**, *itálico*, `código`, listas, tabelas e [links](https://…).";
 
 /** key identifica o bloco na tela enquanto ele muda de lugar; não vai para a API. */
 export type Keyed<T> = T & { key: string };
@@ -10,6 +14,7 @@ export type Draft = Pick<VersionInput, "title" | "objective"> & {
   xpReward: string;
   content: DraftBlock[];
   references: Keyed<VersionInput["references"][number]>[];
+  questions: DraftQuestion[];
 };
 
 export const BLOCK_NAMES: Record<ContentBlock["type"], string> = {
@@ -35,6 +40,7 @@ export function toDraft(version: AdminVersion): Draft {
     xpReward: String(version.xpReward),
     content: version.content.map(keyed),
     references: version.references.map(keyed),
+    questions: version.questions.map(toDraftQuestion),
   };
 }
 
@@ -47,7 +53,7 @@ export function toInput(draft: Draft): Omit<VersionInput, "lockVersion"> {
     xpReward: draft.xpReward.trim() === "" ? -1 : Math.trunc(Number(draft.xpReward)),
     content: draft.content.map((block) => unkeyed(block) as ContentBlock),
     references: draft.references.map(unkeyed),
-    questions: [],
+    questions: draft.questions.map(toQuestionInput),
   };
 }
 

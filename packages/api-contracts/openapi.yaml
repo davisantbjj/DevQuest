@@ -1505,6 +1505,9 @@ paths:
       x-roles:
       - CONTENT_EDITOR
       - ADMIN
+      x-error-codes:
+      - CODE_TAKEN
+      - AREA_NOT_FOUND
       requestBody:
         required: true
         content:
@@ -1543,6 +1546,9 @@ paths:
         schema:
           type: string
           format: uuid
+      x-error-codes:
+      - CODE_TAKEN
+      - AREA_NOT_FOUND
       requestBody:
         required: true
         content:
@@ -2282,7 +2288,8 @@ paths:
       - 'Painel: conteúdo'
       summary: Salva o rascunho inteiro
       x-part: 4
-      description: O campo questions passa a ser aceito na parte 5; antes disso vem vazio.
+      description: Um texto vazio é aceito e só é cobrado ao enviar para revisão. Um gabarito que não combina com a questão,
+        como uma alternativa certa que não existe, é recusado com ANSWER_KEY_INVALID, e errors traz os campos.
       x-roles:
       - CONTENT_EDITOR
       - ADMIN
@@ -3614,8 +3621,11 @@ components:
       properties:
         id:
           type: string
+          pattern: ^[A-Za-z0-9-]{1,40}$
         content:
           type: string
+          maxLength: 1000
+          description: Texto simples. Nas alternativas, um trecho entre crases é mostrado como código.
       required:
       - id
       - content
@@ -3624,7 +3634,8 @@ components:
       properties:
         options:
           type: array
-          minItems: 2
+          maxItems: 10
+          description: Ao menos duas para enviar para revisão.
           items:
             $ref: '#/components/schemas/Option'
       required:
@@ -3634,11 +3645,13 @@ components:
       properties:
         template:
           type: string
+          maxLength: 5000
         language:
           type: string
+          description: Como em CodeBlock. Sem linguagem, ou com text, é um texto comum.
         blanks:
           type: array
-          minItems: 1
+          maxItems: 20
           items:
             type: object
             required:
@@ -3646,22 +3659,23 @@ components:
             properties:
               id:
                 type: string
-              placeholder:
-                type: string
+                pattern: ^[1-9][0-9]?$
       required:
       - template
       - blanks
-      description: Lacunas marcadas no template como {{id}}.
+      description: 'Lacunas marcadas no template como {{1}}, cada uma com um número diferente.'
     OrderBody:
       type: object
       properties:
         blocks:
           type: array
-          minItems: 2
+          maxItems: 20
+          description: Ao menos dois para enviar para revisão.
           items:
             $ref: '#/components/schemas/Option'
         language:
           type: string
+          description: Como em BlankBody.
       required:
       - blocks
     QuestionBody:
@@ -3711,8 +3725,10 @@ components:
             type: string
         feedbackByOption:
           type: object
+          description: O comentário de cada alternativa, que o aluno lê depois de responder.
           additionalProperties:
             type: string
+            maxLength: 1000
       required:
       - correctOptionIds
     BlankKey:
@@ -3727,8 +3743,11 @@ components:
             properties:
               accepted:
                 type: array
+                maxItems: 20
+                description: Espaços nas pontas ou repetidos não contam na comparação.
                 items:
                   type: string
+                  maxLength: 200
               caseSensitive:
                 type: boolean
                 default: true
@@ -3740,6 +3759,8 @@ components:
         acceptedOrders:
           type: array
           minItems: 1
+          maxItems: 20
+          description: Cada ordem tem todos os blocos, uma vez cada.
           items:
             type: array
             items:
@@ -4239,8 +4260,12 @@ components:
       properties:
         code:
           type: string
+          maxLength: 80
+          pattern: ^[a-z0-9]+(-[a-z0-9]+)*$
         name:
           type: string
+          minLength: 1
+          maxLength: 100
         areaId:
           type: string
           format: uuid
@@ -4564,7 +4589,8 @@ components:
           - string
           - 'null'
           format: uuid
-          description: Nulo cria questão nova; repetir o valor preserva o histórico entre versões.
+          description: É o mesmo em todas as versões da questão, e preserva o histórico do aluno. Em uma questão nova, pode vir
+            nulo ou ser um código criado pela tela.
         type:
           type: string
           enum:
@@ -4574,6 +4600,8 @@ components:
           - ORDER_BLOCKS
         prompt:
           type: string
+          maxLength: 5000
+          description: Markdown, como em TextBlock.
         body:
           $ref: '#/components/schemas/QuestionBody'
         answerKey:
@@ -4582,11 +4610,15 @@ components:
           type:
           - string
           - 'null'
+          maxLength: 1000
+          description: Markdown. Aparece depois do primeiro erro.
         explanation:
           type: string
-          minLength: 1
+          maxLength: 5000
+          description: Markdown. Obrigatória para enviar para revisão.
         skillIds:
           type: array
+          maxItems: 10
           items:
             type: string
             format: uuid
@@ -4632,6 +4664,7 @@ components:
             $ref: '#/components/schemas/Reference'
         questions:
           type: array
+          maxItems: 50
           items:
             $ref: '#/components/schemas/AdminQuestion'
       required:

@@ -9,6 +9,7 @@ const MENU = [
   { to: "/painel", label: "Trilhas", end: true },
   { to: "/painel/revisao", label: "Revisão" },
   { to: "/painel/areas", label: "Áreas" },
+  { to: "/painel/habilidades", label: "Habilidades" },
   { to: "/painel/jornadas", label: "Jornadas" },
 ];
 
@@ -44,15 +45,17 @@ export function StatusBadge({ status }: { status: VersionStatus }) {
   );
 }
 
+type ItemRowProps = { to: string; title: string; status?: VersionStatus; detail: string };
+
 /** Uma linha das listas do painel: o título abre o item. */
-export function ItemRow({ to, title, status, detail }: { to: string; title: string; status: VersionStatus; detail: string }) {
+export function ItemRow({ to, title, status, detail }: ItemRowProps) {
   return (
     <li className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 py-4">
       <span className="min-w-0 break-words">
         <TextLink to={to}>{title}</TextLink>
         <span className="block text-sm text-muted">{detail}</span>
       </span>
-      <StatusBadge status={status} />
+      {status && <StatusBadge status={status} />}
     </li>
   );
 }

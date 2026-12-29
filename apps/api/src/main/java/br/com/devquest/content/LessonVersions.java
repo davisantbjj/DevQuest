@@ -45,17 +45,19 @@ class LessonVersions {
     private final LessonIndex index;
     private final LessonOrder order;
     private final Assets assets;
+    private final Questions questions;
     private final ContentProperties properties;
     private final ApplicationEventPublisher events;
 
     LessonVersions(JdbcClient jdbc, JsonMapper json, Paths paths, LessonIndex index, LessonOrder order, Assets assets,
-            ContentProperties properties, ApplicationEventPublisher events) {
+            Questions questions, ContentProperties properties, ApplicationEventPublisher events) {
         this.jdbc = jdbc;
         this.json = json;
         this.paths = paths;
         this.index = index;
         this.order = order;
         this.assets = assets;
+        this.questions = questions;
         this.properties = properties;
         this.events = events;
     }
@@ -106,8 +108,8 @@ class LessonVersions {
             List<@NotNull @Valid Reference> references,
 
             @NotNull(message = CatalogText.REQUIRED_TEXT)
-            @Size(max = 0, message = "As questões chegam na parte 5.")
-            List<Object> questions) {
+            @Size(max = 50, message = "Uma lição pode ter até 50 questões.")
+            List<@NotNull @Valid Question> questions) {
 
         private static final String INVALID_MINUTES = "Use um número de 1 a 60.";
         private static final String INVALID_XP = "Use um número de 0 a 100.";
@@ -144,7 +146,7 @@ class LessonVersions {
     /** A versão inteira, com o que a tela precisa para se situar: a trilha e a lição com as outras versões. */
     record AdminVersion(UUID id, UUID lessonId, UUID pathId, String pathTitle, AdminLesson lesson, int version,
             VersionStatus status, int lockVersion, String title, String objective, int estimatedMinutes, int xpReward,
-            List<ContentBlock> content, List<Reference> references, List<Object> questions, List<Review> reviews,
+            List<ContentBlock> content, List<Reference> references, List<Question> questions, List<Review> reviews,
             String authorName, Instant publishedAt) {
     }
 
@@ -180,7 +182,7 @@ class LessonVersions {
                             VersionStatus.valueOf(row.getString("status")), row.getInt("lock_version"),
                             row.getString("title"), row.getString("objective"), row.getInt("estimated_minutes"),
                             row.getInt("xp_reward"), json.readValue(row.getString("content"), BLOCKS),
-                            json.readValue(row.getString("source_references"), REFERENCES), List.of(), reviews,
+                            json.readValue(row.getString("source_references"), REFERENCES), questions.of(id), reviews,
                             row.getString("author_name"), instant(row, "published_at"));
                 })
                 .optional().orElseThrow(CatalogText::notFound);
@@ -203,7 +205,8 @@ class LessonVersions {
 
     @Transactional
     AdminVersion save(UUID id, VersionInput input, UUID actor) {
-        List<ContentBlock> content = withAltTexts(input.content(), head(id).lessonId());
+        UUID lessonId = head(id).lessonId();
+        List<ContentBlock> content = withAltTexts(input.content(), lessonId);
         // Se outra pessoa salvou ou enviou para revisão antes, nenhuma linha combina e nada muda.
         int saved = jdbc.sql("""
                         UPDATE lesson_versions SET title = :title, objective = :objective,
@@ -225,6 +228,7 @@ class LessonVersions {
             throw new ApiException(HttpStatus.CONFLICT, "STALE_VERSION",
                     "Outra pessoa salvou esta lição depois que você a abriu. Suas mudanças não foram salvas.");
         }
+        questions.replace(id, lessonId, input.questions());
         publish(actor, "LESSON_DRAFT_SAVED", id, input.title());
         return get(id);
     }
@@ -318,6 +322,11 @@ class LessonVersions {
     @Transactional
     AdminVersion open(UUID lessonId, UUID actor) {
         paths.touch(paths.lockPathOfLesson(lessonId));
+        UUID source = jdbc.sql("""
+                        SELECT id FROM lesson_versions WHERE lesson_id = :lesson
+                        ORDER BY status = 'PUBLISHED' DESC, version DESC LIMIT 1""")
+                .param("lesson", lessonId)
+                .query(UUID.class).single();
         UUID id;
         try {
             id = jdbc.sql("""
@@ -325,16 +334,17 @@ class LessonVersions {
                               xp_reward, content, source_references, author_id)
                             SELECT lesson_id, (SELECT max(version) + 1 FROM lesson_versions WHERE lesson_id = :lesson),
                               title, objective, estimated_minutes, xp_reward, content, source_references, :author
-                            FROM lesson_versions WHERE lesson_id = :lesson
-                            ORDER BY status = 'PUBLISHED' DESC, version DESC LIMIT 1
+                            FROM lesson_versions WHERE id = :source
                             RETURNING id""")
                     .param("lesson", lessonId)
+                    .param("source", source)
                     .param("author", actor)
                     .query(UUID.class).single();
         } catch (DuplicateKeyException ex) {
             throw new ApiException(HttpStatus.CONFLICT, "OPEN_VERSION_EXISTS",
                     "Esta lição já tem uma versão em preparo. Continue por ela.");
         }
+        questions.copy(source, id);
         AdminVersion version = get(id);
         publish(actor, "LESSON_VERSION_CREATED", id, version.title());
         return version;
@@ -381,6 +391,7 @@ class LessonVersions {
             requireText(missing, reference + "title", version.references().get(i).title());
             requireText(missing, reference + "url", version.references().get(i).url());
         }
+        missing.addAll(QuestionRules.missing(version.questions()));
         return missing;
     }
 

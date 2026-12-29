@@ -9,6 +9,8 @@ import br.com.devquest.content.PathTree.AdminPath;
 import br.com.devquest.content.PathTree.AdminUnit;
 import br.com.devquest.content.Paths.PathInput;
 import br.com.devquest.content.Paths.StructureRequest;
+import br.com.devquest.content.Skills.Skill;
+import br.com.devquest.content.Skills.SkillInput;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
@@ -41,12 +43,15 @@ class AdminCatalogController {
     private final Journeys journeys;
     private final Paths paths;
     private final PathTree tree;
+    private final Skills skills;
 
-    AdminCatalogController(Areas areas, Journeys journeys, Paths paths, PathTree tree) {
+    AdminCatalogController(Areas areas, Journeys journeys, Paths paths, PathTree tree,
+            Skills skills) {
         this.areas = areas;
         this.journeys = journeys;
         this.paths = paths;
         this.tree = tree;
+        this.skills = skills;
     }
 
     record TitleRequest(
@@ -77,6 +82,23 @@ class AdminCatalogController {
     @PutMapping("/areas/{id}")
     AdminArea updateArea(@PathVariable UUID id, @Valid @RequestBody AreaInput body, Authentication user) {
         return areas.update(id, body, id(user));
+    }
+
+    @GetMapping("/skills")
+    @PreAuthorize(ANY_STAFF)
+    List<Skill> listSkills() {
+        return skills.list();
+    }
+
+    @PostMapping("/skills")
+    @ResponseStatus(HttpStatus.CREATED)
+    Skill createSkill(@Valid @RequestBody SkillInput body, Authentication user) {
+        return skills.create(body, id(user));
+    }
+
+    @PutMapping("/skills/{id}")
+    Skill updateSkill(@PathVariable UUID id, @Valid @RequestBody SkillInput body, Authentication user) {
+        return skills.update(id, body, id(user));
     }
 
     @GetMapping("/journeys")

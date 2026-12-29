@@ -1,6 +1,7 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { type DragEvent, type ReactNode, useEffect, useId, useRef, useState } from "react";
 import { api, unwrap } from "../api.ts";
+import { move } from "../move.ts";
 import { Button, TextLink } from "../ui/Button.tsx";
 import { TextField } from "../ui/fields.tsx";
 import { fieldError, Form } from "../ui/Form.tsx";
@@ -13,7 +14,6 @@ import {
   findLesson,
   findUnit,
   type Modules,
-  move,
   placeLesson,
   placeUnit,
   stepLesson,

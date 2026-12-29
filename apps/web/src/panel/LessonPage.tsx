@@ -27,6 +27,7 @@ import {
 } from "./lessons.ts";
 import { useAdminPaths, usePermissions, useRefreshCatalog, VERSION_STATUS_NAMES } from "./panel.ts";
 import { PanelFrame, StatusBadge } from "./PanelFrame.tsx";
+import { QuestionsPreview } from "./QuestionPreview.tsx";
 
 const DATE = new Intl.DateTimeFormat("pt-BR", { dateStyle: "short", timeStyle: "short" });
 const STAGE_NAMES = {
@@ -97,7 +98,9 @@ function Version({ version, reload }: { version: AdminVersion; reload: () => Pro
         <>
           <NextStep version={version} />
           <div className="max-w-2xl rounded-lg border border-line p-5">
-            <LessonView lesson={version} />
+            <LessonView lesson={version}>
+              <QuestionsPreview questions={version.questions} />
+            </LessonView>
           </div>
         </>
       )}

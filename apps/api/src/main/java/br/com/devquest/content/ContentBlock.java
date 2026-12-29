@@ -21,6 +21,7 @@ sealed interface ContentBlock {
 
     int MAX_TEXT = 20_000;
     int MAX_CAPTION = 300;
+    String LANGUAGE = "[a-z0-9+#-]{1,30}";
     String LONG_TEXT = "Cada bloco precisa ter até 20.000 letras. Divida o texto em mais blocos.";
     String LONG_CAPTION = "Use até 300 letras.";
 
@@ -31,7 +32,7 @@ sealed interface ContentBlock {
 
     record Code(
             @NotNull(message = CatalogText.REQUIRED_OPTION)
-            @Pattern(regexp = "[a-z0-9+#-]{1,30}", message = CatalogText.REQUIRED_OPTION)
+            @Pattern(regexp = LANGUAGE, message = CatalogText.REQUIRED_OPTION)
             String language,
 
             @NotNull(message = CatalogText.REQUIRED_TEXT) @Size(max = MAX_TEXT, message = LONG_TEXT) String code,

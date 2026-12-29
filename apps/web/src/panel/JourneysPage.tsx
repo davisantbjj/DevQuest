@@ -21,7 +21,7 @@ import {
 import { ItemRow, PanelFrame } from "./PanelFrame.tsx";
 import { titleValues } from "./slug.ts";
 import { TitleFields } from "./TitleFields.tsx";
-import { move } from "./tree.ts";
+import { move } from "../move.ts";
 
 export function JourneysPage() {
   const { canEdit } = usePermissions();

@@ -166,7 +166,10 @@ export function CheckboxGroup({ legend, hint, name, options, defaultValues }: Ch
   );
 }
 
-function OptionBox({ option, ...input }: ComponentProps<"input"> & { option: Option }) {
+type OptionBoxProps = ComponentProps<"input"> & { option: { value: string; label: ReactNode; hint?: string } };
+
+/** Uma opção em que a caixa inteira é clicável. */
+export function OptionBox({ option, ...input }: OptionBoxProps) {
   const id = useId();
   return (
     <label className="flex min-h-11 cursor-pointer items-start gap-3 rounded-lg border border-field px-3 py-2.5 hover:bg-surface has-checked:border-control has-checked:bg-surface">
@@ -177,7 +180,7 @@ function OptionBox({ option, ...input }: ComponentProps<"input"> & { option: Opt
         aria-describedby={option.hint && `${id}-hint`}
         className={`mt-0.5 size-5 shrink-0 accent-control ${FOCUS}`}
       />
-      <span>
+      <span className="min-w-0 break-words">
         <span id={`${id}-label`}>{option.label}</span>
         {option.hint && (
           <span id={`${id}-hint`} className="block text-sm text-muted">
@@ -189,14 +192,16 @@ function OptionBox({ option, ...input }: ComponentProps<"input"> & { option: Opt
   );
 }
 
-export function Checkbox({ name, error, children }: { name: string; error?: string; children: ReactNode }) {
+type CheckboxProps = Omit<ComponentProps<"input">, "className" | "id" | "type"> & { error?: string };
+
+export function Checkbox({ error, children, ...input }: CheckboxProps) {
   const id = useId();
   return (
     <div className="space-y-1.5">
       <div className="flex items-start gap-3">
         <input
+          {...input}
           id={id}
-          name={name}
           type="checkbox"
           aria-invalid={error ? true : undefined}
           aria-describedby={error && `${id}-error`}
