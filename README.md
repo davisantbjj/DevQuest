@@ -6,7 +6,8 @@ Já funcionam:
 
 - a base (parte 0);
 - as contas (partes 1 e 2): cadastro, login com e-mail ou Google, recuperação de senha, papéis, configuração inicial e perfil;
-- o catálogo (parte 3): trilhas e jornadas públicas, e o painel para montar áreas, trilhas, módulos e unidades.
+- o catálogo (parte 3): trilhas e jornadas públicas, e o painel para montar áreas, trilhas, módulos e unidades;
+- o editor de lições (parte 4): blocos de texto, código, imagem e destaque, com prévia, revisão, versões e publicação.
 
 ## Rodar tudo
 
@@ -34,7 +35,13 @@ Copie `.env.example` para `.env`, preencha `ADMIN_EMAIL` e `ADMIN_PASSWORD` e ro
 
 ### Montar uma trilha
 
-Entre como administrador, abra **Painel** e crie nesta ordem: a área, a trilha e, dentro dela, os módulos e as unidades. Uma trilha só aparece em `/trilhas` depois que ela e a área estiverem publicadas.
+Entre como administrador, abra **Painel** e crie nesta ordem: a área, a trilha e, dentro dela, os módulos e as unidades. Uma trilha só aparece em `/trilhas` depois que ela e a área estiverem publicadas, e ela só pode ser publicada com ao menos uma lição no ar.
+
+### Escrever uma lição
+
+Na página da trilha, use **Nova lição** dentro de uma unidade e abra o título. Preencha o objetivo, acrescente blocos e acompanhe a prévia ao lado. **Enviar para revisão** leva a lição para a página **Revisão**, onde ela passa pelas revisões técnica e pedagógica. Depois das duas, aparece **Publicar lição**.
+
+Para corrigir uma lição que já está no ar, abra-a e use **Criar nova versão**: a atual continua valendo até a nova ser publicada.
 
 Nas cinco trilhas-piloto, use os endereços `logica`, `git`, `web`, `sql` e `java`. São os mesmos códigos do perfil do aluno, e cada um tem ícone próprio.
 
@@ -55,7 +62,7 @@ O DevQuest só pede nome, e-mail e perfil, por isso [não precisa cadastrar usu�
 
 ### Parar
 
-Para parar, use `docker compose down`. Para apagar também os dados do banco, `docker compose down -v`.
+Para parar, use `docker compose down`. Para apagar também os dados do banco e as imagens das lições, `docker compose down -v`.
 
 Se uma porta já estiver em uso, copie `.env.example` para `.env` e troque o número. As senhas desse arquivo são só para desenvolvimento.
 

@@ -1,3 +1,4 @@
+import { lazy, Suspense } from "react";
 import type { RouteObject } from "react-router";
 import { ConfirmEmailPage } from "./account/ConfirmEmailPage.tsx";
 import { ForgotPasswordPage } from "./account/ForgotPasswordPage.tsx";
@@ -14,11 +15,15 @@ import { AreaPage, AreasPage } from "./panel/AreasPage.tsx";
 import { JourneyFormPage, JourneysPage } from "./panel/JourneysPage.tsx";
 import { PathEditorPage } from "./panel/PathEditorPage.tsx";
 import { NewPathPage, PathsPage } from "./panel/PathsPage.tsx";
+import { ReviewQueuePage } from "./panel/ReviewQueuePage.tsx";
 import { RequireProfile } from "./profile/OnboardingPage.tsx";
 import { ProfilePage } from "./profile/ProfilePage.tsx";
 import { RequireSession } from "./session/RequireSession.tsx";
 import { STAFF } from "./session/session.ts";
 import { StartPage } from "./StartPage.tsx";
+
+/** Baixado só por quem abre o editor: o Markdown pesa e o visitante não precisa dele. */
+const LessonPage = lazy(async () => ({ default: (await import("./panel/LessonPage.tsx")).LessonPage }));
 
 export const routes: RouteObject[] = [
   { path: "/", element: <HomePage /> },
@@ -50,6 +55,15 @@ export const routes: RouteObject[] = [
       { path: "/painel", element: <PathsPage /> },
       { path: "/painel/trilhas/nova", element: <NewPathPage /> },
       { path: "/painel/trilhas/:id", element: <PathEditorPage /> },
+      {
+        path: "/painel/licoes/:id",
+        element: (
+          <Suspense fallback={<p className="p-6 text-muted">Carregando…</p>}>
+            <LessonPage />
+          </Suspense>
+        ),
+      },
+      { path: "/painel/revisao", element: <ReviewQueuePage /> },
       { path: "/painel/areas", element: <AreasPage /> },
       { path: "/painel/areas/nova", element: <AreaPage key="nova" /> },
       { path: "/painel/areas/:id", element: <AreaPage /> },

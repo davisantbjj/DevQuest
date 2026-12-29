@@ -87,7 +87,32 @@ O visitante só vê uma trilha se ela e a área dela estiverem publicadas, e uma
 
 - **Ordem:** a tela envia a árvore inteira da trilha na nova ordem. Se faltar ou sobrar um item, a API recusa com `STRUCTURE_MISMATCH`, porque outra pessoa mudou a trilha nesse meio-tempo. Quem muda a árvore segura a linha da trilha até o fim da transação.
 - **Pré-requisitos:** um ciclo, direto ou indireto, é recusado com `PREREQUISITE_CYCLE`.
-- **Lições:** chegam na parte 4. Até lá, as listas de lições vão vazias, duração e quantidade são zero, e dá para publicar uma trilha sem lição.
+- **Publicar:** a trilha precisa de ao menos uma lição no ar. Duração e quantidade contam só essas lições.
+
+## Lições
+
+A lição (`lessons`) é só o lugar na trilha. O conteúdo fica nas versões (`lesson_versions`), em blocos gravados como JSON (`ContentBlock`). Cada lição tem no máximo uma versão no ar e uma em preparo.
+
+| De | Para | Quem |
+|---|---|---|
+| Rascunho | Revisão técnica | Editor; exige objetivo e todos os blocos preenchidos |
+| Revisão técnica | Revisão pedagógica, ou rascunho com comentário | Revisor |
+| Revisão pedagógica | Aprovada, ou rascunho com comentário | Revisor |
+| Aprovada | Publicada, ou rascunho com comentário | Administrador |
+| Publicada | Arquivada, quando outra versão entra no lugar ou a lição é arquivada | Administrador |
+
+O administrador pode fazer tudo. Fora do rascunho, um gatilho do banco impede mudar o conteúdo.
+
+- **Duas pessoas editando:** salvar envia o `lockVersion` lido ao abrir. Se alguém salvou antes, a API recusa com `STALE_VERSION`, e o texto continua na tela de quem perdeu a vez.
+- **Aprovar a própria lição:** pode, porque hoje uma pessoa só cuida de tudo. Com mais gente, use `ALLOW_SELF_REVIEW=false`.
+- **Lição arquivada:** volta ao ar quando uma versão nova dela é publicada.
+- **Pré-requisitos:** `LessonOrder` junta os pré-requisitos extras com a ordem das trilhas e recusa qualquer círculo, que trancaria as lições para sempre. Confere também ao reordenar.
+- **Markdown:** a API recusa HTML, imagem no meio do texto e links que não sejam http, https ou mailto. A tela também nunca interpreta HTML. São duas barreiras independentes.
+- **Uma tela só:** `LessonView` desenha a lição na prévia e, na parte 6, para o aluno.
+
+### Imagens
+
+PNG, JPEG ou WebP de até 2 MB, reconhecidos pelos primeiros bytes do arquivo. Ficam na pasta `ASSETS_DIR` (no Docker, o volume `asset-data`), que precisa entrar no backup junto com o banco. Quando houver nuvem, só `AssetStore` muda. A equipe vê todas; o aluno, só as que estão em uma versão que já foi ao ar.
 
 ### Auditoria
 

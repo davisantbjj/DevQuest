@@ -1708,7 +1708,7 @@ paths:
       - 'Painel: conteúdo'
       summary: Publica ou arquiva a trilha
       x-part: 3
-      description: A exigência de ter lição publicada passa a valer na parte 4.
+      description: Publicar exige ao menos uma lição publicada.
       x-roles:
       - ADMIN
       parameters:
@@ -1768,6 +1768,7 @@ paths:
               $ref: '#/components/schemas/StructureRequest'
       x-error-codes:
       - STRUCTURE_MISMATCH
+      - PREREQUISITE_CYCLE
       responses:
         '200':
           description: Sucesso
@@ -2034,6 +2035,8 @@ paths:
       - 'Painel: conteúdo'
       summary: Define pré-requisitos extras da lição
       x-part: 4
+      description: 'A lição e a ordem das trilhas não podem se exigir em círculo: uma lição não pode exigir outra que
+        só abre depois dela.'
       x-roles:
       - CONTENT_EDITOR
       - ADMIN
@@ -2051,6 +2054,7 @@ paths:
             schema:
               $ref: '#/components/schemas/PrerequisitesRequest'
       x-error-codes:
+      - LESSON_NOT_FOUND
       - PREREQUISITE_CYCLE
       responses:
         '200':
@@ -2076,6 +2080,7 @@ paths:
       - 'Painel: conteúdo'
       summary: Abre novo rascunho a partir da versão publicada
       x-part: 4
+      description: Em uma lição arquivada, parte da última versão. Publicar a nova versão põe a lição de volta no ar.
       x-roles:
       - CONTENT_EDITOR
       - ADMIN
@@ -2147,6 +2152,7 @@ paths:
           format: uuid
       x-error-codes:
       - LESSON_HAS_HISTORY
+      - LESSON_REQUIRED
       responses:
         '204':
           description: Sucesso, sem corpo
@@ -2191,8 +2197,10 @@ paths:
                   description: PNG, JPEG ou WebP, até 2 MB.
                 altText:
                   type: string
+                  maxLength: 300
                 credit:
                   type: string
+                  maxLength: 300
       responses:
         '201':
           description: Criado
@@ -2210,6 +2218,32 @@ paths:
           $ref: '#/components/responses/E404'
         '413':
           $ref: '#/components/responses/E413'
+  /content-assets/{id}:
+    get:
+      operationId: getAsset
+      tags:
+      - Estudo
+      summary: Imagem de uma lição
+      x-part: 4
+      description: A equipe vê todas. As outras contas só veem as que estão em uma versão já publicada.
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Sucesso
+          content:
+            image/png: {}
+            image/jpeg: {}
+            image/webp: {}
+        '401':
+          $ref: '#/components/responses/E401'
+        '404':
+          $ref: '#/components/responses/E404'
   /admin/lesson-versions/{id}:
     get:
       operationId: adminGetVersion
@@ -2295,6 +2329,7 @@ paths:
       - 'Painel: conteúdo'
       summary: Envia o rascunho para revisão técnica
       x-part: 4
+      description: Com VERSION_INCOMPLETE, errors traz cada campo que falta, com os nomes de VersionInput.
       x-roles:
       - CONTENT_EDITOR
       - ADMIN
@@ -2306,6 +2341,7 @@ paths:
           type: string
           format: uuid
       x-error-codes:
+      - VERSION_FROZEN
       - VERSION_INCOMPLETE
       responses:
         '200':
@@ -2343,7 +2379,7 @@ paths:
               schema:
                 type: array
                 items:
-                  $ref: '#/components/schemas/VersionSummary'
+                  $ref: '#/components/schemas/ReviewQueueItem'
         '401':
           $ref: '#/components/responses/E401'
         '403':
@@ -2414,6 +2450,7 @@ paths:
           format: uuid
       x-error-codes:
       - NOT_APPROVED
+      - PREREQUISITE_CYCLE
       responses:
         '200':
           description: Sucesso
@@ -2429,6 +2466,8 @@ paths:
           $ref: '#/components/responses/E404'
         '409':
           $ref: '#/components/responses/E409'
+        '422':
+          $ref: '#/components/responses/E422'
   /admin/audit-logs:
     get:
       operationId: adminListAudit
@@ -3476,6 +3515,8 @@ components:
           const: TEXT
         markdown:
           type: string
+          maxLength: 20000
+          description: Markdown sem HTML e sem imagem. Os links aceitam http, https e mailto.
       required:
       - type
       - markdown
@@ -3487,10 +3528,13 @@ components:
           const: CODE
         language:
           type: string
+          pattern: ^[a-z0-9+#-]{1,30}$
         code:
           type: string
+          maxLength: 20000
         caption:
           type: string
+          maxLength: 300
       required:
       - type
       - language
@@ -3507,10 +3551,14 @@ components:
         url:
           type: string
           format: uri-reference
+          description: Só na resposta; no envio é ignorado.
         altText:
           type: string
+          maxLength: 300
+          description: Vazio usa o texto alternativo dado no envio da imagem.
         caption:
           type: string
+          maxLength: 300
       required:
       - type
       - assetId
@@ -3528,6 +3576,8 @@ components:
           - WARNING
         markdown:
           type: string
+          maxLength: 20000
+          description: Markdown sem HTML e sem imagem. Os links aceitam http, https e mailto.
       required:
       - type
       - tone
@@ -3550,9 +3600,12 @@ components:
       properties:
         title:
           type: string
+          maxLength: 200
         url:
           type: string
           format: uri-reference
+          maxLength: 2000
+          description: Endereço http ou https.
       required:
       - title
       - url
@@ -4554,8 +4607,11 @@ components:
           description: Valor lido no último GET. Se outro salvamento entrou antes, a resposta é 409.
         title:
           type: string
+          minLength: 1
+          maxLength: 160
         objective:
           type: string
+          maxLength: 500
         estimatedMinutes:
           type: integer
           minimum: 1
@@ -4566,10 +4622,12 @@ components:
           maximum: 100
         content:
           type: array
+          maxItems: 100
           items:
             $ref: '#/components/schemas/ContentBlock'
         references:
           type: array
+          maxItems: 30
           items:
             $ref: '#/components/schemas/Reference'
         questions:
@@ -4585,6 +4643,38 @@ components:
       - content
       - references
       - questions
+    ReviewQueueItem:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          description: Código da versão.
+        version:
+          type: integer
+        status:
+          type: string
+          enum:
+          - TECHNICAL_REVIEW
+          - PEDAGOGICAL_REVIEW
+          - APPROVED
+        title:
+          type: string
+        pathTitle:
+          type: string
+        authorName:
+          type: string
+        updatedAt:
+          type: string
+          format: date-time
+      required:
+      - id
+      - version
+      - status
+      - title
+      - pathTitle
+      - authorName
+      - updatedAt
     AdminVersion:
       type: object
       properties:
@@ -4594,6 +4684,13 @@ components:
         lessonId:
           type: string
           format: uuid
+        pathId:
+          type: string
+          format: uuid
+        pathTitle:
+          type: string
+        lesson:
+          $ref: '#/components/schemas/AdminLesson'
         version:
           type: integer
         status:
@@ -4645,6 +4742,9 @@ components:
       required:
       - id
       - lessonId
+      - pathId
+      - pathTitle
+      - lesson
       - version
       - status
       - lockVersion
@@ -4668,6 +4768,7 @@ components:
           - CHANGES_REQUESTED
         comment:
           type: string
+          maxLength: 2000
           description: Obrigatório ao pedir mudanças.
       required:
       - decision

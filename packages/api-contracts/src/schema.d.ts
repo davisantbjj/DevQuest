@@ -969,7 +969,7 @@ export interface paths {
         get?: never;
         /**
          * Publica ou arquiva a trilha
-         * @description A exigência de ter lição publicada passa a valer na parte 4.
+         * @description Publicar exige ao menos uma lição publicada.
          */
         put: operations["adminSetPathStatus"];
         post?: never;
@@ -1091,7 +1091,10 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        /** Define pré-requisitos extras da lição */
+        /**
+         * Define pré-requisitos extras da lição
+         * @description A lição e a ordem das trilhas não podem se exigir em círculo: uma lição não pode exigir outra que só abre depois dela.
+         */
         put: operations["adminSetLessonPrerequisites"];
         post?: never;
         delete?: never;
@@ -1109,7 +1112,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Abre novo rascunho a partir da versão publicada */
+        /**
+         * Abre novo rascunho a partir da versão publicada
+         * @description Em uma lição arquivada, parte da última versão. Publicar a nova versão põe a lição de volta no ar.
+         */
         post: operations["adminCreateVersion"];
         delete?: never;
         options?: never;
@@ -1168,6 +1174,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/content-assets/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Imagem de uma lição
+         * @description A equipe vê todas. As outras contas só veem as que estão em uma versão já publicada.
+         */
+        get: operations["getAsset"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/admin/lesson-versions/{id}": {
         parameters: {
             query?: never;
@@ -1201,7 +1227,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Envia o rascunho para revisão técnica */
+        /**
+         * Envia o rascunho para revisão técnica
+         * @description Com VERSION_INCOMPLETE, errors traz cada campo que falta, com os nomes de VersionInput.
+         */
         post: operations["adminSubmitVersion"];
         delete?: never;
         options?: never;
@@ -1646,6 +1675,7 @@ export interface components {
              * @enum {string}
              */
             type: "TEXT";
+            /** @description Markdown sem HTML e sem imagem. Os links aceitam http, https e mailto. */
             markdown: string;
         };
         CodeBlock: {
@@ -1666,8 +1696,12 @@ export interface components {
             type: "IMAGE";
             /** Format: uuid */
             assetId: string;
-            /** Format: uri-reference */
+            /**
+             * Format: uri-reference
+             * @description Só na resposta; no envio é ignorado.
+             */
             url?: string;
+            /** @description Vazio usa o texto alternativo dado no envio da imagem. */
             altText?: string;
             caption?: string;
         };
@@ -1679,12 +1713,16 @@ export interface components {
             type: "CALLOUT";
             /** @enum {string} */
             tone: "INFO" | "TIP" | "WARNING";
+            /** @description Markdown sem HTML e sem imagem. Os links aceitam http, https e mailto. */
             markdown: string;
         };
         ContentBlock: components["schemas"]["TextBlock"] | components["schemas"]["CodeBlock"] | components["schemas"]["ImageBlock"] | components["schemas"]["CalloutBlock"];
         Reference: {
             title: string;
-            /** Format: uri-reference */
+            /**
+             * Format: uri-reference
+             * @description Endereço http ou https.
+             */
             url: string;
         };
         Option: {
@@ -2047,11 +2085,30 @@ export interface components {
             references: components["schemas"]["Reference"][];
             questions: components["schemas"]["AdminQuestion"][];
         };
+        ReviewQueueItem: {
+            /**
+             * Format: uuid
+             * @description Código da versão.
+             */
+            id: string;
+            version: number;
+            /** @enum {string} */
+            status: "TECHNICAL_REVIEW" | "PEDAGOGICAL_REVIEW" | "APPROVED";
+            title: string;
+            pathTitle: string;
+            authorName: string;
+            /** Format: date-time */
+            updatedAt: string;
+        };
         AdminVersion: {
             /** Format: uuid */
             id: string;
             /** Format: uuid */
             lessonId: string;
+            /** Format: uuid */
+            pathId: string;
+            pathTitle: string;
+            lesson: components["schemas"]["AdminLesson"];
             version: number;
             /** @enum {string} */
             status: "DRAFT" | "TECHNICAL_REVIEW" | "PEDAGOGICAL_REVIEW" | "APPROVED" | "PUBLISHED" | "ARCHIVED";
@@ -4184,6 +4241,32 @@ export interface operations {
             413: components["responses"]["E413"];
         };
     };
+    getAsset: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Sucesso */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "image/png": unknown;
+                    "image/jpeg": unknown;
+                    "image/webp": unknown;
+                };
+            };
+            401: components["responses"]["E401"];
+            404: components["responses"]["E404"];
+        };
+    };
     adminGetVersion: {
         parameters: {
             query?: never;
@@ -4283,7 +4366,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["VersionSummary"][];
+                    "application/json": components["schemas"]["ReviewQueueItem"][];
                 };
             };
             401: components["responses"]["E401"];
@@ -4346,6 +4429,7 @@ export interface operations {
             403: components["responses"]["E403"];
             404: components["responses"]["E404"];
             409: components["responses"]["E409"];
+            422: components["responses"]["E422"];
         };
     };
     adminListAudit: {

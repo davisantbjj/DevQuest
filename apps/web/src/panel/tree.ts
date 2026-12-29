@@ -1,6 +1,7 @@
 import type { AdminPath } from "./panel.ts";
 
-type Modules = AdminPath["modules"];
+export type Modules = AdminPath["modules"];
+type Unit = Modules[number]["units"][number];
 
 export function move<T>(items: readonly T[], from: number, to: number): T[] {
   const result = [...items];
@@ -36,6 +37,41 @@ export function placeUnit(modules: Modules, id: string, module: number, position
     if (index === module) units.splice(position, 0, unit);
     return { ...item, units };
   });
+}
+
+const flatUnits = (modules: Modules): Unit[] => modules.flatMap((module) => module.units);
+
+export function findLesson(modules: Modules, id: string): { unit: Unit; lesson: number } | null {
+  for (const unit of flatUnits(modules)) {
+    const lesson = unit.lessons.findIndex((item) => item.id === id);
+    if (lesson >= 0) return { unit, lesson };
+  }
+  return null;
+}
+
+/** Como stepUnit: na ponta de uma unidade, a lição passa para a vizinha, mesmo em outro módulo. */
+export function stepLesson(modules: Modules, id: string, step: -1 | 1): Modules | null {
+  const at = findLesson(modules, id);
+  if (!at) return null;
+  const target = at.lesson + step;
+  if (target >= 0 && target < at.unit.lessons.length) return placeLesson(modules, id, at.unit.id, target);
+  const units = flatUnits(modules);
+  const neighbor = units[units.indexOf(at.unit) + step];
+  return neighbor ? placeLesson(modules, id, neighbor.id, step === 1 ? 0 : neighbor.lessons.length) : null;
+}
+
+export function placeLesson(modules: Modules, id: string, unitId: string, position: number): Modules {
+  const at = findLesson(modules, id);
+  if (!at) return modules;
+  const lesson = at.unit.lessons[at.lesson]!;
+  return modules.map((module) => ({
+    ...module,
+    units: module.units.map((unit) => {
+      const lessons = unit.lessons.filter((other) => other.id !== id);
+      if (unit.id === unitId) lessons.splice(position, 0, lesson);
+      return { ...unit, lessons };
+    }),
+  }));
 }
 
 /** Posição de quem foi solto antes ou depois de target, contada já sem ele. Fora da lista, vai para o fim. */

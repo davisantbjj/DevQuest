@@ -46,6 +46,9 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
         ProblemDetail problem = problem(ex.status());
         problem.setProperty("code", ex.code());
         problem.setDetail(ex.getMessage());
+        if (!ex.fields().isEmpty()) {
+            problem.setProperty("errors", ex.fields());
+        }
         HttpHeaders headers = new HttpHeaders();
         if (ex instanceof TooManyAttemptsException tooMany) {
             headers.set(HttpHeaders.RETRY_AFTER, String.valueOf(tooMany.retryAfterSeconds()));

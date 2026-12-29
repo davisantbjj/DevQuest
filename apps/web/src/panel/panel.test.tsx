@@ -110,7 +110,7 @@ test("mover muda a tela na hora, mantém o foco e envia cada ordem em fila", asy
     return Response.json(saved);
   };
   open("/painel/trilhas/p1");
-  await screen.findByRole("heading", { name: "Módulos e unidades" });
+  await screen.findByRole("heading", { name: "Módulos, unidades e lições" });
   expect(screen.getByRole("button", { name: "Mover Variáveis para cima" })).toHaveAttribute("aria-disabled", "true");
 
   press("Mover Variáveis para baixo");
@@ -132,7 +132,7 @@ test("ordem recusada volta ao que está salvo e explica", async () => {
   handlers["PUT /admin/learning-paths/p1/structure"] = () =>
     problem(409, "STRUCTURE_MISMATCH", { detail: "A trilha mudou." });
   open("/painel/trilhas/p1");
-  await screen.findByRole("heading", { name: "Módulos e unidades" });
+  await screen.findByRole("heading", { name: "Módulos, unidades e lições" });
   press("Mover Variáveis para baixo");
 
   expect(await screen.findByRole("alert")).toHaveTextContent("A trilha mudou.");
@@ -142,7 +142,7 @@ test("ordem recusada volta ao que está salvo e explica", async () => {
 test("só item vazio pode ser apagado, e renomear devolve o foco", async () => {
   handlers["PATCH /admin/units/u1"] = () => new Response(null, { status: 204 });
   open("/painel/trilhas/p1");
-  await screen.findByRole("heading", { name: "Módulos e unidades" });
+  await screen.findByRole("heading", { name: "Módulos, unidades e lições" });
   expect(screen.queryByRole("button", { name: "Apagar Começo" })).toBeNull();
   expect(screen.getByRole("button", { name: "Apagar Decisões" })).toBeVisible();
 
@@ -161,8 +161,8 @@ test("editor não publica", async () => {
 test("revisor vê a trilha sem botões de mudança", async () => {
   handlers["GET /me"] = () => Response.json({ ...EDITOR, roles: ["STUDENT", "CONTENT_REVIEWER"] });
   open("/painel/trilhas/p1");
-  await screen.findByRole("heading", { name: "Módulos e unidades" });
-  for (const name of [/Mover/, /Renomear/, /Apagar/, /Criar/, /Salvar/]) {
+  await screen.findByRole("heading", { name: "Módulos, unidades e lições" });
+  for (const name of [/Mover/, /Renomear/, /Apagar/, /Criar/, /Salvar/, /Nova lição/]) {
     expect(screen.queryByRole("button", { name })).toBeNull();
   }
 });

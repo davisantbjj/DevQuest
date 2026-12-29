@@ -109,6 +109,8 @@ test("recuperar a senha derruba o outro aparelho", async ({ page, browser }) => 
 
   await page.goto("/entrar");
   await page.getByRole("link", { name: "Esqueci minha senha" }).click();
+  // A tela de entrar também tem o campo "E-mail": sem esperar, o teste pode preencher o da tela que está saindo.
+  await expect(page.getByRole("heading", { name: "Recuperar senha" })).toBeVisible();
   await page.getByLabel("E-mail").fill(email);
   await page.getByRole("button", { name: "Enviar link" }).click();
   await expect(page.getByRole("heading", { name: "Confira seu e-mail" })).toBeVisible();

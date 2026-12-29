@@ -43,6 +43,10 @@ const ICONS = {
     body: "M3 12a9 9 0 1 0 18 0 9 9 0 1 0-18 0z",
     cut: "M9 9l6 6M15 9l-6 6",
   },
+  warning: {
+    body: "M12 3.5l9.5 16.5h-19z",
+    cut: "M12 9.5v4M12 16.7v.1",
+  },
   logic: {
     body: "M12 2.5l9.5 9.5-9.5 9.5L2.5 12z",
     cut: "M8.5 12h7M12.5 9l3 3-3 3",

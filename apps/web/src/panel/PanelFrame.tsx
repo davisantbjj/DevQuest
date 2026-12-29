@@ -3,10 +3,11 @@ import { NavLink } from "react-router";
 import { LogoutButton } from "../session/LogoutButton.tsx";
 import { TextLink } from "../ui/Button.tsx";
 import { Page } from "../ui/Page.tsx";
-import { STATUS_NAMES, type Status } from "./panel.ts";
+import { VERSION_STATUS_NAMES, type VersionStatus } from "./panel.ts";
 
 const MENU = [
   { to: "/painel", label: "Trilhas", end: true },
+  { to: "/painel/revisao", label: "Revisão" },
   { to: "/painel/areas", label: "Áreas" },
   { to: "/painel/jornadas", label: "Jornadas" },
 ];
@@ -34,17 +35,17 @@ export function PanelFrame({ title, children }: { title: string; children: React
   );
 }
 
-export function StatusBadge({ status }: { status: Status }) {
+export function StatusBadge({ status }: { status: VersionStatus }) {
   const tone = status === "PUBLISHED" ? "border-success bg-success-soft text-success" : "border-line text-muted";
   return (
     <span className={`inline-block rounded border px-2 py-0.5 text-sm font-semibold ${tone}`}>
-      {STATUS_NAMES[status]}
+      {VERSION_STATUS_NAMES[status]}
     </span>
   );
 }
 
 /** Uma linha das listas do painel: o título abre o item. */
-export function ItemRow({ to, title, status, detail }: { to: string; title: string; status: Status; detail: string }) {
+export function ItemRow({ to, title, status, detail }: { to: string; title: string; status: VersionStatus; detail: string }) {
   return (
     <li className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 py-4">
       <span className="min-w-0 break-words">

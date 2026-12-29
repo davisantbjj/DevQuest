@@ -6,6 +6,9 @@ import "./index.css";
 import { createQueryClient } from "./query-client.ts";
 import { routes } from "./routes.tsx";
 
+// Depois de uma versão nova do site, os arquivos antigos somem: recarregar busca os novos.
+window.addEventListener("vite:preloadError", () => location.reload());
+
 const queryClient = createQueryClient();
 const router = createBrowserRouter(routes);
 

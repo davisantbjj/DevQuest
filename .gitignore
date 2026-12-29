@@ -6,6 +6,9 @@
 # Java
 target/
 
+# Imagens das lições enviadas em desenvolvimento
+apps/api/data/
+
 # Node
 node_modules/
 dist/

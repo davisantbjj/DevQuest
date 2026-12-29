@@ -1,21 +1,33 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { type DragEvent, type ReactNode, useEffect, useId, useRef, useState } from "react";
 import { api, unwrap } from "../api.ts";
-import { Button } from "../ui/Button.tsx";
+import { Button, TextLink } from "../ui/Button.tsx";
 import { TextField } from "../ui/fields.tsx";
 import { fieldError, Form } from "../ui/Form.tsx";
 import { Notice } from "../ui/Notice.tsx";
 import { SmallButton } from "../ui/SmallButton.tsx";
-import { type AdminPath, pathKey, usePermissions, useRefreshCatalog } from "./panel.ts";
-import { dropPosition, findUnit, move, placeUnit, stepUnit } from "./tree.ts";
+import { type AdminLesson, type AdminPath, pathKey, usePermissions, useRefreshCatalog } from "./panel.ts";
+import { StatusBadge } from "./PanelFrame.tsx";
+import {
+  dropPosition,
+  findLesson,
+  findUnit,
+  type Modules,
+  move,
+  placeLesson,
+  placeUnit,
+  stepLesson,
+  stepUnit,
+} from "./tree.ts";
 
-type Modules = AdminPath["modules"];
-type Kind = "module" | "unit";
+type Kind = "module" | "unit" | "lesson";
 type Item = { id: string; title: string };
 type Dragged = { kind: Kind; id: string } | null;
 /** Onde o item vai cair: antes ou depois de target. */
 type Over = { target: string; after: boolean } | null;
 
+/** Quem cada nível aceita receber: um igual, que fica ao lado, ou o nível logo abaixo, que entra no fim. */
+const ACCEPTS: Record<Kind, Kind[]> = { module: ["module", "unit"], unit: ["unit", "lesson"], lesson: ["lesson"] };
 const RENAME_LABELS = { module: "Novo nome do módulo", unit: "Novo nome da unidade" };
 const buttonId = (id: string, direction: -1 | 1) => `${direction === 1 ? "down" : "up"}-${id}`;
 
@@ -58,7 +70,7 @@ function useReorder(path: AdminPath) {
   return { reorder, error };
 }
 
-/** Módulos e unidades. Dá para arrastar pela alça ou usar os botões, que funcionam com teclado e toque. */
+/** Módulos, unidades e lições. Dá para arrastar pela alça ou usar os botões, que funcionam com teclado e toque. */
 export function PathTreeEditor({ path }: { path: AdminPath }) {
   const { canEdit } = usePermissions();
   const { reorder, error } = useReorder(path);
@@ -80,13 +92,21 @@ export function PathTreeEditor({ path }: { path: AdminPath }) {
       setMessage(`${item.title} agora é o módulo ${next.findIndex((module) => module.id === item.id) + 1}.`);
       return;
     }
+    if (kind === "lesson") {
+      const at = findLesson(next, item.id);
+      if (at) setMessage(`${item.title} agora é a lição ${at.lesson + 1} de ${at.unit.title}.`);
+      return;
+    }
     const at = findUnit(next, item.id);
     if (at) setMessage(`${item.title} agora é a unidade ${at.unit + 1} de ${next[at.module]!.title}.`);
   }
 
   function step(kind: Kind, item: Item, direction: -1 | 1) {
     const index = modules.findIndex((module) => module.id === item.id);
-    const next = kind === "module" ? move(modules, index, index + direction) : stepUnit(modules, item.id, direction);
+    const next =
+      kind === "module"
+        ? move(modules, index, index + direction)
+        : (kind === "unit" ? stepUnit : stepLesson)(modules, item.id, direction);
     if (!next) return;
     focusNext.current = buttonId(item.id, direction);
     apply(next, item, kind);
@@ -110,6 +130,17 @@ export function PathTreeEditor({ path }: { path: AdminPath }) {
       if (from >= 0 && from !== to) apply(move(modules, from, to), modules[from]!, "module");
       return;
     }
+    if (dragged.kind === "lesson") {
+      const from = findLesson(modules, dragged.id);
+      const units = modules.flatMap((module) => module.units);
+      const target = findLesson(modules, over.target)?.unit ?? units.find((unit) => unit.id === over.target);
+      if (!from || !target) return;
+      const ids = target.lessons.map((lesson) => lesson.id);
+      const position = dropPosition(ids, dragged.id, over.target, over.after);
+      if (target === from.unit && position === from.lesson) return;
+      apply(placeLesson(modules, dragged.id, target.id, position), from.unit.lessons[from.lesson]!, "lesson");
+      return;
+    }
     const from = findUnit(modules, dragged.id);
     // Solta sobre outra unidade ou sobre um módulo, que a recebe no fim.
     const target = findUnit(modules, over.target)?.module ?? modules.findIndex((item) => item.id === over.target);
@@ -121,9 +152,9 @@ export function PathTreeEditor({ path }: { path: AdminPath }) {
     apply(placeUnit(modules, unit.id, target, position), unit, "unit");
   }
 
-  /** Um módulo só cai entre módulos: sobre uma unidade, quem responde é o módulo em volta. */
+  /** Se este nível não aceita o que está sendo arrastado, quem responde é o item em volta. */
   function dragOver(event: DragEvent<HTMLElement>, kind: Kind, id: string) {
-    if (!dragged || (kind === "unit" && dragged.kind === "module")) return;
+    if (!dragged || !ACCEPTS[kind].includes(dragged.kind)) return;
     event.preventDefault();
     event.stopPropagation();
     const box = event.currentTarget.getBoundingClientRect();
@@ -157,7 +188,7 @@ export function PathTreeEditor({ path }: { path: AdminPath }) {
   return (
     <section aria-labelledby="tree-title" className="min-w-0 space-y-5">
       <h2 id="tree-title" className="text-xl font-bold">
-        Módulos e unidades
+        Módulos, unidades e lições
       </h2>
       <p role="status" className="sr-only">
         {message}
@@ -186,6 +217,22 @@ export function PathTreeEditor({ path }: { path: AdminPath }) {
                         isLast={isLast && unitIndex === module.units.length - 1}
                         isEmpty={unit.lessons.length === 0}
                       />
+                      {unit.lessons.length > 0 && (
+                        <ol className="space-y-2">
+                          {unit.lessons.map((lesson) => (
+                            <Row key={lesson.id} {...row("lesson", lesson)}>
+                              <Controls
+                                {...controls("lesson", lesson)}
+                                lesson={lesson}
+                                isFirst={stepLesson(modules, lesson.id, -1) === null}
+                                isLast={stepLesson(modules, lesson.id, 1) === null}
+                                isEmpty={false}
+                              />
+                            </Row>
+                          ))}
+                        </ol>
+                      )}
+                      {canEdit && <AddLesson pathId={path.id} unit={unit} />}
                     </Row>
                   ))}
                 </ol>
@@ -210,7 +257,7 @@ type RowProps = {
   children: ReactNode;
 };
 
-const ROW_STYLES = { module: "space-y-4 border-field p-4", unit: "border-line p-3" };
+const ROW_STYLES = { module: "space-y-4 border-field p-4", unit: "space-y-3 border-line p-3", lesson: "border-line p-2" };
 const MARK_STYLES = {
   before: "shadow-[0_-4px_0_var(--color-control)]",
   after: "shadow-[0_4px_0_var(--color-control)]",
@@ -230,6 +277,7 @@ function Row({ kind, title, canEdit, mark, onDragOver, onDrop, children }: RowPr
 }
 
 type ControlsProps = {
+  lesson?: AdminLesson;
   pathId: string;
   kind: Kind;
   item: Item;
@@ -244,7 +292,7 @@ type ControlsProps = {
 
 /** O nome do item e o que dá para fazer com ele. */
 function Controls(props: ControlsProps) {
-  const { pathId, kind, item, isFirst, isLast, isEmpty, canEdit, onStep, onDragStart, onDragEnd } = props;
+  const { lesson, pathId, kind, item, isFirst, isLast, isEmpty, canEdit, onStep, onDragStart, onDragEnd } = props;
   const [editing, setEditing] = useState(false);
   const wasEditing = useRef(false);
   const renameId = useId();
@@ -261,7 +309,7 @@ function Controls(props: ControlsProps) {
     wasEditing.current = editing;
   }, [editing, renameId]);
 
-  if (editing) return <RenameForm pathId={pathId} kind={kind} item={item} onClose={() => setEditing(false)} />;
+  if (editing && kind !== "lesson") return <RenameForm pathId={pathId} kind={kind} item={item} onClose={() => setEditing(false)} />;
 
   return (
     <div className="space-y-2">
@@ -287,7 +335,7 @@ function Controls(props: ControlsProps) {
           </span>
         )}
         <span className={`min-w-40 flex-1 break-words ${kind === "module" ? "text-lg font-bold" : ""}`}>
-          {item.title}
+          {lesson ? <LessonLink lesson={lesson} /> : item.title}
         </span>
         {canEdit && (
           // Juntos, para a linha quebrar entre o nome e os botões.
@@ -308,9 +356,12 @@ function Controls(props: ControlsProps) {
             >
               ↓
             </SmallButton>
-            <SmallButton id={renameId} aria-label={`Renomear ${item.title}`} onClick={() => setEditing(true)}>
-              Renomear
-            </SmallButton>
+            {/* O título da lição muda no editor dela, junto com o texto. */}
+            {kind !== "lesson" && (
+              <SmallButton id={renameId} aria-label={`Renomear ${item.title}`} onClick={() => setEditing(true)}>
+                Renomear
+              </SmallButton>
+            )}
             {isEmpty && (
               <SmallButton
                 aria-label={`Apagar ${item.title}`}
@@ -328,7 +379,23 @@ function Controls(props: ControlsProps) {
   );
 }
 
-function RenameForm({ pathId, kind, item, onClose }: { pathId: string; kind: Kind; item: Item; onClose: () => void }) {
+/** Abre a versão mais nova. Se a que está no ar for outra, mostra as duas situações. */
+function LessonLink({ lesson }: { lesson: AdminLesson }) {
+  const [newest, ...older] = lesson.versions;
+  if (!newest) return lesson.title;
+  return (
+    <span className="flex flex-wrap items-center gap-2">
+      <TextLink to={`/painel/licoes/${newest.id}`}>{lesson.title}</TextLink>
+      {older.some((version) => version.status === "PUBLISHED") && <StatusBadge status="PUBLISHED" />}
+      {lesson.archived && newest.status !== "ARCHIVED" && <StatusBadge status="ARCHIVED" />}
+      <StatusBadge status={newest.status} />
+    </span>
+  );
+}
+
+type RenameFormProps = { pathId: string; kind: "module" | "unit"; item: Item; onClose: () => void };
+
+function RenameForm({ pathId, kind, item, onClose }: RenameFormProps) {
   const params = { path: { id: item.id } };
   const { mutate, error, isPending } = usePathChange(pathId, (body: { title: string }) =>
     unwrap(
@@ -377,6 +444,40 @@ function AddItem({ pathId, module }: { pathId: string; module?: Item }) {
         label={module ? `Nova unidade em ${module.title}` : "Novo módulo"}
         name="title"
         maxLength={160}
+        value={title}
+        onChange={(event) => setTitle(event.target.value)}
+        error={fieldError(error, "title")}
+        addon={
+          <Button type="submit" variant="secondary" pending={isPending}>
+            Criar
+          </Button>
+        }
+      />
+    </Form>
+  );
+}
+
+/** O campo só aparece quando a pessoa pede, para a lista não ficar cheia de campos vazios. */
+function AddLesson({ pathId, unit }: { pathId: string; unit: Item }) {
+  const [open, setOpen] = useState(false);
+  const [title, setTitle] = useState("");
+  const { mutate, error, isPending } = usePathChange(pathId, (body: { title: string }) =>
+    unwrap(api.POST("/admin/units/{id}/lessons", { params: { path: { id: unit.id } }, body })),
+  );
+  if (!open) {
+    return (
+      <SmallButton aria-label={`Nova lição em ${unit.title}`} onClick={() => setOpen(true)}>
+        Nova lição
+      </SmallButton>
+    );
+  }
+  return (
+    <Form error={error} pending={isPending} onSubmit={() => mutate({ title }, { onSuccess: () => setTitle("") })}>
+      <TextField
+        label={`Título da nova lição em ${unit.title}`}
+        name="title"
+        maxLength={160}
+        autoFocus
         value={title}
         onChange={(event) => setTitle(event.target.value)}
         error={fieldError(error, "title")}

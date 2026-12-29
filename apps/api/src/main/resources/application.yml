@@ -23,6 +23,11 @@ spring:
       mail.smtp.connectiontimeout: 5000
       mail.smtp.timeout: 10000
       mail.smtp.writetimeout: 10000
+  servlet:
+    multipart:
+      # O limite de 2 MB fica em AssetStore, que explica o erro. Estes só barram o que passar muito disso.
+      max-file-size: 3MB
+      max-request-size: 4MB
   session:
     # Tempo sem usar o site até precisar entrar de novo.
     timeout: 30d
@@ -71,6 +76,11 @@ devquest:
     # Ao mudar uma versão, mude também em apps/web/src/legal/versions.ts.
     terms-version: "0.1"
     privacy-version: "0.2"
+  content:
+    # Pasta das imagens das lições.
+    assets-dir: ${ASSETS_DIR:./data/assets}
+    # Falso: quem escreveu a versão não pode aprová-la. Troque quando a equipe tiver mais de uma pessoa.
+    allow-self-review: ${ALLOW_SELF_REVIEW:true}
   # Login com Google. Vazio: o botão não aparece. O segredo nunca entra no repositório.
   google:
     client-id: ${GOOGLE_CLIENT_ID:}
