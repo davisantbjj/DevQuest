@@ -1,4 +1,5 @@
 import { Navigate, Outlet, useLocation } from "react-router";
+import { AcceptTermsPage } from "../legal/AcceptTermsPage.tsx";
 import { Button, TextLink } from "../ui/Button.tsx";
 import { Notice } from "../ui/Notice.tsx";
 import { Page } from "../ui/Page.tsx";
@@ -25,6 +26,7 @@ export function RequireSession({ roles }: { roles?: readonly Role[] }) {
     const state: LoginState = { from: location.pathname + location.search, expired: session.expired };
     return <Navigate to="/entrar" replace state={state} />;
   }
+  if (session.user.pendingConsents.length > 0) return <AcceptTermsPage user={session.user} />;
   if (roles && !session.user.roles.some((role) => roles.includes(role))) {
     return (
       <Page title="Você não tem acesso a esta página">

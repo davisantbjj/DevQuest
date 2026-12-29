@@ -1,10 +1,21 @@
 import { QueryClientProvider } from "@tanstack/react-query";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { CURRENT_CONSENTS } from "../legal/versions.ts";
 import { createQueryClient } from "../query-client.ts";
 import { routes } from "../routes.tsx";
 import { SESSION_KEY } from "../session/session.ts";
+
+const PROFILE = {
+  universityCourse: null,
+  startingPoint: "FROM_SCRATCH",
+  experienceLevel: "BEGINNER",
+  goals: ["faculdade"],
+  priorKnowledge: [],
+  timezone: "America/Manaus",
+  dailyGoalMinutes: 25,
+};
 
 const STUDENT = {
   id: "7b0c1a52-5c0c-4a39-9f0e-0f3c0a5b7f11",
@@ -13,7 +24,7 @@ const STUDENT = {
   roles: ["STUDENT"],
   hasPassword: true,
   googleLinked: false,
-  profile: null,
+  profile: PROFILE,
   pendingConsents: [],
 };
 
@@ -45,7 +56,10 @@ function press(name: string) {
 
 beforeEach(() => {
   document.cookie = "XSRF-TOKEN=abc";
-  handlers = { "GET /me": () => problem(401, "UNAUTHENTICATED") };
+  handlers = {
+    "GET /me": () => problem(401, "UNAUTHENTICATED"),
+    "GET /auth/providers": () => Response.json({ google: false }),
+  };
   vi.stubGlobal(
     "fetch",
     vi.fn(async (request: Request) => {
@@ -164,4 +178,157 @@ test("API fora do ar não desconecta: mostra o erro e deixa tentar de novo", asy
   handlers["GET /me"] = () => Response.json(STUDENT);
   press("Tentar de novo");
   expect(await screen.findByRole("heading", { name: "Olá, Ana!" })).toBeVisible();
+});
+
+test("o botão do Google só aparece quando a API tem a credencial", async () => {
+  handlers["GET /auth/providers"] = () => Response.json({ google: true });
+  open("/entrar");
+
+  expect(await screen.findByRole("link", { name: "Continuar com o Google" })).toHaveAttribute(
+    "href",
+    "/api/v1/auth/google",
+  );
+});
+
+test("o login explica por que o Google não funcionou, sem repetir o que veio no endereço", async () => {
+  open("/entrar?erro=google-cancelado");
+  expect(await screen.findByRole("alert")).toHaveTextContent("Você saiu antes de terminar");
+  cleanup();
+
+  open("/entrar?erro=google-texto-de-um-estranho");
+  expect(await screen.findByRole("alert")).toHaveTextContent("Não deu para entrar com o Google. Tente de novo.");
+  cleanup();
+
+  open("/entrar?erro=outra-coisa");
+  await screen.findByRole("heading", { name: "Entrar" });
+  expect(screen.queryByRole("alert")).toBeNull();
+});
+
+test("recuperar a senha não afirma que a conta existe", async () => {
+  const request = vi.fn<Handler>(() => new Response(null, { status: 202 }));
+  handlers["POST /auth/password-reset-requests"] = request;
+  open("/recuperar-senha");
+  type("E-mail", "ana@exemplo.com");
+  press("Enviar link");
+
+  await screen.findByRole("heading", { name: "Confira seu e-mail" });
+  expect(screen.getByText(/Se houver uma conta/)).toBeVisible();
+  expect(request.mock.calls[0]![0]).toEqual({ email: "ana@exemplo.com" });
+});
+
+test("trocar a senha desconecta este navegador também", async () => {
+  handlers["GET /me"] = () => Response.json(STUDENT);
+  const reset = vi.fn<Handler>(() => new Response(null, { status: 204 }));
+  handlers["POST /auth/password-resets"] = reset;
+  const { client } = open("/nova-senha#token-do-email");
+  client.setQueryData(SESSION_KEY, { user: STUDENT, expired: false });
+  type("Nova senha", "outra senha comprida");
+  press("Salvar nova senha");
+
+  await screen.findByRole("heading", { name: "Senha trocada" });
+  expect(reset.mock.calls[0]![0]).toEqual({ token: "token-do-email", newPassword: "outra senha comprida" });
+  expect(client.getQueryData(SESSION_KEY)).toEqual({ user: null, expired: false });
+});
+
+test("link de senha vencido ou incompleto leva a pedir outro", async () => {
+  open("/nova-senha");
+  expect(screen.getByRole("link", { name: "Pedir outro link" })).toHaveAttribute("href", "/recuperar-senha");
+  cleanup();
+
+  handlers["POST /auth/password-resets"] = () => problem(410, "TOKEN_INVALID");
+  open("/nova-senha#velho");
+  press("Salvar nova senha");
+  expect(await screen.findByRole("heading", { name: "Este link não vale mais" })).toBeVisible();
+});
+
+test("quem entra pela primeira vez aceita os termos e responde às perguntas antes do início", async () => {
+  let user = {
+    ...STUDENT,
+    profile: null as object | null,
+    pendingConsents: [
+      { document: "TERMS", version: "0.1" },
+      { document: "PRIVACY", version: "0.2" },
+    ],
+  };
+  handlers["GET /me"] = () => Response.json(user);
+  const accept = vi.fn<Handler>(() => {
+    user = { ...user, pendingConsents: [] };
+    return new Response(null, { status: 204 });
+  });
+  const save = vi.fn<Handler>((body) => Response.json(body));
+  handlers["POST /me/consents"] = accept;
+  handlers["PUT /me/profile"] = save;
+  open("/inicio");
+
+  await screen.findByRole("heading", { name: "Antes de começar" });
+  press("Li e aceito");
+  await screen.findByRole("heading", { name: "Boas-vindas, Ana!" });
+  expect(accept.mock.calls[0]![0]).toEqual({ consents: CURRENT_CONSENTS });
+
+  expect(screen.queryByText("Quanto você já programa?")).toBeNull();
+  fireEvent.click(screen.getByRole("radio", { name: "Descobrir meu nível" }));
+  fireEvent.click(screen.getByRole("radio", { name: "Já fiz exercícios simples" }));
+  fireEvent.click(screen.getByRole("checkbox", { name: "Git e GitHub" }));
+  press("Começar");
+
+  await screen.findByRole("heading", { name: "Olá, Ana!" });
+  expect(screen.getByText(/Você quer descobrir seu nível/)).toBeVisible();
+  expect(save.mock.calls[0]![0]).toEqual({
+    universityCourse: null,
+    startingPoint: "LEVEL_ASSESSMENT",
+    experienceLevel: "BASIC",
+    goals: [],
+    priorKnowledge: ["git"],
+    timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+    dailyGoalMinutes: 10,
+  });
+});
+
+test("sem escolher como começar, o erro aparece e recebe o foco", async () => {
+  handlers["GET /me"] = () => Response.json({ ...STUDENT, profile: null });
+  handlers["PUT /me/profile"] = () =>
+    problem(400, "VALIDATION_FAILED", { errors: [{ field: "startingPoint", message: "Escolha uma opção." }] });
+  open("/inicio");
+  await screen.findByRole("heading", { name: "Boas-vindas, Ana!" });
+  press("Começar");
+
+  const group = await screen.findByRole("radiogroup", { name: "Como você quer começar?" });
+  await waitFor(() => expect(group).toHaveFocus());
+  expect(group).toHaveAccessibleDescription("Escolha uma opção.");
+});
+
+test("termos novos bloqueiam até o painel, mas a configuração inicial não", async () => {
+  const editor = { ...STUDENT, roles: ["STUDENT", "CONTENT_EDITOR"], profile: null };
+  handlers["GET /me"] = () => Response.json(editor);
+  open("/painel");
+  expect(await screen.findByRole("heading", { name: "Painel" })).toBeVisible();
+  cleanup();
+
+  handlers["GET /me"] = () =>
+    Response.json({ ...editor, profile: PROFILE, pendingConsents: [{ document: "PRIVACY", version: "0.2" }] });
+  open("/painel");
+  expect(await screen.findByRole("heading", { name: "Os termos mudaram" })).toBeVisible();
+});
+
+test("o perfil mostra o que está salvo, muda o nome e sai de todos os aparelhos", async () => {
+  handlers["GET /me"] = () => Response.json(STUDENT);
+  handlers["PATCH /me"] = (body) => Response.json({ ...STUDENT, ...(body as object) });
+  const logoutAll = vi.fn<Handler>(() => new Response(null, { status: 204 }));
+  handlers["POST /auth/logout-all"] = logoutAll;
+  open("/perfil");
+  await screen.findByRole("heading", { name: "Seu perfil" });
+
+  expect(screen.getByRole("radio", { name: "Do zero" })).toBeChecked();
+  expect(screen.getByRole("checkbox", { name: "Ir bem na faculdade" })).toBeChecked();
+  expect(screen.getByLabelText("Quanto tempo você quer estudar por dia?")).toHaveValue("25");
+  expect(screen.getByLabelText("Fuso horário")).toHaveValue("America/Manaus");
+
+  type("Nome", "Bia Lima");
+  press("Salvar nome");
+  expect(await screen.findByText("Nome salvo.")).toBeVisible();
+
+  handlers["GET /me"] = () => problem(401, "UNAUTHENTICATED");
+  press("Sair de todos os aparelhos");
+  await screen.findByRole("heading", { name: "Entrar" });
+  expect(logoutAll).toHaveBeenCalledOnce();
 });

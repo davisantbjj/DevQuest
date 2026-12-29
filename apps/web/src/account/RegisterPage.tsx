@@ -1,11 +1,12 @@
 import { useMutation } from "@tanstack/react-query";
-import { Link } from "react-router";
 import { api, unwrap } from "../api.ts";
+import { LegalLink } from "../legal/LegalLink.tsx";
 import { CURRENT_CONSENTS } from "../legal/versions.ts";
 import { Button, TextLink } from "../ui/Button.tsx";
 import { Checkbox, PasswordField, TextField } from "../ui/fields.tsx";
 import { fieldError, Form } from "../ui/Form.tsx";
 import { Page } from "../ui/Page.tsx";
+import { GoogleButton } from "./GoogleButton.tsx";
 import { ResendButton } from "./ResendConfirmation.tsx";
 
 export function RegisterPage() {
@@ -37,6 +38,7 @@ export function RegisterPage() {
 
   return (
     <Page title="Criar conta">
+      <GoogleButton />
       <Form error={error} pending={isPending} onSubmit={mutate}>
         <TextField label="Nome" name="name" autoComplete="name" error={fieldError(error, "name")} />
         <TextField
@@ -65,14 +67,5 @@ export function RegisterPage() {
         Já tem conta? <TextLink to="/entrar">Entrar</TextLink>
       </p>
     </Page>
-  );
-}
-
-/** Abre em outra aba para não perder o que já foi digitado. */
-function LegalLink({ to, children }: { to: string; children: string }) {
-  return (
-    <Link to={to} target="_blank" className="font-semibold text-teal-800 underline underline-offset-4">
-      {children}
-    </Link>
   );
 }
