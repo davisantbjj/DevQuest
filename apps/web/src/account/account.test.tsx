@@ -61,6 +61,8 @@ beforeEach(() => {
     "GET /auth/providers": () => Response.json({ google: false }),
     "GET /me/enrollments": () => Response.json([]),
     "GET /me/gamification": () => Response.json({ totalXp: 0 }),
+    "GET /me/missions": () => Response.json([]),
+    "GET /me/reviews": () => Response.json({ dueTotal: 0, questions: [] }),
     "GET /me/journey": () => problem(404, "NO_ACTIVE_JOURNEY"),
   };
   vi.stubGlobal(

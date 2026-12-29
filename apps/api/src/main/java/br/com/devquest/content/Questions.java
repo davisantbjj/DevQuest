@@ -5,6 +5,7 @@ import br.com.devquest.shared.error.FieldProblem;
 import java.sql.Array;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import org.springframework.http.HttpStatus;
@@ -30,11 +31,22 @@ class Questions {
 
     /** As mesmas questões, com o código que as respostas do aluno guardam. */
     List<StudyQuestion> stored(UUID versionId) {
+        return read("q.lesson_version_id = :id ORDER BY q.position", versionId);
+    }
+
+    /** Vazio se a versão da questão nunca foi ao ar. */
+    Optional<StudyQuestion> published(UUID id) {
+        return read("""
+                q.id = :id AND EXISTS (SELECT 1 FROM lesson_versions v
+                  WHERE v.id = q.lesson_version_id AND v.published_at IS NOT NULL)""", id).stream().findFirst();
+    }
+
+    private List<StudyQuestion> read(String filter, UUID id) {
         return jdbc.sql("""
                         SELECT q.*, ARRAY(SELECT s.id FROM question_skills qs JOIN skills s ON s.id = qs.skill_id
                           WHERE qs.question_id = q.id ORDER BY s.name, s.id) AS skill_ids
-                        FROM questions q WHERE q.lesson_version_id = :version ORDER BY q.position""")
-                .param("version", versionId)
+                        FROM questions q WHERE\s""" + filter)
+                .param("id", id)
                 .query((row, number) -> {
                     Array skills = row.getArray("skill_ids");
                     Question question = new Question(row.getObject("question_key", UUID.class),

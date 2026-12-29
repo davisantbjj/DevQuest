@@ -1,6 +1,7 @@
 package br.com.devquest.content;
 
 import java.util.Collection;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -80,5 +81,27 @@ public class StudyLessons {
 
     public List<StudyQuestion> questions(UUID versionId) {
         return questions.stored(versionId);
+    }
+
+    /** Em qualquer versão que já foi ao ar. */
+    public Optional<StudyQuestion> question(UUID id) {
+        return questions.published(id);
+    }
+
+    /**
+     * A questão que vale hoje para cada código. Fica de fora a que saiu da lição e a de uma lição, trilha ou área que
+     * saiu do ar.
+     */
+    public Map<UUID, UUID> questionsOnAir(Collection<UUID> keys) {
+        Map<UUID, UUID> result = new HashMap<>();
+        if (!keys.isEmpty()) {
+            jdbc.sql("SELECT q.question_key, q.id FROM lessons l " + Catalog.LESSON_ON_AIR
+                            + " JOIN questions q ON q.lesson_version_id = v.id WHERE q.question_key IN (:keys)")
+                    .param("keys", keys)
+                    .query(row -> {
+                        result.put(row.getObject("question_key", UUID.class), row.getObject("id", UUID.class));
+                    });
+        }
+        return result;
     }
 }

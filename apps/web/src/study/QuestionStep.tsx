@@ -1,16 +1,12 @@
-import { type ReactNode, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ApiError } from "../api.ts";
 import { type Answer, emptyAnswer } from "../lesson/answers.ts";
-import { InlineCode } from "../lesson/InlineCode.tsx";
-import { Markdown } from "../lesson/Markdown.tsx";
 import { QuestionView } from "../lesson/QuestionView.tsx";
 import { Button } from "../ui/Button.tsx";
-import { Icon } from "../ui/Icon.tsx";
-import { LogoMark } from "../ui/Logo.tsx";
 import { Notice } from "../ui/Notice.tsx";
 import { sameAnswer, whatIsMissing } from "./answering.ts";
-import { Solution } from "./Solution.tsx";
-import { type AttemptRequest, type AttemptResult, type LessonSession, type StudentQuestion, useAnswer } from "./study.ts";
+import { type AttemptRequest, type LessonSession, type StudentQuestion, useAnswer } from "./study.ts";
+import { Verdict } from "./Verdict.tsx";
 
 type QuestionStepProps = {
   session: LessonSession;
@@ -75,7 +71,12 @@ export function QuestionStep({ session, question, number, onContinue, onAlreadyC
       />
       {last && (
         <div ref={verdict} tabIndex={-1} role="status" className="rounded-lg focus-visible:outline-2 focus-visible:outline-focus">
-          <Verdict question={question} result={last.result} />
+          <Verdict
+            body={question.body}
+            result={last.result}
+            wrongTitle="Ainda não. Tente de novo."
+            afterSolution="Agora é com você: responda com ela para seguir."
+          />
         </div>
       )}
       {problem && (
@@ -94,49 +95,5 @@ export function QuestionStep({ session, question, number, onContinue, onAlreadyC
         </Button>
       )}
     </form>
-  );
-}
-
-function Verdict({ question, result }: { question: StudentQuestion; result: AttemptResult }) {
-  const { correct, feedback, hint, explanation, solution } = result;
-  return (
-    <div
-      className={`space-y-3 rounded-lg border-2 p-4 ${correct ? "border-success bg-success-soft" : "border-danger bg-danger-soft"}`}
-    >
-      <p className="flex items-center gap-3 text-xl font-extrabold">
-        {correct ? <LogoMark className="size-12" /> : <Icon name="wrong" className="size-8 text-danger" />}
-        {correct ? "Isso aí, você acertou!" : "Ainda não. Tente de novo."}
-      </p>
-      {feedback && (
-        <p>
-          <InlineCode>{feedback}</InlineCode>
-        </p>
-      )}
-      {hint && !solution && (
-        <Part title="Dica">
-          <Markdown>{hint}</Markdown>
-        </Part>
-      )}
-      {!correct && solution && (
-        <Part title="Resposta certa">
-          <Solution body={question.body} solution={solution} />
-          <p className="pt-2">Agora é com você: responda com ela para seguir.</p>
-        </Part>
-      )}
-      {explanation && (
-        <Part title="Por quê">
-          <Markdown>{explanation}</Markdown>
-        </Part>
-      )}
-    </div>
-  );
-}
-
-function Part({ title, children }: { title: string; children: ReactNode }) {
-  return (
-    <div>
-      <p className="font-bold">{title}</p>
-      {children}
-    </div>
   );
 }

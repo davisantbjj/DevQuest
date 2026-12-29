@@ -159,13 +159,30 @@ Cada mudança publica um `ContentChanged`, e `AuditLog` o grava em `audit_logs` 
 Tudo acontece na mesma transação que conclui a lição, depois do XP.
 
 - **Nível:** não é guardado. Sai do XP total pela tabela `level_rules`, que pode ser ajustada: o nível n pede 10 × (n − 1) × (n + 3) XP, até o 20.
-- **Sequência:** uma lição concluída, nova ou refeita, conta o dia, mesmo sem render XP. O dia segue o fuso do perfil, ou o de São Paulo para quem não tem perfil. A sequência vale até o fim do dia seguinte; o zero é calculado na leitura (`Streak.on`), sem tarefa noturna.
+- **Sequência:** uma lição concluída, nova ou refeita, ou cinco questões revisadas contam o dia, mesmo sem render XP. O dia segue o fuso do perfil, ou o de São Paulo para quem não tem perfil. A sequência vale até o fim do dia seguinte; o zero é calculado na leitura (`Streak.on`), sem tarefa noturna.
 - **Mudança de fuso:** vale para os próximos dias. Os dias gravados não mudam, e estudar em um dia que já contou, ou antes dele, não altera a sequência.
 - **Conquistas:** ficam em `achievements`, com uma medida e uma meta. Cada uma é entregue uma vez e nunca é tirada. Abrir a lista também entrega o que já foi merecido, para uma conquista criada depois do estudo.
 - **Quem mede:** `gamification` não depende de `assessment`. Ele declara `StudyTotals`, e `assessment` responde com `StudyRecord`.
 - **Lição perfeita:** a mesma regra do bônus de XP: tudo certo de primeira, na primeira passagem, em uma lição com questões.
 - **Habilidade dominada:** 80% de acerto na primeira tentativa, em pelo menos 10 questões diferentes. De cada questão vale a passagem mais recente, para que refazer a lição permita recuperar a habilidade.
 - **Quem já estudava:** a `V08` monta os dias e a sequência a partir de `lesson_sessions`.
+
+### Missões
+
+- **Período:** o dia, ou a semana que começa na segunda-feira, no fuso do perfil. Cada missão é criada na primeira consulta ou atividade do período, com a meta e o XP copiados do modelo (`mission_templates`).
+- **Progresso:** sai sempre de `daily_activity`, então recalcular não conta nada duas vezes, e o que foi estudado antes de a missão existir também vale. Lição refeita conta, como na sequência.
+- **Recompensa:** entra no livro-razão com a chave `mission:<id>`, na mesma transação da atividade que cumpriu a missão. Não entra em `xpEarned`, que é só da lição: vem em `completedMissions`.
+- **Missão de revisão:** a do dia só é criada quando há questões para cumpri-la, somando as já revisadas hoje e as que faltam.
+- **Pedidos simultâneos:** tudo o que rende XP começa travando a linha do aluno em `student_stats` (`Streaks.hold`), para um esperar o outro.
+
+### Revisão espaçada
+
+Errar uma questão na primeira tentativa, na lição, marca a revisão dela para o dia seguinte (`review_items`). Cada acerto na revisão leva a próxima vez a 3, 7, 14 e 30 dias; um erro, na revisão ou de primeira ao refazer a lição, volta para o dia seguinte.
+
+- **Versão:** a fila segue o `question_key` e mostra a questão como está no ar. A que saiu da lição, ou cuja trilha saiu do ar, espera sem aparecer. Quem já estava com a versão anterior na tela ainda pode responder.
+- **Uma resposta por vez:** certa ou errada, ela traz a solução e a próxima data. Responder antes do dia dá `REVIEW_NOT_DUE`, e reenviar o mesmo `clientAttemptId` devolve o mesmo resultado.
+- **XP:** revisar não paga por questão; o XP vem da missão. Cinco revisões também contam o dia na sequência.
+- **Quem já estudava:** a `V09` monta a fila a partir dos erros já gravados.
 
 ## Log sem dados pessoais
 

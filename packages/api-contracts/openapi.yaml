@@ -1168,7 +1168,8 @@ paths:
       - Progresso e gamificação
       summary: Missões do dia e da semana
       x-part: 9
-      description: Cria as missões do período na primeira consulta ou atividade do aluno.
+      description: Cria as missões do período na primeira consulta ou atividade do aluno e entrega o que já foi cumprido.
+        O dia e a semana seguem o fuso do perfil. A missão diária de revisão só existe quando há questões para cumpri-la.
       responses:
         '200':
           description: Sucesso
@@ -1187,6 +1188,8 @@ paths:
       - Progresso e gamificação
       summary: Questões a revisar hoje
       x-part: 9
+      description: Da mais atrasada para a mais nova, na versão que está no ar. Não traz dica nem tentativas, porque cada
+        questão tem uma resposta por vez que volta.
       parameters:
       - name: limit
         in: query
@@ -1212,6 +1215,8 @@ paths:
       - Progresso e gamificação
       summary: Responde uma questão da revisão
       x-part: 9
+      description: Certa ou errada, a resposta traz a solução e marca a próxima data. Acertos levam a 3, 7, 14 e 30 dias;
+        um erro volta para o dia seguinte.
       requestBody:
         required: true
         content:
@@ -3948,6 +3953,7 @@ components:
           type: boolean
         xpEarned:
           type: integer
+          description: Só o que a lição rendeu. O XP de cada missão cumprida vem em completedMissions.
         xpBreakdown:
           type: array
           items:
@@ -4077,6 +4083,7 @@ components:
           - WEEKLY
         progress:
           type: integer
+          description: Nunca passa de target.
         target:
           type: integer
         xpReward:
@@ -4084,6 +4091,7 @@ components:
         endsAt:
           type: string
           format: date-time
+          description: Quando o dia ou a semana do aluno vira.
         completedAt:
           type:
           - string
@@ -4188,6 +4196,7 @@ components:
       properties:
         dueTotal:
           type: integer
+          description: Todas as do dia, mesmo as que não couberam em questions.
         questions:
           type: array
           items:

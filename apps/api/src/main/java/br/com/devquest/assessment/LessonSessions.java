@@ -41,12 +41,15 @@ class LessonSessions {
     private final JsonMapper json;
     private final StudyLessons lessons;
     private final LessonAccess access;
+    private final ReviewItems reviews;
 
-    LessonSessions(JdbcClient jdbc, JsonMapper json, StudyLessons lessons, LessonAccess access) {
+    LessonSessions(JdbcClient jdbc, JsonMapper json, StudyLessons lessons, LessonAccess access,
+            ReviewItems reviews) {
         this.jdbc = jdbc;
         this.json = json;
         this.lessons = lessons;
         this.access = access;
+        this.reviews = reviews;
     }
 
     record LessonSession(UUID id, UUID lessonId, int lessonVersion, String pathSlug, String pathTitle, String title,
@@ -77,7 +80,7 @@ class LessonSessions {
     }
 
     /** @param score null enquanto está aberta */
-    record Session(UUID id, UUID versionId, Instant startedAt, Instant completedAt, Integer score) {
+    record Session(UUID id, UUID lessonId, UUID versionId, Instant startedAt, Instant completedAt, Integer score) {
     }
 
     record Attempt(UUID questionId, UUID clientAttemptId, int number, Answer answer, boolean correct) {
@@ -141,6 +144,9 @@ class LessonSessions {
                 .param("answer", json.writeValueAsString(attempt.answer()))
                 .param("correct", attempt.correct())
                 .update();
+        if (attempt.number() == 1 && !attempt.correct()) {
+            reviews.missed(user, session.lessonId(), question.key());
+        }
         int remaining = remaining(questions, attempts) - (attempt.correct() ? 1 : 0);
         return result(question, attempt, remaining);
     }
@@ -199,7 +205,8 @@ class LessonSessions {
 
     private static Session session(ResultSet row, int number) throws SQLException {
         OffsetDateTime completed = row.getObject("completed_at", OffsetDateTime.class);
-        return new Session(row.getObject("id", UUID.class), row.getObject("lesson_version_id", UUID.class),
+        return new Session(row.getObject("id", UUID.class), row.getObject("lesson_id", UUID.class),
+                row.getObject("lesson_version_id", UUID.class),
                 row.getObject("started_at", OffsetDateTime.class).toInstant(),
                 completed == null ? null : completed.toInstant(), row.getObject("score", Integer.class));
     }

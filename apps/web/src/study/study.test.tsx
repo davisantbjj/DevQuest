@@ -4,7 +4,18 @@ import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { createQueryClient } from "../query-client.ts";
 import { routes } from "../routes.tsx";
-import type { Achievement, AttemptRequest, AttemptResult, CompletionResult, LessonNode, LessonSession, StudentQuestion } from "./study.ts";
+import type {
+  Achievement,
+  AttemptRequest,
+  AttemptResult,
+  CompletionResult,
+  LessonNode,
+  LessonSession,
+  Mission,
+  ReviewAttemptRequest,
+  ReviewResult,
+  StudentQuestion,
+} from "./study.ts";
 
 const USER = {
   id: "u1",
@@ -152,6 +163,17 @@ const achievement = (title: string, progress: number, threshold: number, unlocke
   threshold,
 });
 
+const mission = (title: string, progress: number, target: number, completedAt: string | null = null): Mission => ({
+  id: title,
+  title,
+  period: "DAILY",
+  progress,
+  target,
+  xpReward: 5,
+  endsAt: "2026-12-30T03:00:00Z",
+  completedAt,
+});
+
 type Handler = (body: unknown, url: URL) => Response | Promise<Response>;
 let handlers: Record<string, Handler>;
 
@@ -189,6 +211,8 @@ beforeEach(() => {
     "GET /me": () => Response.json(USER),
     "GET /me/enrollments": () => Response.json([]),
     "GET /me/gamification": () => Response.json(stats(40)),
+    "GET /me/missions": () => Response.json([]),
+    "GET /me/reviews": () => Response.json({ dueTotal: 0, questions: [] }),
     "GET /me/journey": () => problem(404, "NO_ACTIVE_JOURNEY"),
     "POST /lessons/l1/sessions": () => Response.json(SESSION),
     "GET /learning-paths/logica": () => Response.json(PATH),
@@ -269,7 +293,7 @@ test("refazer uma lição de leitura não rende XP nem mostra nota", async () =>
   open("/licoes/l1");
   fireEvent.click(await screen.findByRole("button", { name: "Concluir a lição" }));
   expect(await screen.findByRole("heading", { name: "Lição refeita!" })).toBeVisible();
-  expect(screen.getByText(/Refazer não rende XP/)).toBeVisible();
+  expect(screen.getByText(/Refazer não rende o XP da lição de novo/)).toBeVisible();
   expect(screen.queryByText(/Nota/)).not.toBeInTheDocument();
   expect(screen.queryByRole("list", { name: "XP ganho" })).not.toBeInTheDocument();
 });
@@ -302,6 +326,7 @@ test("o fim da lição conta o nível novo, a sequência e as conquistas", async
       leveledUp: true,
       stats: { ...stats(60), level: 2, xpForCurrentLevel: 50, xpForNextLevel: 120, currentStreak: 1, studiedToday: true },
       unlockedAchievements: [achievement("Primeiro commit", 1, 1, "2026-12-29T12:00:00Z")],
+      completedMissions: [mission("Conclua 1 lição hoje", 1, 1, "2026-12-29T12:00:00Z")],
     });
   open("/licoes/l1");
   fireEvent.click(await screen.findByRole("button", { name: "Concluir a lição" }));
@@ -309,6 +334,9 @@ test("o fim da lição conta o nível novo, a sequência e as conquistas", async
   expect(screen.getByText(/Faltam 60 XP para o nível 3/)).toBeVisible();
   expect(screen.getByText("1 dia seguido")).toBeVisible();
   expect(screen.getByRole("list", { name: "Conquistas desbloqueadas" })).toHaveTextContent("Conquista: Primeiro commit");
+  expect(screen.getByRole("list", { name: "Missões cumpridas" })).toHaveTextContent(
+    "+5 XP · Missão cumprida: Conclua 1 lição hoje",
+  );
 });
 
 test("o início mostra o nível e a sequência", async () => {
@@ -319,7 +347,7 @@ test("o início mostra o nível e a sequência", async () => {
   expect(within(progress).getByRole("progressbar")).toHaveAttribute("aria-valuetext", "69 de 70 XP");
   expect(progress).toHaveTextContent("Falta 1 XP para o nível 3.");
   expect(progress).toHaveTextContent("3 dias seguidos");
-  expect(progress).toHaveTextContent("Conclua uma lição hoje para manter a sequência.");
+  expect(progress).toHaveTextContent("Conclua uma lição ou revise 5 questões hoje para manter a sequência.");
   expect(progress).toHaveTextContent("Seu recorde: 5 dias");
 });
 
@@ -328,7 +356,7 @@ test("no último nível não há barra, e sem sequência há um convite", async 
   open("/inicio");
   const progress = await screen.findByRole("region", { name: "Seu progresso" });
   expect(progress).toHaveTextContent("Você chegou ao último nível.");
-  expect(progress).toHaveTextContent("Conclua uma lição hoje para começar uma sequência.");
+  expect(progress).toHaveTextContent("Conclua uma lição ou revise 5 questões hoje para começar uma sequência.");
   expect(within(progress).queryByRole("progressbar")).not.toBeInTheDocument();
 });
 
@@ -444,6 +472,92 @@ test("questão já resolvida em outro aparelho é atualizada na tela", async () 
   press("Responder");
   expect(await screen.findByRole("button", { name: "Continuar" })).toBeVisible();
   expect(screen.getByRole("radio", { name: "Um" })).toBeChecked();
+});
+
+test("o início mostra as missões e o que há para revisar", async () => {
+  handlers["GET /me/missions"] = () =>
+    Response.json([mission("Conclua 1 lição hoje", 1, 1, "2026-12-29T12:00:00Z"), mission("Revise 5 questões hoje", 2, 5)]);
+  handlers["GET /me/reviews"] = () => Response.json({ dueTotal: 3, questions: [question("q1", 1)] });
+  open("/inicio");
+  expect(await screen.findByRole("heading", { name: "3 questões para revisar" })).toBeVisible();
+  expect(screen.getByRole("link", { name: "Revisar agora" })).toHaveAttribute("href", "/revisao");
+  const [done, pending] = within(await screen.findByRole("list", { name: "Suas missões" })).getAllByRole("listitem");
+  expect(done).toHaveTextContent("Cumprida");
+  expect(pending).toHaveTextContent("Hoje");
+  expect(within(pending!).getByRole("progressbar")).toHaveAttribute("aria-valuetext", "2 de 5");
+});
+
+const reviewed = (changes: Partial<ReviewResult>): ReviewResult => ({
+  correct: true,
+  feedback: null,
+  explanation: "Porque sim.",
+  solution: { optionIds: ["a"] },
+  nextDueOn: "2027-01-01",
+  completedMissions: [],
+  ...changes,
+});
+
+test("revisa cada questão uma vez, cumpre a missão e pede mais", async () => {
+  const rounds = [
+    { dueTotal: 3, questions: [question("q1", 1), question("q2", 2)] },
+    { dueTotal: 1, questions: [question("q3", 1)] },
+  ];
+  handlers["GET /me/reviews"] = () => Response.json(rounds.shift());
+  const replies = [
+    new Response(null, { status: 502 }),
+    Response.json(reviewed({})),
+    Response.json(reviewed({ correct: false, completedMissions: [mission("Revise 5 questões hoje", 5, 5, "agora")] })),
+  ];
+  const sent: ReviewAttemptRequest[] = [];
+  handlers["POST /me/reviews/attempts"] = (body) => {
+    sent.push(body as ReviewAttemptRequest);
+    return replies.shift()!;
+  };
+  open("/revisao");
+  expect(await screen.findByRole("heading", { name: "Questão 1" })).toBeVisible();
+  press("Responder");
+  expect(screen.getByRole("alert")).toHaveTextContent("Escolha uma alternativa.");
+  choose("Um");
+  press("Responder");
+  expect(await screen.findByText(/O DevQuest está com um problema/)).toBeVisible();
+  press("Responder");
+  const verdict = await screen.findByRole("status");
+  expect(verdict).toHaveTextContent("Isso aí, você acertou!");
+  expect(verdict).toHaveTextContent("Ela volta em 1 de janeiro.");
+  await waitFor(() => expect(verdict).toHaveFocus());
+  expect(sent[1]).toEqual(sent[0]);
+
+  press("Continuar");
+  expect(await screen.findByRole("heading", { name: "Questão 2" })).toBeVisible();
+  choose("Dois");
+  press("Responder");
+  expect(await screen.findByText("Ainda não foi desta vez.")).toBeVisible();
+  expect(screen.getByText("Resposta certa")).toBeVisible();
+  expect(screen.getByText("Ela volta amanhã.")).toBeVisible();
+  expect(screen.queryByRole("button", { name: "Responder" })).not.toBeInTheDocument();
+  press("Continuar");
+
+  expect(await screen.findByRole("heading", { name: "Boa rodada, Ana!" })).toBeVisible();
+  expect(screen.getByText("Você acertou 1 de 2 questões.")).toBeVisible();
+  expect(screen.getByRole("list", { name: "Missões cumpridas" })).toHaveTextContent("Revise 5 questões hoje");
+  press("Revisar mais 1");
+  expect(await screen.findByRole("heading", { name: "Questão 1" })).toBeVisible();
+});
+
+test("questão já revisada em outro aparelho deixa seguir", async () => {
+  handlers["GET /me/reviews"] = () => Response.json({ dueTotal: 1, questions: [question("q1", 1)] });
+  handlers["POST /me/reviews/attempts"] = () => problem(409, "REVIEW_NOT_DUE");
+  open("/revisao");
+  fireEvent.click(await screen.findByRole("radio", { name: "Um" }));
+  press("Responder");
+  expect(await screen.findByText("Esta questão já saiu da revisão de hoje.")).toBeVisible();
+  press("Continuar");
+  expect(await screen.findByRole("heading", { name: "Revisão em dia, Ana!" })).toBeVisible();
+});
+
+test("sem nada para revisar, explica quando algo aparece", async () => {
+  open("/revisao");
+  expect(await screen.findByText(/Nada para revisar hoje/)).toBeVisible();
 });
 
 test("lição bloqueada explica o motivo", async () => {

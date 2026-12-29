@@ -4,6 +4,7 @@ import { type Profile, STAFF, useSession } from "./session/session.ts";
 import { JourneyProgress } from "./study/JourneyProgress.tsx";
 import { NextLessonLink } from "./study/NextLessonLink.tsx";
 import { StudyStats } from "./study/StudyStats.tsx";
+import { Missions, ReviewCard } from "./study/TodayPlan.tsx";
 import { useEnrollments, useMyJourney } from "./study/study.ts";
 import { XpTotal } from "./study/XpTotal.tsx";
 import { ButtonLink, TextLink } from "./ui/Button.tsx";
@@ -18,7 +19,7 @@ const FIRST_STEP: Record<Profile["startingPoint"], string> = {
   CHOOSE_PATHS: "Escolha a trilha que interessa e comece por ela.",
 };
 
-/** Início do aluno: nível, sequência e o próximo passo. Missões e revisões entram nas partes 9 e 10. */
+/** Início do aluno: nível, sequência, revisão do dia, missões e o próximo passo. */
 export function StartPage() {
   const user = useSession().data?.user;
   const journey = useMyJourney();
@@ -32,6 +33,7 @@ export function StartPage() {
         </div>
       }>
       <StudyStats />
+      <ReviewCard />
       <Loaded query={journey}>
         {(mine) =>
           mine && (
@@ -78,6 +80,7 @@ export function StartPage() {
           )
         }
       </Loaded>
+      <Missions />
       <ButtonLink to="/trilhas" variant={enrollments.data?.length ? "secondary" : "primary"}>
         Ver as trilhas
       </ButtonLink>

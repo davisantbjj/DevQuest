@@ -1,9 +1,11 @@
 package br.com.devquest.gamification;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.tuple;
 
 import br.com.devquest.IntegrationTest;
 import br.com.devquest.gamification.Achievements.Achievement;
+import br.com.devquest.gamification.Missions.Mission;
 import br.com.devquest.gamification.Rewards.LessonCompletion;
 import br.com.devquest.gamification.Rewards.Stats;
 import br.com.devquest.identity.AccountFlow;
@@ -132,6 +134,61 @@ class RewardsTest {
             assertThat(last.number()).isEqualTo(20);
             assertThat(last.xpForNext()).isNull();
         });
+    }
+
+    @Test
+    void aMissaoDoDiaPagaUmaVezEVoltaNoDiaSeguinte() {
+        assertThat(rewards.missions(user, BEFORE_MIDNIGHT)).extracting(Mission::title, Mission::progress,
+                Mission::endsAt).containsExactly(
+                tuple("Conclua 1 lição hoje", 0, Instant.parse("2026-12-29T03:00:00Z")),
+                // 28 de dezembro é segunda-feira.
+                tuple("Conclua 5 lições nesta semana", 0, Instant.parse("2027-01-04T03:00:00Z")));
+        study(BEFORE_MIDNIGHT);
+        study(BEFORE_MIDNIGHT.plusSeconds(1));
+        assertThat(rewards.completedMissions(user, BEFORE_MIDNIGHT)).extracting(Mission::title)
+                .containsExactly("Conclua 1 lição hoje");
+        assertThat(rewards.completedMissions(user, BEFORE_MIDNIGHT.plusSeconds(1))).isEmpty();
+        assertThat(xp()).isEqualTo(5);
+        assertThat(rewards.missions(user, AFTER_MIDNIGHT)).extracting(Mission::progress).containsExactly(0, 2);
+        study(AFTER_MIDNIGHT);
+        assertThat(xp()).isEqualTo(10);
+    }
+
+    @Test
+    void aMissaoDaSemanaViraNaSegunda() {
+        Instant sunday = Instant.parse("2027-01-04T02:59:00Z");
+        for (int i = 0; i < 6; i++) {
+            study(sunday.plusSeconds(i));
+        }
+        assertThat(rewards.completedMissions(user, sunday.plusSeconds(4))).extracting(Mission::title)
+                .containsExactly("Conclua 5 lições nesta semana");
+        assertThat(xp()).isEqualTo(25);
+        assertThat(rewards.missions(user, sunday).getLast()).extracting(Mission::progress).isEqualTo(5);
+        assertThat(rewards.missions(user, sunday.plusSeconds(120)).getLast())
+                .extracting(Mission::progress, Mission::completedAt).containsExactly(0, null);
+    }
+
+    @Test
+    void trocarDeFusoNaoPagaOMesmoDiaDeNovo() {
+        study(BEFORE_MIDNIGHT);
+        profile("Asia/Tokyo");
+        study(BEFORE_MIDNIGHT);
+        profile("America/Sao_Paulo");
+        study(BEFORE_MIDNIGHT);
+        assertThat(xp()).isEqualTo(10);
+    }
+
+    @Test
+    void cincoRevisoesContamODia() {
+        for (int i = 1; i <= 5; i++) {
+            Instant at = BEFORE_MIDNIGHT.plusSeconds(i);
+            transaction.executeWithoutResult(status -> rewards.reviewDone(user, at));
+            assertThat(rewards.stats(user, at).currentStreak()).isEqualTo(i < 5 ? 0 : 1);
+        }
+    }
+
+    private int xp() {
+        return rewards.stats(user, BEFORE_MIDNIGHT).totalXp();
     }
 
     /** Uma lição que não paga XP também conta o dia. */

@@ -2,6 +2,7 @@ package br.com.devquest.gamification;
 
 import br.com.devquest.gamification.Achievements.Achievement;
 import br.com.devquest.gamification.Levels.Level;
+import br.com.devquest.gamification.Missions.Mission;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
@@ -17,7 +18,7 @@ import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * O que o aluno ganha ao concluir uma lição. O livro-razão de XP guarda cada ganho em uma linha que nunca muda, e
+ * O que o aluno ganha ao concluir uma lição ou revisar. O livro-razão de XP guarda cada ganho em uma linha que nunca muda, e
  * o total anda junto, na mesma transação. A chave de cada linha é única por aluno; é ela que impede pagar duas vezes.
  */
 @Service
@@ -28,12 +29,15 @@ public class Rewards {
     private final JdbcClient jdbc;
     private final Levels levels;
     private final Streaks streaks;
+    private final Missions missions;
     private final Achievements achievements;
 
-    Rewards(JdbcClient jdbc, Levels levels, Streaks streaks, Achievements achievements) {
+    Rewards(JdbcClient jdbc, Levels levels, Streaks streaks, Missions missions,
+            Achievements achievements) {
         this.jdbc = jdbc;
         this.levels = levels;
         this.streaks = streaks;
+        this.missions = missions;
         this.achievements = achievements;
     }
 
@@ -67,18 +71,48 @@ public class Rewards {
             Instant at) {
     }
 
-    /** O que mudou com uma conclusão. */
-    public record Milestones(boolean leveledUp, List<Achievement> achievements) {
+    /** O que mudou com uma conclusão. O XP das missões não entra no da lição. */
+    public record Milestones(boolean leveledUp, List<Achievement> achievements, List<Mission> missions) {
     }
 
     /** Refazer uma lição não paga, mas conta o dia. As conquistas vêm por último, porque medem o resto. */
     @Transactional(propagation = Propagation.MANDATORY)
     public void lessonCompleted(LessonCompletion done) {
+        streaks.hold(done.user());
         if (done.first()) {
             payLesson(done.user(), done.lesson(), done.session(), done.xp(), done.perfect());
         }
         streaks.lessonCompleted(done.user(), done.at());
+        payMissions(done.user(), done.at());
         achievements.unlock(done.user(), done.at());
+    }
+
+    /** Uma questão revisada. Não paga XP por si: ele vem das missões. */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void reviewDone(UUID user, Instant at) {
+        streaks.hold(user);
+        streaks.reviewDone(user, at);
+        payMissions(user, at);
+        achievements.unlock(user, at);
+    }
+
+    /** As do dia e as da semana. Cria as que faltam e entrega o que já foi cumprido no período. */
+    @Transactional
+    public List<Mission> missions(UUID user, Instant now) {
+        streaks.hold(user);
+        payMissions(user, now);
+        return missions.current(user, now);
+    }
+
+    public List<Mission> completedMissions(UUID user, Instant at) {
+        return missions.completedAt(user, at);
+    }
+
+    private void payMissions(UUID user, Instant at) {
+        for (Missions.Completed mission : missions.advance(user, at)) {
+            pay(user, mission.xpReward(), XpSource.MISSION, mission.id(), "Missão: " + mission.title(),
+                    "mission:" + mission.id());
+        }
     }
 
     /** Vale também para uma conclusão antiga, repetida pelo navegador: o XP dela entrou no livro na mesma hora. */
@@ -86,7 +120,7 @@ public class Rewards {
         int before = totalUntil(user, at, "<");
         int after = totalUntil(user, at, "<=");
         return new Milestones(levels.at(after).number() > levels.at(before).number(),
-                achievements.unlockedAt(user, at));
+                achievements.unlockedAt(user, at), completedMissions(user, at));
     }
 
     private int totalUntil(UUID user, Instant at, String comparison) {
