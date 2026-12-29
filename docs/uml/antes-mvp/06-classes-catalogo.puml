@@ -1,0 +1,68 @@
+@startuml 06-classes-catalogo
+!include ../estilo.iuml
+title Classes: catálogo (content)
+hide circle
+class LearningArea <<learning_areas>> {
+  id: UUID
+  slug: String
+  title: String
+  description: String
+  status: PublicationStatus
+}
+class LearningPath <<learning_paths>> {
+  id: UUID
+  slug: String
+  title: String
+  description: String
+  difficulty: Level
+  status: PublicationStatus
+  createdAt: Instant
+  updatedAt: Instant
+  --
+  publish()
+  archive()
+  reorder(structure)
+}
+class PathPrerequisite <<path_prerequisites>> {
+}
+class Module <<modules>> {
+  id: UUID
+  title: String
+  position: int
+}
+class Unit <<units>> {
+  id: UUID
+  title: String
+  position: int
+}
+class Journey <<journeys>> {
+  id: UUID
+  slug: String
+  title: String
+  description: String
+  status: PublicationStatus
+}
+class JourneyPath <<journey_paths>> {
+  position: int
+}
+class Lesson #F1F5F9
+enum PublicationStatus #line:D97706;header:FEF3C7 {
+  DRAFT
+  PUBLISHED
+  ARCHIVED
+}
+enum Level #line:D97706;header:FEF3C7 {
+  BEGINNER
+  BASIC
+  INTERMEDIATE
+  ADVANCED
+}
+LearningArea "1" -- "0..*" LearningPath
+LearningPath *-- "0..*" Module
+Module *-- "0..*" Unit
+LearningPath *-- "0..*" PathPrerequisite : exige
+PathPrerequisite "0..*" --> "1" LearningPath : é exigida
+Journey *-- "1..*" JourneyPath
+JourneyPath "0..*" --> "1" LearningPath
+Unit *-- "0..*" Lesson
+@enduml

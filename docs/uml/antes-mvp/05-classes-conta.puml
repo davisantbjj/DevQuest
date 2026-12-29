@@ -1,0 +1,90 @@
+@startuml 05-classes-conta
+!include ../estilo.iuml
+title Classes: conta e perfil (identity)
+hide circle
+left to right direction
+class User <<users>> {
+  id: UUID
+  name: String
+  email: String [0..1]
+  emailVerifiedAt: Instant [0..1]
+  passwordHash: String [0..1]
+  status: AccountStatus
+  createdAt: Instant
+  updatedAt: Instant
+  --
+  activate()
+  block()
+  anonymize()
+}
+class UserRole <<user_roles>> {
+  role: Role
+}
+class UserToken <<user_tokens>> {
+  id: UUID
+  purpose: TokenPurpose
+  tokenHash: String
+  expiresAt: Instant
+  usedAt: Instant [0..1]
+  createdAt: Instant
+  --
+  isUsable(now)
+  consume(now)
+}
+class UserConsent <<user_consents>> {
+  document: ConsentDocument
+  version: String
+  acceptedAt: Instant
+}
+class UserIdentity <<user_identities>> {
+  id: UUID
+  provider: Provider
+  providerSubject: String
+  createdAt: Instant
+}
+class StudentProfile <<student_profiles>> {
+  universityCourse: String [0..1]
+  experienceLevel: Level
+  goals: List<String>
+  priorKnowledge: List<String>
+  timezone: String
+  dailyGoalMinutes: int
+  onboardingCompletedAt: Instant [0..1]
+  --
+  today(now): LocalDate
+}
+enum AccountStatus #line:D97706;header:FEF3C7 {
+  PENDING_VERIFICATION
+  ACTIVE
+  BLOCKED
+  DELETED
+}
+enum Role #line:D97706;header:FEF3C7 {
+  STUDENT
+  CONTENT_EDITOR
+  CONTENT_REVIEWER
+  ADMIN
+}
+enum TokenPurpose #line:D97706;header:FEF3C7 {
+  EMAIL_VERIFICATION
+  PASSWORD_RESET
+}
+enum ConsentDocument #line:D97706;header:FEF3C7 {
+  TERMS
+  PRIVACY
+}
+enum Provider #line:D97706;header:FEF3C7 {
+  GOOGLE
+}
+enum Level #line:D97706;header:FEF3C7 {
+  BEGINNER
+  BASIC
+  INTERMEDIATE
+  ADVANCED
+}
+User *-- "1..*" UserRole
+User *-- "0..*" UserToken
+User *-- "0..*" UserConsent
+User *-- "0..1" UserIdentity
+User *-- "0..1" StudentProfile
+@enduml

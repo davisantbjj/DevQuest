@@ -1,0 +1,76 @@
+@startuml 03-classes-laboratorio
+!include ../estilo.iuml
+title Proposta de classes: laboratório e explicação de erros (partes 14 e 15)
+hide circle
+class Question #F1F5F9
+class Skill #F1F5F9
+class User #F1F5F9
+class Lesson #F1F5F9
+class CodeExercise {
+  language: Language
+  starterCode: String
+  compileLimitSeconds: int
+  runLimitSeconds: int
+  memoryLimitMb: int
+}
+class TestCase {
+  position: int
+  input: String
+  expectedOutput: String
+  hidden: boolean
+  hint: String [0..1]
+}
+class ExerciseRule {
+  kind: RuleKind
+  construct: String
+  message: String
+}
+class CodeSubmission {
+  code: String
+  status: SubmissionStatus
+  submittedAt: Instant
+  finishedAt: Instant [0..1]
+}
+class TestResult {
+  passed: boolean
+  actualOutput: String [0..1]
+}
+class CodeDiagnostic {
+  layer: ErrorLayer
+  line: int [0..1]
+  originalMessage: String
+}
+class ErrorExplanation {
+  language: Language
+  errorCode: String
+  explanation: String
+  example: String
+}
+enum Language #line:D97706;header:FEF3C7 {
+  PYTHON
+  JAVASCRIPT
+  JAVA
+  SQL
+  GIT
+}
+enum RuleKind #line:D97706;header:FEF3C7 {
+  REQUIRE
+  FORBID
+}
+enum ErrorLayer #line:D97706;header:FEF3C7 {
+  SYNTACTIC
+  SEMANTIC
+  LOGIC
+}
+Question "1" -- "0..1" CodeExercise
+CodeExercise *-- "1..*" TestCase
+CodeExercise *-- "0..*" ExerciseRule
+CodeExercise "1" -- "0..*" CodeSubmission
+User "1" -- "0..*" CodeSubmission
+CodeSubmission *-- "0..*" TestResult
+TestResult "0..*" --> "1" TestCase
+CodeSubmission *-- "0..*" CodeDiagnostic
+CodeDiagnostic "0..*" --> "0..1" ErrorExplanation
+ErrorExplanation "0..*" --> "0..1" Lesson : ensina
+ErrorExplanation "0..*" --> "0..1" Skill
+@enduml

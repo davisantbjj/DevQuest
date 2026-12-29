@@ -1,0 +1,22 @@
+@startuml 24-pacotes
+!include ../estilo.iuml
+title Pacotes: módulos do backend e dependências
+rectangle "**dashboard**\ntela inicial, só leitura" as DA
+rectangle "**assessment**\nsessões, correção, revisão,\nnivelamento e desempenho" as AS
+rectangle "**progress**\nmatrícula, jornada do aluno\ne mapa da trilha" as PR
+rectangle "**gamification**\nXP, níveis, sequência,\nmissões e conquistas" as GA
+rectangle "**content**\ncatálogo, lições, versões,\nquestões e habilidades" as CO
+rectangle "**administration**\nusuários e auditoria" as AD
+rectangle "**identity**\ncontas, sessão, perfil,\npapéis e consentimentos" as ID
+DA ..> AS
+DA ..> PR
+DA ..> GA
+AS ..> PR
+AS ..> GA
+AS ..> CO
+PR ..> CO
+CO ..> ID
+GA ..> ID
+AD ..> CO : ouve eventos
+AD ..> ID
+@enduml

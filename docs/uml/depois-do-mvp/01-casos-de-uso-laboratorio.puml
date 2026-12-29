@@ -1,0 +1,22 @@
+@startuml 01-casos-de-uso-laboratorio
+!include ../estilo.iuml
+title Depois do MVP: laboratório e projetos (partes 14 a 18)
+left to right direction
+actor Aluno as A
+actor Editor as E
+rectangle "Laboratório e projetos" {
+  usecase "UC38 Resolver exercício de código" as UC38
+  usecase "UC39 Entender o erro do código" as UC39
+  usecase "UC40 Enfrentar chefão ou\nentregar projeto" as UC40
+  usecase "UC41 Criar exercício de código" as UC41
+  usecase "UC42 Manter catálogo de erros" as UC42
+}
+actor "Executor isolado" as X <<sistema>>
+A -- UC38
+A -- UC40
+E -- UC41
+E -- UC42
+UC38 -- X
+UC41 -- X
+UC39 .left.> UC38 : <<extend>>
+@enduml

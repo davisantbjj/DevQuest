@@ -1,0 +1,21 @@
+@startuml 18-estados-licao-editorial
+!include ../estilo.iuml
+title Estados: versão da lição (LessonVersion.status)
+[*] --> DRAFT : criar lição ou nova versão
+DRAFT --> TECHNICAL_REVIEW : enviar\n[versão completa]
+TECHNICAL_REVIEW --> PEDAGOGICAL_REVIEW : aprovar
+TECHNICAL_REVIEW --> DRAFT : devolver / comentário
+PEDAGOGICAL_REVIEW --> APPROVED : aprovar
+PEDAGOGICAL_REVIEW --> DRAFT : devolver / comentário
+APPROVED --> DRAFT : administrador devolve\n/ comentário
+APPROVED --> PUBLISHED : publicar /\narquiva a versão anterior
+PUBLISHED --> ARCHIVED : nova versão publicada\nou lição arquivada
+DRAFT --> [*] : apagar\n[nunca saiu do rascunho]
+ARCHIVED --> [*]
+DRAFT : conteúdo editável
+TECHNICAL_REVIEW : conteúdo congelado
+PEDAGOGICAL_REVIEW : conteúdo congelado
+APPROVED : conteúdo congelado
+PUBLISHED : visível para o aluno
+ARCHIVED : preserva o histórico
+@enduml

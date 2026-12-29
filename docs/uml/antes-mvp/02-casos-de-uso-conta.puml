@@ -1,0 +1,37 @@
+@startuml 02-casos-de-uso-conta
+!include ../estilo.iuml
+title Casos de uso: conta e perfil
+left to right direction
+actor Visitante as V
+actor Aluno as A
+rectangle "Conta e perfil" {
+  usecase "UC01 Criar conta" as UC01
+  usecase "UC02 Confirmar e-mail" as UC02
+  usecase "UC03 Entrar com e-mail e senha" as UC03
+  usecase "UC04 Entrar com Google" as UC04
+  usecase "UC05 Recuperar senha" as UC05
+  usecase "UC06 Sair deste ou de todos os aparelhos" as UC06
+  usecase "UC07 Fazer o onboarding" as UC07
+  usecase "UC08 Editar perfil" as UC08
+  usecase "UC09 Aceitar nova versão dos termos" as UC09
+  usecase "UC10 Baixar meus dados" as UC10
+  usecase "UC11 Excluir conta" as UC11
+}
+actor "Provedor de e-mail" as M <<sistema externo>>
+actor Google as G <<sistema externo>>
+V -- UC01
+V -- UC02
+V -- UC03
+V -- UC04
+V -- UC05
+A -- UC06
+A -- UC07
+A -- UC08
+A -- UC09
+A -- UC10
+A -- UC11
+UC01 -- M
+UC02 -- M
+UC05 -- M
+UC04 -- G
+@enduml

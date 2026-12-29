@@ -1,0 +1,34 @@
+@startuml 17-sequencia-offline
+!include ../estilo.iuml
+title Sequência: estudar sem internet (UC24)
+autonumber
+actor Aluno as A
+participant "App web" as W
+participant "Service worker\ne fila local" as Q
+participant API as S
+A -> W : "Baixar lição" (com internet)
+W -> S : POST /lessons/{id}/sessions
+S --> W : conteúdo e questões, sem gabarito
+W -> Q : guarda a lição e a sessão
+...a conexão cai...
+W --> A : aviso "você está offline"
+A -> W : lê e responde
+W -> Q : enfileira com clientAttemptId
+W --> A : "será corrigida quando a conexão voltar"
+...a conexão volta...
+loop cada resposta, na ordem
+  Q -> S : POST /lesson-sessions/{id}/attempts
+  alt 200
+    S --> Q : correção
+    Q -> Q : tira da fila
+  else 409: questão já resolvida ou sessão concluída
+    Q -> Q : descarta
+  else 401: sessão de login vencida
+    Q -> W : pede login e mantém a fila
+  end
+end
+W -> S : GET /lesson-sessions/{id}
+S --> W : estado oficial
+W --> A : correções e botão "Concluir"
+note over W, Q : Sair da conta apaga as lições baixadas e a fila
+@enduml

@@ -1,0 +1,11 @@
+@startuml 20-estados-conta
+!include ../estilo.iuml
+title Estados: conta (User.status)
+[*] --> PENDING_VERIFICATION : cadastro por e-mail
+[*] --> ACTIVE : primeiro login com Google
+PENDING_VERIFICATION --> ACTIVE : confirmar e-mail\nou entrar com Google
+ACTIVE --> BLOCKED : administrador bloqueia /\nencerra as sessões
+BLOCKED --> ACTIVE : administrador desbloqueia
+ACTIVE --> DELETED : aluno exclui a conta /\napaga dados pessoais
+DELETED --> [*]
+@enduml

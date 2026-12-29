@@ -1,0 +1,29 @@
+@startuml 22-atividades-entrada
+!include ../estilo.iuml
+title Atividades: entrada do aluno (UC07, UC13, UC14, UC15)
+start
+:Criar conta ou entrar com Google;
+:Informar curso, objetivos e tempo de estudo;
+switch (Como quer começar?)
+case ( descobrir meu nível )
+  :Marcar as trilhas que já conhece;
+  :Responder ao nivelamento;
+  :Ver o nível por trilha;
+  if (Aceita o ponto sugerido?) then (sim)
+  else (não)
+    :Escolher um módulo anterior;
+  endif
+  :Dispensar as lições anteriores, sem XP;
+case ( do zero )
+  :Seguir a jornada\n"Do zero ao primeiro projeto";
+case ( já sei o que quero )
+  :Escolher a trilha no catálogo;
+  if (Falta pré-requisito?) then (sim)
+    :Mostrar aviso, sem bloquear;
+  else (não)
+  endif
+endswitch
+:Matricular na trilha;
+:Abrir a primeira lição disponível;
+stop
+@enduml

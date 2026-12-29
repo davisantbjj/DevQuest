@@ -1,0 +1,35 @@
+@startuml 16-sequencia-nivelamento
+!include ../estilo.iuml
+title Sequência: nivelamento geral (UC13)
+autonumber
+actor Aluno as A
+participant "App web" as W
+participant assessment as S
+participant progress as P
+database PostgreSQL as D
+A -> W : marca as trilhas que já conhece
+W -> S : POST /me/level-assessments
+alt último nivelamento há menos de 7 dias
+  S --> W : 422 ASSESSMENT_COOLDOWN
+else pode fazer
+  S -> D : cria ou retoma level_assessments
+  S --> W : 1ª questão, de um módulo do meio
+  loop até terminar as trilhas marcadas
+    A -> W : resposta ou "não sei"
+    W -> S : POST /level-assessments/{id}/answers
+    S -> D : grava a resposta
+    S -> S : 2 acertos: módulo mais avançado\n1 erro: módulo mais básico
+    S --> W : próxima questão, sem dizer se acertou
+  end
+  opt aluno encerra antes
+    W -> S : POST /level-assessments/{id}/finish
+  end
+  S -> D : nível por trilha e nível geral
+  S --> W : resultado e módulo sugerido
+  A -> W : aceita, ou começa mais atrás
+  W -> S : POST /level-assessments/{id}/acceptance
+  S -> P : matricular e dispensar lições anteriores
+  P -> D : path_enrollments e\nlesson_progress = SKIPPED, sem XP
+  S --> W : trilha pronta no ponto de partida
+end
+@enduml

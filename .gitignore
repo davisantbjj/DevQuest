@@ -1,0 +1,21 @@
+# Segredos e configuração local
+.env
+.env.*
+!.env.example
+
+# Java
+target/
+
+# Node
+node_modules/
+dist/
+*.tsbuildinfo
+coverage/
+playwright-report/
+test-results/
+
+# Editores e sistema
+.idea/
+.vscode/
+*.iml
+.DS_Store

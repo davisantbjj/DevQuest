@@ -1,0 +1,37 @@
+@startuml 15-sequencia-concluir
+!include ../estilo.iuml
+title Sequência: concluir a lição e ganhar XP (UC18)
+autonumber
+actor Aluno as A
+participant "App web" as W
+participant assessment as S
+participant progress as P
+participant gamification as G
+database PostgreSQL as D
+A -> W : "Concluir"
+W -> S : POST /lesson-sessions/{id}/completion\n(sem corpo)
+group uma única transação
+  S -> D : trava a sessão (FOR UPDATE)
+  alt já concluída
+    S --> W : 200 com o mesmo resultado
+  else há questão sem acerto
+    S --> W : 422 QUESTIONS_PENDING
+  else pode concluir
+    S -> D : completed_at e score\n(% de acerto na 1ª tentativa)
+    S -> P : registrar conclusão
+    P -> D : lesson_progress e path_enrollments
+    S -> G : recompensar
+    G -> D : xp_transactions com chave\nlesson:<id>, única por aluno
+    note right of G
+      Se a chave já existe,
+      não paga de novo
+    end note
+    G -> D : soma student_stats só se\na transação de XP entrou
+    G -> D : daily_activity e sequência\nno fuso do aluno
+    G -> D : missões e conquistas
+    G --> S : XP, nível, conquistas, missões
+  end
+end
+S --> W : 200 CompletionResult
+W --> A : XP ganho e próxima lição
+@enduml

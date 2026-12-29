@@ -1,0 +1,112 @@
+@startuml 07-classes-licao
+!include ../estilo.iuml
+title Classes: lição, revisão editorial e questões (content)
+hide circle
+class Lesson <<lessons>> {
+  id: UUID
+  position: int
+  archivedAt: Instant [0..1]
+  createdAt: Instant
+  --
+  newVersion()
+  archive()
+}
+class LessonPrerequisite <<lesson_prerequisites>> {
+}
+class LessonVersion <<lesson_versions>> {
+  id: UUID
+  version: int
+  status: VersionStatus
+  title: String
+  objective: String
+  estimatedMinutes: int
+  xpReward: int
+  content: JSON
+  sourceReferences: JSON
+  lockVersion: int
+  publishedAt: Instant [0..1]
+  createdAt: Instant
+  updatedAt: Instant
+  --
+  submit()
+  approve(reviewer)
+  requestChanges(reviewer, comment)
+  returnToDraft(admin, comment)
+  publish(admin)
+}
+class ContentReview <<content_reviews>> {
+  id: UUID
+  stage: ReviewStage
+  decision: ReviewDecision
+  comment: String
+  createdAt: Instant
+}
+class ContentAsset <<content_assets>> {
+  id: UUID
+  storageKey: String
+  mimeType: String
+  sizeBytes: int
+  altText: String
+  credit: String
+  createdAt: Instant
+}
+class Question <<questions>> {
+  id: UUID
+  questionKey: UUID
+  position: int
+  type: QuestionType
+  prompt: String
+  body: JSON
+  answerKey: JSON
+  hint: String [0..1]
+  explanation: String
+  --
+  grade(answer): boolean
+}
+class Skill <<skills>> {
+  id: UUID
+  code: String
+  name: String
+}
+class QuestionSkill <<question_skills>> {
+}
+class User #F1F5F9
+class Unit #F1F5F9
+class LearningArea #F1F5F9
+enum VersionStatus #line:D97706;header:FEF3C7 {
+  DRAFT
+  TECHNICAL_REVIEW
+  PEDAGOGICAL_REVIEW
+  APPROVED
+  PUBLISHED
+  ARCHIVED
+}
+enum ReviewStage #line:D97706;header:FEF3C7 {
+  TECHNICAL
+  PEDAGOGICAL
+  PUBLICATION
+}
+enum ReviewDecision #line:D97706;header:FEF3C7 {
+  APPROVED
+  CHANGES_REQUESTED
+}
+enum QuestionType #line:D97706;header:FEF3C7 {
+  SINGLE_CHOICE
+  MULTIPLE_CHOICE
+  FILL_BLANK
+  ORDER_BLOCKS
+}
+Lesson *-- "1..*" LessonVersion
+Lesson *-- "0..*" LessonPrerequisite : exige
+LessonPrerequisite "0..*" --> "1" Lesson : é exigida
+Lesson *-- "0..*" ContentAsset
+LessonVersion *-- "0..*" ContentReview
+LessonVersion *-- "0..*" Question
+Question *-- "0..*" QuestionSkill
+QuestionSkill "0..*" --> "1" Skill
+LessonVersion "0..*" --> "1" User : autor
+LessonVersion "0..*" --> "0..1" User : publicou
+ContentReview "0..*" --> "1" User : revisor
+Unit *-- "0..*" Lesson
+Skill "0..*" --> "1" LearningArea
+@enduml

@@ -1,0 +1,15 @@
+{
+  "name": "devquest",
+  "private": true,
+  "engines": { "node": ">=22.12" },
+  "workspaces": ["apps/web", "packages/*"],
+  "scripts": {
+    "dev": "npm run dev -w @devquest/web",
+    "generate": "npm run generate -w @devquest/api-contracts",
+    "lint": "npm run lint -w @devquest/web",
+    "typecheck": "npm run typecheck --workspaces",
+    "test": "npm test -w @devquest/web",
+    "build": "npm run build -w @devquest/web",
+    "e2e": "npm run e2e -w @devquest/web"
+  }
+}

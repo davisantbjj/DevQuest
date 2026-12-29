@@ -1,0 +1,32 @@
+@startuml 12-sequencia-cadastro
+!include ../estilo.iuml
+title Sequência: criar conta e confirmar e-mail (UC01, UC02)
+autonumber
+actor Visitante as V
+participant "App web" as W
+participant "API\nidentity" as I
+database PostgreSQL as D
+participant "Provedor\nde e-mail" as M
+V -> W : nome, e-mail, senha e aceite
+W -> I : POST /auth/register
+I -> I : valida e calcula o hash da senha
+I -> D : busca e-mail
+alt e-mail novo
+  I -> D : grava users, user_roles, user_consents\ne hash do token em user_tokens
+  I -> M : link de confirmação (24 h)
+else e-mail já existe
+  I -> M : aviso ao dono da conta
+end
+I --> W : 202, igual nos dois casos
+W --> V : "Confira seu e-mail"
+V -> W : abre o link
+W -> I : POST /auth/verify-email
+alt token válido
+  I -> D : used_at = agora, status = ACTIVE
+  I --> W : 204
+  W --> V : tela de login
+else vencido ou já usado
+  I --> W : 410
+  W --> V : botão para pedir outro link
+end
+@enduml

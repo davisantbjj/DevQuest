@@ -1,0 +1,15 @@
+@startuml 05-estados-envio
+!include ../estilo.iuml
+title Depois do MVP: envio de código (SubmissionStatus)
+[*] --> QUEUED : aluno envia
+QUEUED --> RUNNING : executor pega
+RUNNING --> COMPILE_ERROR : não compila
+RUNNING --> LIMIT_EXCEEDED : passou do tempo ou da memória
+RUNNING --> TESTS_FAILED : algum teste ou regra falhou
+RUNNING --> PASSED : tudo passou / XP uma vez
+RUNNING --> QUEUED : executor caiu / nova tentativa
+COMPILE_ERROR --> [*]
+LIMIT_EXCEEDED --> [*]
+TESTS_FAILED --> [*]
+PASSED --> [*]
+@enduml

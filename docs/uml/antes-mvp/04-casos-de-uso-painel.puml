@@ -1,0 +1,39 @@
+@startuml 04-casos-de-uso-painel
+!include ../estilo.iuml
+title Casos de uso: painel
+left to right direction
+actor Editor as E
+actor Revisor as R
+actor Administrador as AD
+rectangle Painel {
+  usecase "UC25 Organizar áreas, trilhas,\nmódulos e unidades" as UC25
+  usecase "UC26 Montar jornadas" as UC26
+  usecase "UC27 Manter habilidades" as UC27
+  usecase "UC28 Escrever lição" as UC28
+  usecase "UC29 Criar questões" as UC29
+  usecase "UC30 Enviar para revisão" as UC30
+  usecase "UC33 Corrigir lição no ar" as UC33
+  usecase "UC31 Revisar lição" as UC31
+  usecase "UC32 Publicar lição" as UC32
+  usecase "UC34 Arquivar lição" as UC34
+  usecase "UC35 Publicar ou arquivar trilha" as UC35
+  usecase "UC36 Gerir usuários e papéis" as UC36
+  usecase "UC37 Consultar auditoria" as UC37
+}
+E -- UC25
+E -- UC26
+E -- UC27
+E -- UC28
+E -- UC30
+E -- UC33
+R -- UC31
+AD -- UC32
+AD -- UC34
+AD -- UC35
+AD -- UC36
+AD -- UC37
+UC29 ..> UC28 : <<extend>>
+UC33 ..> UC28 : <<include>>
+AD -|> E
+AD -|> R
+@enduml
