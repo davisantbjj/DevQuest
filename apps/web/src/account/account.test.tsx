@@ -116,7 +116,12 @@ test("um link vencido oferece outro", async () => {
 });
 
 test("o login leva para a página que a pessoa tentou abrir", async () => {
-  handlers["POST /auth/login"] = () => Response.json({ ...STUDENT, roles: ["STUDENT", "ADMIN"] });
+  // Como na API de verdade: depois do login, /me também passa a responder com a conta.
+  const admin = { ...STUDENT, roles: ["STUDENT", "ADMIN"] };
+  handlers["POST /auth/login"] = () => {
+    handlers["GET /me"] = () => Response.json(admin);
+    return Response.json(admin);
+  };
   const { router } = open("/painel");
   await screen.findByRole("heading", { name: "Entrar" });
   expect(screen.queryByText(/sessão terminou/)).toBeNull();
