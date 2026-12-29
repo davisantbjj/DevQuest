@@ -1,0 +1,36 @@
+@startuml 23-atividades-editorial
+!include ../estilo.iuml
+title Atividades: do rascunho à lição publicada (UC28 a UC32)
+|Editor|
+start
+:Criar lição na unidade;
+(A)
+repeat
+  |Editor|
+  :Escrever blocos, questões e gabarito;
+  :Ver prévia como estudante;
+  :Enviar para revisão;
+  |Revisor|
+  :Revisão técnica;
+  if (Conteúdo correto?) then (sim)
+    :Revisão pedagógica;
+    if (Ensina bem?) then (sim)
+      :Aprovar;
+    else (não)
+      :Comentar e devolver;
+    endif
+  else (não)
+    :Comentar e devolver;
+  endif
+repeat while (Aprovada?) is (não) not (sim)
+|Administrador|
+if (Achou erro na lição aprovada?) then (sim)
+  :Comentar e devolver\npara rascunho;
+  (A)
+  detach
+else (não)
+endif
+:Publicar;
+:Sistema arquiva a versão anterior\ne registra na auditoria;
+stop
+@enduml

@@ -1,0 +1,65 @@
+@startuml 11-classes-missoes-revisao
+!include ../estilo.iuml
+title Classes: missões, revisão e auditoria
+hide circle
+class MissionTemplate <<mission_templates>> {
+  id: UUID
+  code: String
+  title: String
+  period: MissionPeriod
+  metric: MissionMetric
+  target: int
+  xpReward: int
+  active: boolean
+}
+class UserMission <<user_missions>> {
+  id: UUID
+  periodStart: LocalDate
+  target: int
+  xpReward: int
+  progress: int
+  completedAt: Instant [0..1]
+  --
+  advance()
+}
+class ReviewItem <<review_items>> {
+  questionKey: UUID
+  intervalDays: int
+  dueOn: LocalDate
+  --
+  reschedule(correct, today)
+}
+class ReviewAttempt <<review_attempts>> {
+  id: UUID
+  clientAttemptId: UUID
+  answer: JSON
+  isCorrect: boolean
+  attemptedAt: Instant
+}
+class AuditLog <<audit_logs>> {
+  id: UUID
+  action: String
+  targetType: String
+  targetId: UUID [0..1]
+  metadata: JSON
+  createdAt: Instant
+}
+class User #F1F5F9
+class Lesson #F1F5F9
+class Question #F1F5F9
+enum MissionPeriod #line:D97706;header:FEF3C7 {
+  DAILY
+  WEEKLY
+}
+enum MissionMetric #line:D97706;header:FEF3C7 {
+  LESSONS_COMPLETED
+  REVIEWS_DONE
+}
+User "1" -- "0..*" UserMission
+UserMission "0..*" --> "1" MissionTemplate
+User "1" -- "0..*" ReviewItem
+ReviewItem "0..*" --> "1" Lesson
+User "1" -- "0..*" ReviewAttempt
+ReviewAttempt "0..*" --> "1" Question
+User "0..1" -- "0..*" AuditLog : ator
+@enduml

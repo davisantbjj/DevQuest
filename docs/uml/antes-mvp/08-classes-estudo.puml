@@ -1,0 +1,67 @@
+@startuml 08-classes-estudo
+!include ../estilo.iuml
+title Classes: estudo e progresso (assessment e progress)
+hide circle
+class PathEnrollment <<path_enrollments>> {
+  status: EnrollmentStatus
+  startedAt: Instant
+  completedAt: Instant [0..1]
+  --
+  complete()
+}
+class StudentJourney <<student_journeys>> {
+  startedAt: Instant
+}
+class LessonSession <<lesson_sessions>> {
+  id: UUID
+  startedAt: Instant
+  completedAt: Instant [0..1]
+  score: int [0..1]
+  --
+  answer(question, answer)
+  complete()
+}
+class QuestionAttempt <<question_attempts>> {
+  id: UUID
+  attemptNumber: int
+  clientAttemptId: UUID
+  answer: JSON
+  isCorrect: boolean
+  attemptedAt: Instant
+}
+class LessonProgress <<lesson_progress>> {
+  status: ProgressStatus
+  bestScore: int [0..1]
+  firstCompletedAt: Instant [0..1]
+  lastActivityAt: Instant
+  --
+  open()
+  skip()
+  complete(score)
+}
+class User #F1F5F9
+class LearningPath #F1F5F9
+class Journey #F1F5F9
+class LessonVersion #F1F5F9
+class Question #F1F5F9
+class Lesson #F1F5F9
+enum EnrollmentStatus #line:D97706;header:FEF3C7 {
+  ACTIVE
+  COMPLETED
+}
+enum ProgressStatus #line:D97706;header:FEF3C7 {
+  IN_PROGRESS
+  SKIPPED
+  COMPLETED
+}
+User "1" -- "0..*" PathEnrollment
+PathEnrollment "0..*" --> "1" LearningPath
+User "1" -- "0..1" StudentJourney
+StudentJourney "0..*" --> "1" Journey
+User "1" -- "0..*" LessonSession
+LessonSession "0..*" --> "1" LessonVersion
+LessonSession *-- "0..*" QuestionAttempt
+QuestionAttempt "0..*" --> "1" Question
+User "1" -- "0..*" LessonProgress
+LessonProgress "0..*" --> "1" Lesson
+@enduml

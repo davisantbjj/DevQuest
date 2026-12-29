@@ -1,0 +1,23 @@
+@startuml 02-casos-de-uso-comunidade
+!include ../estilo.iuml
+title Depois do MVP: ranking, turmas, planos e tutora (partes 19 a 21)
+left to right direction
+actor Aluno as A
+actor Professor as P
+rectangle "Comunidade, planos e tutora" {
+  usecase "UC43 Participar do ranking" as UC43
+  usecase "UC44 Gerir turma" as UC44
+  usecase "UC45 Emitir certificado" as UC45
+  usecase "UC46 Assinar plano" as UC46
+  usecase "UC47 Conversar com a tutora" as UC47
+}
+actor "Pagamento" as G <<sistema externo>>
+actor "API de IA" as I <<sistema externo>>
+P -- UC44
+A -- UC43
+A -- UC45
+A -- UC46
+A -- UC47
+UC46 -- G
+UC47 -- I
+@enduml

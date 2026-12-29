@@ -1,0 +1,30 @@
+@startuml 01-casos-de-uso-atores
+!include ../estilo.iuml
+title Atores e áreas do DevQuest (MVP)
+left to right direction
+actor Visitante as V
+actor Aluno as A
+actor Editor as E
+actor Revisor as R
+actor Administrador as AD
+rectangle DevQuest {
+  usecase "Conta e perfil\n(UC01 a UC11)" as C
+  usecase "Estudo e progresso\n(UC12 a UC24)" as S
+  usecase "Conteúdo\n(UC25 a UC35)" as P
+  usecase "Usuários e auditoria\n(UC36 e UC37)" as U
+}
+actor "Google" as G <<sistema externo>>
+actor "Provedor de e-mail" as M <<sistema externo>>
+V -- C
+V -- S
+A -- C
+A -- S
+E -- P
+R -- P
+AD -- P
+AD -- U
+C -- G
+C -- M
+AD -|> E
+AD -|> R
+@enduml

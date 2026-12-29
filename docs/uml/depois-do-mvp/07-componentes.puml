@@ -1,0 +1,29 @@
+@startuml 07-componentes
+!include ../estilo.iuml
+title Depois do MVP: o que se soma à arquitetura
+skinparam component {
+  BackgroundColor<<novo>> #FEF3C7
+  BorderColor<<novo>> #D97706
+}
+[App web] as W
+[Editor de código] as ED <<novo>>
+[API (Spring Boot)] as API
+database PostgreSQL as DB
+[Fila de envios] as F <<novo>>
+[Executor isolado] as X <<novo>>
+[Redis, se o volume\njustificar] as R <<novo>>
+[Turmas e planos] as TP <<novo>>
+[Tutora com IA] as TU <<novo>>
+[Pagamento] as P <<externo>>
+[API de IA] as I <<externo>>
+W -right-> ED : parte 14
+W --> API
+API -right-> DB
+API --> F : parte 14
+API --> R : parte 19
+API --> TP : parte 20
+API --> TU : parte 21
+X -up-> F : busca envios e\ndevolve o resultado
+TP --> P
+TU --> I
+@enduml

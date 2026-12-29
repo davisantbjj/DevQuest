@@ -1,0 +1,20 @@
+@startuml 21-estados-revisao
+!include ../estilo.iuml
+title Estados: questão na revisão espaçada (ReviewItem)
+state "Volta em 1 dia" as D1
+state "Volta em 3 dias" as D3
+state "Volta em 7 dias" as D7
+state "Volta em 14 dias" as D14
+state "Volta em 30 dias" as D30
+[*] --> D1 : errou na 1ª tentativa da lição
+D1 --> D3 : acertou
+D3 --> D7 : acertou
+D7 --> D14 : acertou
+D14 --> D30 : acertou
+D30 --> D30 : acertou
+D1 --> D1 : errou
+D3 --> D1 : errou
+D7 --> D1 : errou
+D14 --> D1 : errou
+D30 --> D1 : errou
+@enduml

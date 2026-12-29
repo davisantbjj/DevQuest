@@ -1,0 +1,40 @@
+@startuml 14-sequencia-responder
+!include ../estilo.iuml
+title Sequência: estudar e responder (UC16, UC17)
+autonumber
+actor Aluno as A
+participant "App web" as W
+participant "API\nassessment" as S
+database PostgreSQL as D
+A -> W : abre a lição
+W -> S : POST /lessons/{id}/sessions
+S -> D : confere matrícula e pré-requisitos
+alt lição bloqueada
+  S --> W : 422 LESSON_LOCKED
+else liberada
+  S -> D : cria lesson_sessions presa à versão\npublicada, ou retoma a aberta
+  S --> W : 201 ou 200: conteúdo e questões,\nsem gabarito
+end
+loop até resolver todas as questões
+  A -> W : resposta
+  W -> S : POST /lesson-sessions/{id}/attempts\n(clientAttemptId)
+  S -> D : busca clientAttemptId
+  alt reenvio
+    S --> W : resultado original
+  else resposta nova
+    S -> S : compara com answer_key
+    S -> D : grava question_attempts
+    opt errou na 1ª tentativa
+      S -> D : agenda review_items para amanhã
+    end
+    alt acertou
+      S --> W : explicação e solução
+    else 1º ou 2º erro
+      S --> W : feedback e dica
+    else 3º erro em diante
+      S --> W : solução; o aluno responde de novo
+    end
+  end
+  W --> A : mostra a correção
+end
+@enduml

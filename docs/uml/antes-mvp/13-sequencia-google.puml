@@ -1,0 +1,33 @@
+@startuml 13-sequencia-google
+!include ../estilo.iuml
+title Sequência: entrar com Google (UC04)
+autonumber
+actor Visitante as V
+participant "Navegador" as W
+participant "API\nidentity" as I
+participant Google as G
+database PostgreSQL as D
+V -> W : "Entrar com Google"
+W -> I : GET /auth/google
+I --> W : 302 para o Google (state, nonce)
+W -> G : login e consentimento
+G --> W : 302 com code e state
+W -> I : GET /auth/google/callback
+I -> I : confere state
+I -> G : troca code por tokens
+G --> I : id_token
+I -> I : valida assinatura, emissor,\naudiência, expiração e nonce
+I -> D : busca user_identities pelo sub
+alt identidade já vinculada
+  I -> D : carrega a conta
+else mesmo e-mail, conta confirmada
+  I -> D : vincula a identidade
+else mesmo e-mail, conta não confirmada
+  I -> D : apaga a senha antiga,\nconfirma o e-mail e vincula
+else e-mail novo
+  I -> D : cria conta ACTIVE e identidade
+end
+I -> D : abre a sessão
+I --> W : 302 ao app + cookie HttpOnly
+W --> V : aceite dos termos e onboarding,\nse for a primeira vez
+@enduml

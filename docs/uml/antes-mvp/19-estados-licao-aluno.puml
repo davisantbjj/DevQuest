@@ -1,0 +1,18 @@
+@startuml 19-estados-licao-aluno
+!include ../estilo.iuml
+title Estados: lição para o aluno (LessonNode.state)
+[*] --> LOCKED
+LOCKED --> AVAILABLE : lição anterior e pré-requisitos\nconcluídos ou dispensados
+AVAILABLE --> IN_PROGRESS : abrir
+IN_PROGRESS --> COMPLETED : concluir / XP na 1ª vez
+LOCKED --> SKIPPED : dispensa
+AVAILABLE --> SKIPPED : dispensa
+IN_PROGRESS --> SKIPPED : dispensa
+SKIPPED --> SKIPPED : abrir
+SKIPPED --> COMPLETED : concluir / XP na 1ª vez
+COMPLETED --> COMPLETED : refazer / sem XP
+LOCKED : calculado, não fica no banco
+AVAILABLE : calculado, não fica no banco
+SKIPPED : dispensada pelo nivelamento
+SKIPPED : ou pelo teste do módulo, sem XP
+@enduml

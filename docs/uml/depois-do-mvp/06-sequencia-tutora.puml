@@ -1,0 +1,24 @@
+@startuml 06-sequencia-tutora
+!include ../estilo.iuml
+title Depois do MVP: perguntar à tutora com IA (UC47, parte 21)
+autonumber
+actor Aluno as A
+participant "App web" as W
+participant "API\ntutora" as T
+database "PostgreSQL\ne busca vetorial" as D
+participant "API de IA" as I
+A -> W : pergunta sobre a lição ou o código
+W -> T : envia a pergunta
+T -> D : consulta o uso do aluno no período
+alt limite atingido
+  T --> W : aviso de limite, sem chamar a IA
+else dentro do limite
+  T -> D : busca trechos das lições publicadas
+  T -> I : pergunta + trechos + instruções
+  I --> T : resposta
+  T -> D : grava resposta e consumo
+  T --> W : resposta com link das lições usadas
+end
+W --> A : mostra a resposta
+note over T, I : A tutora não entrega o gabarito nem altera a nota
+@enduml

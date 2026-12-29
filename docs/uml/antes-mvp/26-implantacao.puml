@@ -1,0 +1,30 @@
+@startuml 26-implantacao
+!include ../estilo.iuml
+title Implantação do MVP em produção
+node "Aparelho do usuário" as U {
+  artifact "Navegador ou PWA instalado" as PWA
+}
+cloud "Nuvem (provedor a definir)" {
+  node "CDN e proxy\nmesmo domínio para app e API" as CDN {
+    artifact "apps/web (arquivos estáticos)" as WEB
+  }
+  node "Contêiner gerenciado" as K {
+    artifact "apps/api (Spring Boot)" as API
+  }
+  database "PostgreSQL gerenciado\ncom backup" as DB
+  storage "Imagens das lições" as ST
+  node "Logs, métricas e alertas" as OBS
+}
+node "GitHub Actions" as CI
+cloud "Google OAuth" as G
+cloud "Provedor de e-mail" as M
+PWA --> CDN : HTTPS
+CDN --> API : /api
+API --> DB
+API --> ST
+API --> OBS
+API --> G
+API --> M
+CI ..> WEB : publica após os testes
+CI ..> API : publica após os testes
+@enduml

@@ -1,0 +1,62 @@
+@startuml 09-classes-nivelamento
+!include ../estilo.iuml
+title Classes: nivelamento e teste de módulo (assessment)
+hide circle
+class LevelAssessment <<level_assessments>> {
+  id: UUID
+  startedAt: Instant
+  finishedAt: Instant [0..1]
+  overallLevel: Level [0..1]
+  acceptedAt: Instant [0..1]
+  --
+  nextQuestion()
+  finish()
+  accept(startingPoints)
+}
+class LevelAssessmentPath <<level_assessment_paths>> {
+  hasExperience: boolean
+  level: Level [0..1]
+}
+class LevelAssessmentAnswer <<level_assessment_answers>> {
+  position: int
+  answer: JSON [0..1]
+  isCorrect: boolean [0..1]
+  answeredAt: Instant [0..1]
+}
+class PlacementTest <<placement_tests>> {
+  id: UUID
+  startedAt: Instant
+  finishedAt: Instant [0..1]
+  score: int [0..1]
+  passed: boolean [0..1]
+  --
+  submit(answers)
+}
+class PlacementTestQuestion <<placement_test_questions>> {
+  position: int
+  answer: JSON [0..1]
+  isCorrect: boolean [0..1]
+}
+class User #F1F5F9
+class LearningPath #F1F5F9
+class Module #F1F5F9
+class Question #F1F5F9
+enum Level #line:D97706;header:FEF3C7 {
+  BEGINNER
+  BASIC
+  INTERMEDIATE
+  ADVANCED
+}
+User "1" -- "0..*" LevelAssessment
+LevelAssessment *-- "1..*" LevelAssessmentPath
+LevelAssessmentPath *-- "0..*" LevelAssessmentAnswer
+LevelAssessmentPath "0..*" --> "1" LearningPath
+LevelAssessmentPath "0..*" --> "0..1" Module : sugerido
+LevelAssessmentPath "0..*" --> "0..1" Module : escolhido
+LevelAssessmentAnswer "0..*" --> "1" Question
+LevelAssessmentAnswer "0..*" --> "1" Module
+User "1" -- "0..*" PlacementTest
+PlacementTest "0..*" --> "1" Module
+PlacementTest *-- "1..10" PlacementTestQuestion
+PlacementTestQuestion "0..*" --> "1" Question
+@enduml

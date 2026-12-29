@@ -1,0 +1,67 @@
+@startuml 10-classes-gamificacao
+!include ../estilo.iuml
+title Classes: XP, nível, sequência e conquistas (gamification)
+hide circle
+class StudentStats <<student_stats>> {
+  totalXp: int
+  currentStreak: int
+  longestStreak: int
+  lastActivityDate: LocalDate [0..1]
+  --
+  addXp(amount)
+  registerDay(date)
+}
+class XpTransaction <<xp_transactions>> {
+  id: UUID
+  amount: int
+  sourceType: XpSource
+  sourceId: UUID [0..1]
+  reason: String
+  idempotencyKey: String
+  createdAt: Instant
+}
+class LevelRule <<level_rules>> {
+  level: int
+  xpRequired: int
+  title: String
+}
+class DailyActivity <<daily_activity>> {
+  activityDate: LocalDate
+  lessonsCompleted: int
+  reviewsDone: int
+  --
+  countsForStreak()
+}
+class Achievement <<achievements>> {
+  id: UUID
+  code: String
+  title: String
+  description: String
+  metric: AchievementMetric
+  threshold: int
+  active: boolean
+}
+class UserAchievement <<user_achievements>> {
+  unlockedAt: Instant
+}
+class User #F1F5F9
+enum XpSource #line:D97706;header:FEF3C7 {
+  LESSON
+  LESSON_BONUS
+  MISSION
+  ADJUSTMENT
+}
+enum AchievementMetric #line:D97706;header:FEF3C7 {
+  LESSONS_COMPLETED
+  PERFECT_LESSONS
+  PATHS_COMPLETED
+  STREAK_DAYS
+  SKILLS_MASTERED
+}
+User "1" -- "0..1" StudentStats
+User "1" -- "0..*" XpTransaction
+User "1" -- "0..*" DailyActivity
+User "1" -- "0..*" UserAchievement
+UserAchievement "0..*" --> "1" Achievement
+StudentStats ..> LevelRule : nível sai do XP total
+@enduml
