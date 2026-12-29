@@ -101,6 +101,18 @@ public class LessonRecords {
         return new Outcome(first, pathCompleted, studentPath(user, path).map(StudentPath::nextLesson).orElse(null));
     }
 
+    public int completedLessons(UUID user) {
+        return jdbc.sql("SELECT count(*) FROM lesson_progress WHERE user_id = :user AND status = 'COMPLETED'")
+                .param("user", user)
+                .query(Integer.class).single();
+    }
+
+    public int completedPaths(UUID user) {
+        return jdbc.sql("SELECT count(*) FROM path_enrollments WHERE user_id = :user AND status = 'COMPLETED'")
+                .param("user", user)
+                .query(Integer.class).single();
+    }
+
     private Optional<StudentPath> studentPath(UUID user, UUID path) {
         List<PathSummary> onAir = catalog.paths(List.of(path));
         return paths.of(user, onAir).stream().findFirst();

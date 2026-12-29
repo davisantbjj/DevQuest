@@ -702,7 +702,7 @@ export interface paths {
         };
         /**
          * XP, nível e sequência
-         * @description Nível e sequência passam a ter valor real na parte 8.
+         * @description Conclusão nova ou refeita conta o dia, no fuso do perfil.
          */
         get: operations["getStats"];
         put?: never;
@@ -720,7 +720,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Conquistas e progresso */
+        /**
+         * Conquistas e progresso
+         * @description Primeiro as conquistadas, da mais nova para a mais antiga; depois as mais próximas. Entrega na consulta o que o aluno já mereceu.
+         */
         get: operations["listAchievements"];
         put?: never;
         post?: never;
@@ -1871,7 +1874,9 @@ export interface components {
             totalXp: number;
             level: number;
             levelTitle: string;
+            /** @description XP total que abriu o nível atual. */
             xpForCurrentLevel: number;
+            /** @description XP total que abre o próximo nível; null no último. */
             xpForNextLevel: number | null;
             /** @description 0 se o aluno não estudou ontem nem hoje. */
             currentStreak: number;
@@ -1884,6 +1889,7 @@ export interface components {
             description: string;
             /** Format: date-time */
             unlockedAt: string | null;
+            /** @description Nunca passa de threshold. */
             progress: number;
             threshold: number;
         };

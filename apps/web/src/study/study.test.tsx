@@ -4,7 +4,7 @@ import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { createQueryClient } from "../query-client.ts";
 import { routes } from "../routes.tsx";
-import type { AttemptRequest, AttemptResult, CompletionResult, LessonNode, LessonSession, StudentQuestion } from "./study.ts";
+import type { Achievement, AttemptRequest, AttemptResult, CompletionResult, LessonNode, LessonSession, StudentQuestion } from "./study.ts";
 
 const USER = {
   id: "u1",
@@ -142,6 +142,15 @@ const COMPLETION: CompletionResult = {
   pathCompleted: false,
   nextLesson: lesson("l2", "Contas", "AVAILABLE"),
 };
+
+const achievement = (title: string, progress: number, threshold: number, unlockedAt: string | null): Achievement => ({
+  code: title,
+  title,
+  description: "Continue estudando.",
+  unlockedAt,
+  progress,
+  threshold,
+});
 
 type Handler = (body: unknown, url: URL) => Response | Promise<Response>;
 let handlers: Record<string, Handler>;
@@ -283,6 +292,57 @@ test("ao fechar a trilha, mostra o próximo passo da jornada", async () => {
   expect(await screen.findByRole("heading", { name: "Você concluiu a trilha Lógica!" })).toBeVisible();
   expect(await screen.findByText(/, em Git/)).toHaveTextContent("Próxima lição: Commits, em Git");
   expect(screen.getByRole("link", { name: "Começar a lição" })).toHaveAttribute("href", "/licoes/g1");
+});
+
+test("o fim da lição conta o nível novo, a sequência e as conquistas", async () => {
+  handlers["POST /lessons/l1/sessions"] = () => Response.json({ ...SESSION, questions: [] });
+  handlers["POST /lesson-sessions/s1/completion"] = () =>
+    Response.json({
+      ...COMPLETION,
+      leveledUp: true,
+      stats: { ...stats(60), level: 2, xpForCurrentLevel: 50, xpForNextLevel: 120, currentStreak: 1, studiedToday: true },
+      unlockedAchievements: [achievement("Primeiro commit", 1, 1, "2026-12-29T12:00:00Z")],
+    });
+  open("/licoes/l1");
+  fireEvent.click(await screen.findByRole("button", { name: "Concluir a lição" }));
+  expect(await screen.findByText("Você subiu para o nível 2 (Iniciante)!")).toBeVisible();
+  expect(screen.getByText(/Faltam 60 XP para o nível 3/)).toBeVisible();
+  expect(screen.getByText("1 dia seguido")).toBeVisible();
+  expect(screen.getByRole("list", { name: "Conquistas desbloqueadas" })).toHaveTextContent("Conquista: Primeiro commit");
+});
+
+test("o início mostra o nível e a sequência", async () => {
+  const today = { ...stats(119), level: 2, xpForCurrentLevel: 50, xpForNextLevel: 120, longestStreak: 5 };
+  handlers["GET /me/gamification"] = () => Response.json({ ...today, currentStreak: 3, studiedToday: false });
+  open("/inicio");
+  const progress = await screen.findByRole("region", { name: "Seu progresso" });
+  expect(within(progress).getByRole("progressbar")).toHaveAttribute("aria-valuetext", "69 de 70 XP");
+  expect(progress).toHaveTextContent("Falta 1 XP para o nível 3.");
+  expect(progress).toHaveTextContent("3 dias seguidos");
+  expect(progress).toHaveTextContent("Conclua uma lição hoje para manter a sequência.");
+  expect(progress).toHaveTextContent("Seu recorde: 5 dias");
+});
+
+test("no último nível não há barra, e sem sequência há um convite", async () => {
+  handlers["GET /me/gamification"] = () => Response.json({ ...stats(9000), level: 20, xpForCurrentLevel: 4370 });
+  open("/inicio");
+  const progress = await screen.findByRole("region", { name: "Seu progresso" });
+  expect(progress).toHaveTextContent("Você chegou ao último nível.");
+  expect(progress).toHaveTextContent("Conclua uma lição hoje para começar uma sequência.");
+  expect(within(progress).queryByRole("progressbar")).not.toBeInTheDocument();
+});
+
+test("as conquistas mostram a data, no fuso do perfil, ou quanto falta", async () => {
+  handlers["GET /me/achievements"] = () =>
+    Response.json([
+      achievement("Primeiro commit", 1, 1, "2026-12-30T01:30:00Z"),
+      achievement("Pegou o ritmo", 3, 10, null),
+    ]);
+  open("/conquistas");
+  const [first, second] = within(await screen.findByRole("list", { name: "Conquistas" })).getAllByRole("listitem");
+  expect(screen.getByText("1 de 2 desbloqueadas")).toBeVisible();
+  expect(first).toHaveTextContent("Desbloqueada em 29/12/2026");
+  expect(within(second!).getByRole("progressbar")).toHaveAttribute("aria-valuetext", "3 de 10");
 });
 
 test("lição já concluída em outro aparelho mostra o resultado, sem abrir outra passagem", async () => {

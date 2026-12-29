@@ -12,7 +12,8 @@ export type AttemptRequest = Schemas["AttemptRequest"];
 export type AttemptResult = Schemas["AttemptResult"];
 export type MyJourney = Schemas["MyJourney"];
 export type CompletionResult = Schemas["CompletionResult"];
-type Stats = Schemas["Stats"];
+export type Stats = Schemas["Stats"];
+export type Achievement = Schemas["Achievement"];
 
 const STUDY_KEY = "study";
 
@@ -49,6 +50,13 @@ export function useStats() {
     queryKey: STATS_KEY,
     enabled: signedIn,
     queryFn: ({ signal }) => unwrap(api.GET("/me/gamification", { signal })),
+  });
+}
+
+export function useAchievements() {
+  return useQuery({
+    queryKey: [STUDY_KEY, "achievements"],
+    queryFn: ({ signal }) => unwrap(api.GET("/me/achievements", { signal })),
   });
 }
 
@@ -117,6 +125,7 @@ export function useComplete(session: LessonSession) {
       client.setQueryData<Stats>(STATS_KEY, stats);
       // Sem esperar: o resultado aparece na hora.
       void client.invalidateQueries({ queryKey: [STUDY_KEY, "history"] });
+      void client.invalidateQueries({ queryKey: [STUDY_KEY, "achievements"] });
       void refresh();
     },
   });

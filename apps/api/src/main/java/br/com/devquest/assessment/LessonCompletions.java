@@ -7,7 +7,10 @@ import br.com.devquest.content.Catalog.PageInfo;
 import br.com.devquest.content.StudyLessons;
 import br.com.devquest.content.StudyLessons.StudyLesson;
 import br.com.devquest.content.StudyLessons.Titles;
+import br.com.devquest.gamification.Achievements.Achievement;
 import br.com.devquest.gamification.Rewards;
+import br.com.devquest.gamification.Rewards.LessonCompletion;
+import br.com.devquest.gamification.Rewards.Milestones;
 import br.com.devquest.gamification.Rewards.Stats;
 import br.com.devquest.gamification.Rewards.XpEntry;
 import br.com.devquest.progress.LessonRecords;
@@ -42,9 +45,9 @@ class LessonCompletions {
         this.rewards = rewards;
     }
 
-    /** Nível (parte 8), conquistas (8) e missões (9) já estão no contrato, ainda sem novidades para contar. */
+    /** As missões (parte 9) já estão no contrato, ainda sem novidades para contar. */
     record CompletionResult(int score, boolean firstCompletion, int xpEarned, List<XpEntry> xpBreakdown, Stats stats,
-            boolean leveledUp, List<Object> unlockedAchievements, List<Object> completedMissions,
+            boolean leveledUp, List<Achievement> unlockedAchievements, List<Object> completedMissions,
             boolean pathCompleted, LessonNode nextLesson) {
     }
 
@@ -57,7 +60,7 @@ class LessonCompletions {
     private record Completed(UUID id, UUID lessonId, UUID lessonVersionId, int score, Instant completedAt) {
     }
 
-    /** Tudo ou nada: passagem, progresso, trilha e XP. Repetir o pedido só lê o que já foi gravado. */
+    /** Tudo ou nada: passagem, progresso, trilha, XP, sequência e conquistas. Repetir o pedido só lê o que já foi gravado. */
     @Transactional
     public CompletionResult complete(UUID user, UUID id) {
         Session session = sessions.find(user, id, " FOR UPDATE");
@@ -80,9 +83,10 @@ class LessonCompletions {
                 .query(OffsetDateTime.class).single().toInstant();
         records.completed(user, lesson.pathId(), lesson.lessonId(), score, at);
         // Só ler não mostra acerto: sem questões, a lição paga o XP dela, mas não o bônus.
-        if (records.outcome(user, lesson.pathId(), lesson.lessonId(), at).first()) {
-            rewards.lessonCompleted(user, lesson.lessonId(), id, lesson.xpReward(), total > 0 && score == 100);
-        }
+        boolean perfect = total > 0 && score == 100;
+        boolean first = records.outcome(user, lesson.pathId(), lesson.lessonId(), at).first();
+        rewards.lessonCompleted(
+                new LessonCompletion(user, lesson.lessonId(), id, lesson.xpReward(), first, perfect, at));
         return result(user, lesson, id, score, at);
     }
 
@@ -122,7 +126,9 @@ class LessonCompletions {
     private CompletionResult result(UUID user, StudyLesson lesson, UUID id, int score, Instant at) {
         Outcome outcome = records.outcome(user, lesson.pathId(), lesson.lessonId(), at);
         List<XpEntry> xp = rewards.earnedIn(id);
+        Milestones milestones = rewards.milestones(user, at);
         return new CompletionResult(score, outcome.first(), xp.stream().mapToInt(XpEntry::amount).sum(), xp,
-                rewards.stats(user), false, List.of(), List.of(), outcome.pathCompleted(), outcome.next());
+                rewards.stats(user, Instant.now()), milestones.leveledUp(), milestones.achievements(),
+                List.of(), outcome.pathCompleted(), outcome.next());
     }
 }
