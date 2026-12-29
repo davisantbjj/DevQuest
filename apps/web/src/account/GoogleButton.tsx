@@ -30,7 +30,7 @@ export function GoogleButton() {
         <GoogleLogo />
         Continuar com o Google
       </a>
-      <p className="flex items-center gap-3 text-sm text-slate-700 before:h-px before:flex-1 before:bg-slate-300 after:h-px after:flex-1 after:bg-slate-300">
+      <p className="flex items-center gap-3 text-sm text-muted before:h-px before:flex-1 before:bg-line after:h-px after:flex-1 after:bg-line">
         ou com seu e-mail
       </p>
     </div>

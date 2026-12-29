@@ -18,7 +18,7 @@ export function ForgotPasswordPage() {
           Se houver uma conta com <strong className="break-words">{variables.trim()}</strong>, o link para criar uma nova
           senha chega em instantes. Ele vale por 30 minutos.
         </p>
-        <p className="text-slate-700">Não chegou? Veja a caixa de spam ou peça outro.</p>
+        <p className="text-muted">Não chegou? Veja a caixa de spam ou peça outro.</p>
         <Button variant="secondary" onClick={reset}>
           Pedir de novo
         </Button>

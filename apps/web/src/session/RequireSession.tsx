@@ -14,7 +14,7 @@ export function RequireSession({ roles }: { roles?: readonly Role[] }) {
   const location = useLocation();
 
   if (!session) {
-    if (!error) return <p className="p-6 text-slate-700">Carregando…</p>;
+    if (!error) return <p className="p-6 text-muted">Carregando…</p>;
     return (
       <Page title="Não foi possível abrir">
         <Notice tone="error">{error.message}</Notice>
@@ -30,7 +30,7 @@ export function RequireSession({ roles }: { roles?: readonly Role[] }) {
   if (roles && !session.user.roles.some((role) => roles.includes(role))) {
     return (
       <Page title="Você não tem acesso a esta página">
-        <p className="text-slate-700">Ela é só para quem cuida do conteúdo do DevQuest.</p>
+        <p className="text-muted">Ela é só para quem cuida do conteúdo do DevQuest.</p>
         <TextLink to="/inicio">Voltar ao início</TextLink>
       </Page>
     );

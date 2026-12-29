@@ -28,7 +28,7 @@ export function ProfilePage() {
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <section className="space-y-5 border-t border-slate-300 pt-6">
+    <section className="space-y-5 border-t border-line pt-6">
       <h2 className="text-xl font-semibold">{title}</h2>
       {children}
     </section>

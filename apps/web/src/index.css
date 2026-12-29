@@ -1,5 +1,64 @@
 @import "tailwindcss";
+@import "@fontsource-variable/rubik";
+@import "@fontsource-variable/jetbrains-mono";
+
+/* Identidade "Chavinha". As telas usam só estes nomes de cor, que mudam sozinhos no tema escuro. */
+@theme {
+  --font-sans: "Rubik Variable", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono Variable", ui-monospace, monospace;
+
+  /* Faixas da marca: iguais nos dois temas, sempre com texto on-brand. */
+  --color-brand: #ffd12b;
+  --color-brand-shade: #dba900;
+  --color-on-brand: #1d1b16;
+
+  --color-page: #ffffff;
+  --color-surface: #fff3c4;
+  --color-ink: #1d1b16;
+  --color-muted: #5b574c;
+  --color-line: #d8d4c8;
+  --color-field: #7a7566;
+  /* O amarelo é só fundo: sobre branco, não tem contraste para texto, ícone ou borda. */
+  --color-primary: #ffd12b;
+  --color-primary-strong: #f2bd00;
+  --color-primary-edge: #1d1b16;
+  --color-on-primary: #1d1b16;
+  --color-link: #00665f;
+  --color-focus: #1d1b16;
+  --color-control: #00736b;
+  --color-accent: #00736b;
+  --color-success: #00665f;
+  --color-success-soft: #d9f3ef;
+  --color-danger: #b3261e;
+  --color-danger-soft: #fdecea;
+}
 
 :root {
-  color-scheme: light;
+  color-scheme: light dark;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --color-page: #1c1b18;
+    --color-surface: #33302a;
+    --color-ink: #fff9e5;
+    --color-muted: #c9c3b2;
+    --color-line: #4d493e;
+    --color-field: #928b78;
+    --color-primary-strong: #ffe07a;
+    --color-primary-edge: #ffd12b;
+    --color-link: #5fd6cb;
+    --color-focus: #ffd12b;
+    --color-control: #5fd6cb;
+    --color-accent: #5fd6cb;
+    --color-success: #5fd6cb;
+    --color-success-soft: #143b37;
+    --color-danger: #ff9d94;
+    --color-danger-soft: #43201f;
+  }
+}
+
+body {
+  background: var(--color-page);
+  color: var(--color-ink);
 }
