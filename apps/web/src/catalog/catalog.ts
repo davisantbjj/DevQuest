@@ -73,7 +73,7 @@ export function count(amount: number, one: string, many: string): string {
   return `${amount} ${amount === 1 ? one : many}`;
 }
 
-/** Até as lições existirem, não há duração para mostrar. */
+/** Sem nenhuma lição no ar, não há duração para mostrar. */
 export function pathSize(path: PathSummary): string {
   if (path.lessonCount === 0) return "Lições em breve";
   return `${count(path.lessonCount, "lição", "lições")}, ${duration(path.estimatedMinutes)}`;

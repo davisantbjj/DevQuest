@@ -17,6 +17,7 @@ final class CatalogText {
     static final String INVALID_TITLE = "Escreva um título de até 160 letras.";
     static final String LONG_DESCRIPTION = "A descrição precisa ter até 2.000 letras.";
     static final String REQUIRED_OPTION = "Escolha uma opção.";
+    static final String REQUIRED_TEXT = "Preencha este campo.";
 
     private CatalogText() {
     }

@@ -1,5 +1,6 @@
 package br.com.devquest.content;
 
+import br.com.devquest.content.LessonIndex.AdminLesson;
 import br.com.devquest.content.PathTree.AdminModule;
 import br.com.devquest.content.PathTree.AdminPath;
 import br.com.devquest.content.PathTree.AdminUnit;
@@ -23,17 +24,19 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-/** Trilhas do painel, com os módulos e as unidades. Quem muda a árvore segura a linha da trilha até o fim. */
+/** Trilhas do painel, com a ordem de módulos, unidades e lições. Quem muda a árvore segura a linha da trilha até o fim. */
 @Service
 class Paths {
 
     private final JdbcClient jdbc;
     private final PathTree tree;
+    private final LessonOrder lessonOrder;
     private final ApplicationEventPublisher events;
 
-    Paths(JdbcClient jdbc, PathTree tree, ApplicationEventPublisher events) {
+    Paths(JdbcClient jdbc, PathTree tree, LessonOrder lessonOrder, ApplicationEventPublisher events) {
         this.jdbc = jdbc;
         this.tree = tree;
+        this.lessonOrder = lessonOrder;
         this.events = events;
     }
 
@@ -122,13 +125,17 @@ class Paths {
         return tree.get(id);
     }
 
-    /** A exigência de ter uma lição publicada entra na parte 4, junto com as lições. */
+    /** Publicar exige ao menos uma lição no ar, para o aluno não abrir uma trilha vazia. */
     @Transactional
     AdminPath setStatus(UUID id, PublicationStatus status, UUID actor) {
         lock(id);
         AdminPath before = tree.get(id);
         if (before.status() == status) {
             return before;
+        }
+        if (status == PublicationStatus.PUBLISHED && !hasPublishedLesson(before)) {
+            throw new ApiException(HttpStatus.UNPROCESSABLE_CONTENT, "PATH_WITHOUT_PUBLISHED_LESSON",
+                    "Publique ao menos uma lição antes de publicar a trilha.");
         }
         jdbc.sql("UPDATE learning_paths SET status = :status, updated_at = now() WHERE id = :id")
                 .param("status", status.name())
@@ -157,8 +164,17 @@ class Paths {
                         .param("position", ++unitPosition)
                         .param("id", unit.id())
                         .update();
+                int lessonPosition = 0;
+                for (UUID lesson : unit.lessonIds()) {
+                    jdbc.sql("UPDATE lessons SET unit_id = :unit, position = :position WHERE id = :id")
+                            .param("unit", unit.id())
+                            .param("position", ++lessonPosition)
+                            .param("id", lesson)
+                            .update();
+                }
             }
         }
+        lessonOrder.requireNoCycle();
         touch(id);
         AdminPath after = tree.get(id);
         publish(actor, "PATH_REORDERED", "LEARNING_PATH", id, Map.of("title", after.title()));
@@ -225,10 +241,15 @@ class Paths {
         publish(actor, "MODULE_DELETED", "MODULE", id, Map.of("title", title, "pathId", pathId));
     }
 
-    /** Na parte 4, uma unidade com lições passa a ser recusada com NOT_EMPTY. */
     @Transactional
     void deleteUnit(UUID id, UUID actor) {
         UUID pathId = lockPathOfUnit(id);
+        boolean hasLessons = jdbc.sql("SELECT EXISTS (SELECT FROM lessons WHERE unit_id = :id)").param("id", id)
+                .query(Boolean.class).single();
+        if (hasLessons) {
+            throw new ApiException(HttpStatus.CONFLICT, "NOT_EMPTY",
+                    "Esta unidade tem lições. Apague-as ou mova-as para outra unidade antes.");
+        }
         String title = jdbc.sql("DELETE FROM units WHERE id = :id RETURNING title").param("id", id)
                 .query(String.class).single();
         touch(pathId);
@@ -289,20 +310,28 @@ class Paths {
     private static void checkSameItems(AdminPath current, StructureRequest order) {
         List<UUID> modules = order.modules().stream().map(ModuleOrder::id).toList();
         List<UUID> units = new ArrayList<>();
-        boolean hasLessons = false;
+        List<UUID> lessons = new ArrayList<>();
         for (ModuleOrder module : order.modules()) {
             for (UnitOrder unit : module.units()) {
                 units.add(unit.id());
-                hasLessons |= !unit.lessonIds().isEmpty();
+                lessons.addAll(unit.lessonIds());
             }
         }
         List<UUID> currentModules = current.modules().stream().map(AdminModule::id).toList();
-        List<UUID> currentUnits = current.modules().stream()
-                .flatMap(module -> module.units().stream()).map(AdminUnit::id).toList();
-        if (hasLessons || !sameItems(modules, currentModules) || !sameItems(units, currentUnits)) {
+        List<AdminUnit> currentUnits = current.modules().stream().flatMap(module -> module.units().stream()).toList();
+        List<UUID> currentLessons = currentUnits.stream()
+                .flatMap(unit -> unit.lessons().stream()).map(AdminLesson::id).toList();
+        if (!sameItems(modules, currentModules) || !sameItems(units, currentUnits.stream().map(AdminUnit::id).toList())
+                || !sameItems(lessons, currentLessons)) {
             throw new ApiException(HttpStatus.CONFLICT, "STRUCTURE_MISMATCH",
                     "A trilha mudou desde que você abriu a página. Confira a ordem e tente de novo.");
         }
+    }
+
+    private static boolean hasPublishedLesson(AdminPath path) {
+        return path.modules().stream().flatMap(module -> module.units().stream())
+                .flatMap(unit -> unit.lessons().stream()).flatMap(lesson -> lesson.versions().stream())
+                .anyMatch(version -> version.status() == VersionStatus.PUBLISHED);
     }
 
     private static boolean sameItems(List<UUID> sent, List<UUID> current) {
@@ -324,7 +353,7 @@ class Paths {
         return pathId;
     }
 
-    private UUID lockPathOfUnit(UUID unitId) {
+    UUID lockPathOfUnit(UUID unitId) {
         UUID pathId = jdbc.sql("SELECT m.path_id FROM units u JOIN modules m ON m.id = u.module_id WHERE u.id = :id")
                 .param("id", unitId).query(UUID.class).optional().orElseThrow(CatalogText::notFound);
         lock(pathId);
@@ -333,7 +362,19 @@ class Paths {
         return pathId;
     }
 
-    private void touch(UUID pathId) {
+    /** Uma lição nunca muda de trilha, só de unidade. */
+    UUID lockPathOfLesson(UUID lessonId) {
+        UUID pathId = jdbc.sql("""
+                        SELECT m.path_id FROM lessons l JOIN units u ON u.id = l.unit_id
+                          JOIN modules m ON m.id = u.module_id WHERE l.id = :id""")
+                .param("id", lessonId).query(UUID.class).optional().orElseThrow(CatalogText::notFound);
+        lock(pathId);
+        jdbc.sql("SELECT id FROM lessons WHERE id = :id").param("id", lessonId)
+                .query(UUID.class).optional().orElseThrow(CatalogText::notFound);
+        return pathId;
+    }
+
+    void touch(UUID pathId) {
         jdbc.sql("UPDATE learning_paths SET updated_at = now() WHERE id = :id").param("id", pathId).update();
     }
 

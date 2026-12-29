@@ -8,7 +8,8 @@ COPY src src
 RUN ./mvnw -q -B package -DskipTests
 
 FROM eclipse-temurin:25-jre-alpine
-RUN adduser -S -H devquest
+# O volume das imagens nasce com o dono desta pasta.
+RUN adduser -S -H devquest && mkdir -p /data/assets && chown devquest /data/assets
 USER devquest
 WORKDIR /app
 COPY --from=build /src/target/devquest-api.jar app.jar

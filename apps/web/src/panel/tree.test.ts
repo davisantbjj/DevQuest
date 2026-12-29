@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 import type { AdminPath } from "./panel.ts";
-import { dropPosition, move, placeUnit, stepUnit } from "./tree.ts";
+import { dropPosition, type Modules, move, placeLesson, placeUnit, stepLesson, stepUnit } from "./tree.ts";
 import { toSlug } from "./slug.ts";
 
 const unit = (id: string) => ({ id, title: id, lessons: [] });
@@ -31,4 +31,22 @@ test("soltar conta a posição sem o item arrastado", () => {
 test("o endereço sai do título sem acento nem símbolo", () => {
   expect(toSlug("  Lógica de programação: 1ª parte! ")).toBe("logica-de-programacao-1-parte");
   expect(toSlug("!!!")).toBe("");
+});
+
+test("a lição passa para a unidade vizinha, mesmo em outro módulo", () => {
+  const lesson = (id: string) => ({ id, title: id, archived: false, prerequisiteLessonIds: [], versions: [] });
+  const tree = [
+    { id: "m1", title: "", units: [{ id: "u1", title: "", lessons: [lesson("a"), lesson("b")] }] },
+    { id: "m2", title: "", units: [] },
+    { id: "m3", title: "", units: [{ id: "u2", title: "", lessons: [lesson("c")] }] },
+  ];
+  const show = (modules: Modules | null) =>
+    modules?.flatMap((module) => module.units.map((unit) => unit.lessons.map((item) => item.id).join("")));
+
+  expect(show(stepLesson(tree, "a", 1))).toEqual(["ba", "c"]);
+  expect(show(stepLesson(tree, "b", 1))).toEqual(["a", "bc"]);
+  expect(show(stepLesson(tree, "c", -1))).toEqual(["abc", ""]);
+  expect(stepLesson(tree, "a", -1)).toBeNull();
+  expect(stepLesson(tree, "c", 1)).toBeNull();
+  expect(show(placeLesson(tree, "a", "u2", 1))).toEqual(["b", "ca"]);
 });

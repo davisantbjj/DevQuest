@@ -1,0 +1,324 @@
+import { useDeferredValue, useEffect, useRef, useState } from "react";
+import { useBlocker } from "react-router";
+import { ApiError } from "../api.ts";
+import { LessonView } from "../lesson/LessonView.tsx";
+import { Button } from "../ui/Button.tsx";
+import { TextField } from "../ui/fields.tsx";
+import { fieldError } from "../ui/Form.tsx";
+import { Notice } from "../ui/Notice.tsx";
+import { SmallButton } from "../ui/SmallButton.tsx";
+import { TextArea } from "../ui/TextArea.tsx";
+import { BlockEditor } from "./BlockEditor.tsx";
+import { BLOCK_NAMES, type Draft, type DraftBlock, newBlock, newReference, toDraft, toInput } from "./draft.ts";
+import { type AdminVersion, saveVersion, submitVersion, useVersionAction } from "./lessons.ts";
+import { move } from "./tree.ts";
+
+/** Estado de uma navegação que pode jogar fora o que não foi salvo, como a de quem apagou a lição. */
+export const DISCARD = "discard-draft";
+
+type LessonEditorProps = {
+  version: AdminVersion;
+  /** Avisa quando há mudanças não salvas, para a página não trocar o editor por outra coisa. */
+  onDirty: (dirty: boolean) => void;
+  /** Abandona o que está na tela e abre o que está salvo. */
+  onReload: () => void;
+};
+
+/** O rascunho mora aqui, e não na consulta: nada do que chega da API passa por cima do que a pessoa escreveu. */
+export function LessonEditor({ version, onDirty, onReload }: LessonEditorProps) {
+  const [draft, setDraft] = useState(() => toDraft(version));
+  const [saved, setSaved] = useState(() => ({ lock: version.lockVersion, text: JSON.stringify(toInput(draft)) }));
+  const [showPreview, setShowPreview] = useState(false);
+  const [added, setAdded] = useState<string>();
+  const [removed, setRemoved] = useState<{ block: DraftBlock; index: number }>();
+  const [message, setMessage] = useState("");
+  const form = useRef<HTMLFormElement>(null);
+  const preview = useDeferredValue(draft);
+  const dirty = JSON.stringify(toInput(draft)) !== saved.text;
+
+  const { mutate, reset, error, isPending } = useVersionAction(async ({ submit }: { submit: boolean }) => {
+    if (submit && !dirty) return submitVersion(version.id);
+    const input = toInput(draft);
+    const result = await saveVersion(version.id, { ...input, lockVersion: saved.lock });
+    setSaved({ lock: result.lockVersion, text: JSON.stringify(input) });
+    return submit ? submitVersion(version.id) : result;
+  });
+  const save = (submit: boolean) => {
+    if (isPending) return;
+    setMessage("");
+    mutate({ submit }, { onSuccess: () => setMessage("Rascunho salvo.") });
+  };
+
+  useEffect(() => onDirty(dirty), [dirty, onDirty]);
+
+  useEffect(() => {
+    if (error) form.current?.querySelector<HTMLElement>("[aria-invalid=true]")?.focus();
+  }, [error]);
+
+  const change = (changes: Partial<Draft>) => setDraft((current) => ({ ...current, ...changes }));
+  /** Os erros apontam a posição do bloco. Se ela muda, eles deixam de valer. */
+  const rearrange = (content: DraftBlock[]) => {
+    reset();
+    setRemoved(undefined);
+    change({ content });
+  };
+  const { content, references } = draft;
+  const code = error instanceof ApiError ? error.code : undefined;
+
+  return (
+    <div className="space-y-6">
+      <LeaveGuard dirty={dirty} />
+      <div role="group" aria-label="O que mostrar" className="flex gap-2 lg:hidden">
+        <SmallButton aria-pressed={!showPreview} onClick={() => setShowPreview(false)}>
+          Escrever
+        </SmallButton>
+        <SmallButton aria-pressed={showPreview} onClick={() => setShowPreview(true)}>
+          Ver prévia
+        </SmallButton>
+      </div>
+      <div className="grid items-start gap-10 lg:grid-cols-2">
+        <form
+          ref={form}
+          noValidate
+          aria-label="Lição"
+          // scroll-mb: o campo que recebe o foco não fica escondido atrás da barra de salvar.
+          className={`min-w-0 space-y-5 [&_:is(input,select,textarea,button)]:scroll-mb-40 ${showPreview ? "max-lg:hidden" : ""}`}
+          onSubmit={(event) => {
+            event.preventDefault();
+            save(false);
+          }}
+        >
+          <TextField
+            label="Título"
+            maxLength={160}
+            value={draft.title}
+            onChange={(event) => change({ title: event.target.value })}
+            error={fieldError(error, "title")}
+          />
+          <TextArea
+            label="Objetivo"
+            hint="O que o aluno vai saber fazer no fim da lição."
+            rows={2}
+            maxLength={500}
+            value={draft.objective}
+            onChange={(event) => change({ objective: event.target.value })}
+            error={fieldError(error, "objective")}
+          />
+          <div className="grid gap-5 sm:grid-cols-2">
+            <TextField
+              label="Duração, em minutos"
+              type="number"
+              min={1}
+              max={60}
+              value={draft.estimatedMinutes}
+              onChange={(event) => change({ estimatedMinutes: event.target.value })}
+              error={fieldError(error, "estimatedMinutes")}
+            />
+            <TextField
+              label="XP ao concluir"
+              type="number"
+              min={0}
+              max={100}
+              value={draft.xpReward}
+              onChange={(event) => change({ xpReward: event.target.value })}
+              error={fieldError(error, "xpReward")}
+            />
+          </div>
+
+          <section aria-labelledby="blocks-title" className="space-y-4">
+            <h2 id="blocks-title" className="text-xl font-bold">
+              Conteúdo
+            </h2>
+            {content.length === 0 && <p className="text-muted">Comece acrescentando um bloco.</p>}
+            <FieldAlert>{fieldError(error, "content")}</FieldAlert>
+            <ol className="space-y-5">
+              {content.map((block, index) => (
+                <BlockEditor
+                  key={block.key}
+                  block={block}
+                  index={index}
+                  count={content.length}
+                  lessonId={version.lessonId}
+                  autoFocus={block.key === added}
+                  error={(field) => fieldError(error, `content[${index}].${field}`)}
+                  onChange={(next) =>
+                    // Um envio de imagem pode terminar depois de outras mudanças: vale o rascunho de agora.
+                    setDraft((current) => ({
+                      ...current,
+                      content: current.content.map((other) => (other.key === next.key ? next : other)),
+                    }))
+                  }
+                  onMove={(step) => rearrange(move(content, index, index + step))}
+                  onRemove={() => {
+                    rearrange(content.filter((other) => other.key !== block.key));
+                    setRemoved({ block, index });
+                  }}
+                />
+              ))}
+            </ol>
+            {removed && (
+              <Notice>
+                <p>Bloco {removed.index + 1} removido.</p>
+                <SmallButton
+                  onClick={() => {
+                    setAdded(removed.block.key);
+                    rearrange(content.toSpliced(removed.index, 0, removed.block));
+                  }}
+                >
+                  Desfazer
+                </SmallButton>
+              </Notice>
+            )}
+            <div role="group" aria-label="Acrescentar bloco" className="flex flex-wrap items-center gap-2">
+              <span className="font-semibold">Acrescentar:</span>
+              {(Object.keys(BLOCK_NAMES) as DraftBlock["type"][]).map((type) => (
+                <SmallButton
+                  key={type}
+                  onClick={() => {
+                    const block = newBlock(type);
+                    setAdded(block.key);
+                    rearrange([...content, block]);
+                  }}
+                >
+                  {BLOCK_NAMES[type]}
+                </SmallButton>
+              ))}
+            </div>
+          </section>
+
+          <section aria-labelledby="references-title" className="space-y-4">
+            <h2 id="references-title" className="text-xl font-bold">
+              Referências
+            </h2>
+            <p className="text-sm text-muted">Fontes e leituras que aparecem no fim da lição.</p>
+            <FieldAlert>{fieldError(error, "references")}</FieldAlert>
+            {references.map((reference, index) => {
+              const update = (changes: Partial<typeof reference>) =>
+                change({
+                  references: references.map((other) =>
+                    other.key === reference.key ? { ...other, ...changes } : other,
+                  ),
+                });
+              return (
+                <fieldset key={reference.key} className="min-w-0 space-y-4 rounded-lg border border-line p-4">
+                  <legend className="px-1 font-semibold">Referência {index + 1}</legend>
+                  <TextField
+                    label="Nome"
+                    maxLength={200}
+                    autoFocus={reference.key === added}
+                    value={reference.title}
+                    onChange={(event) => update({ title: event.target.value })}
+                    error={fieldError(error, `references[${index}].title`)}
+                  />
+                  <TextField
+                    label="Endereço"
+                    type="url"
+                    placeholder="https://"
+                    value={reference.url}
+                    onChange={(event) => update({ url: event.target.value })}
+                    error={fieldError(error, `references[${index}].url`)}
+                  />
+                  <SmallButton
+                    aria-label={`Remover referência ${index + 1}`}
+                    onClick={() => {
+                      reset();
+                      change({ references: references.filter((other) => other.key !== reference.key) });
+                    }}
+                  >
+                    Remover
+                  </SmallButton>
+                </fieldset>
+              );
+            })}
+            <SmallButton
+              onClick={() => {
+                const reference = newReference();
+                setAdded(reference.key);
+                change({ references: [...references, reference] });
+              }}
+            >
+              Acrescentar referência
+            </SmallButton>
+          </section>
+        </form>
+
+        <section
+          aria-labelledby="preview-title"
+          className={`min-w-0 space-y-4 lg:sticky lg:top-4 lg:max-h-[calc(100dvh-8rem)] lg:overflow-y-auto ${showPreview ? "" : "max-lg:hidden"}`}
+        >
+          <h2 id="preview-title" className="text-sm font-semibold text-muted">
+            Prévia: é assim que o aluno vai ver
+          </h2>
+          <div className="rounded-lg border border-line p-5">
+            <LessonView lesson={{ ...toInput(preview), title: preview.title || "Sem título" }} />
+          </div>
+        </section>
+      </div>
+
+      <div className="sticky bottom-0 -mx-6 space-y-3 border-t border-line bg-page px-6 py-4">
+        {error && (
+          <Notice tone="error">
+            <p>{code === "VALIDATION_FAILED" ? "Nada foi salvo. Corrija os campos marcados." : error.message}</p>
+            {(code === "STALE_VERSION" || code === "VERSION_FROZEN") && (
+              <Button variant="secondary" onClick={onReload}>
+                Descartar minhas mudanças e ver o que está salvo
+              </Button>
+            )}
+          </Notice>
+        )}
+        <div className="flex flex-wrap items-center gap-3">
+          <Button pending={isPending} onClick={() => save(false)}>
+            {isPending ? "Salvando…" : "Salvar rascunho"}
+          </Button>
+          <Button variant="secondary" pending={isPending} onClick={() => save(true)}>
+            Enviar para revisão
+          </Button>
+          <p role="status" className="text-sm text-muted">
+            {dirty ? "Há mudanças não salvas." : message}
+          </p>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function FieldAlert({ children }: { children?: string }) {
+  return children ? (
+    <p role="alert" className="text-sm font-medium text-danger">
+      {children}
+    </p>
+  ) : null;
+}
+
+/** Segura a saída da página enquanto houver mudanças não salvas. */
+function LeaveGuard({ dirty }: { dirty: boolean }) {
+  const blocker = useBlocker(
+    ({ currentLocation, nextLocation }) => 
+      dirty && currentLocation.pathname !== nextLocation.pathname && nextLocation.state !== DISCARD,
+  );
+
+  useEffect(() => {
+    if (!dirty) return;
+    const warn = (event: BeforeUnloadEvent) => event.preventDefault();
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [dirty]);
+
+  if (blocker.state !== "blocked") return null;
+  return (
+    // Fixo na tela: o link clicado pode estar longe daqui.
+    <div className="fixed inset-x-0 top-0 z-10 border-b border-field bg-page p-4 shadow-lg">
+      <div role="alertdialog" aria-label="Mudanças não salvas" className="mx-auto max-w-xl space-y-3">
+        <p className="font-semibold">Você tem mudanças não salvas nesta lição.</p>
+        <div className="flex flex-wrap gap-2">
+          <Button autoFocus onClick={() => blocker.reset()}>
+            Continuar editando
+          </Button>
+          <Button variant="secondary" onClick={() => blocker.proceed()}>
+            Sair sem salvar
+          </Button>
+        </div>
+      </div>
+    </div>
+  );
+}

@@ -1,27 +1,9 @@
-import { expect, type Page, test } from "@playwright/test";
+import { expect, test } from "@playwright/test";
 import { randomUUID } from "node:crypto";
-
-const EMAIL = process.env.ADMIN_EMAIL ?? "";
-const PASSWORD = process.env.ADMIN_PASSWORD ?? "";
-
-async function expectNoSidewaysScroll(page: Page) {
-  expect(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)).toBe(false);
-}
-
-async function signInAsAdmin(page: Page) {
-  await page.goto("/painel");
-  await page.getByLabel("E-mail").fill(EMAIL);
-  await page.getByLabel("Senha", { exact: true }).fill(PASSWORD);
-  await page.getByRole("button", { name: "Entrar" }).click();
-  const accept = page.getByRole("button", { name: "Li e aceito" });
-  const panel = page.getByRole("heading", { name: "Painel" });
-  await expect(accept.or(panel)).toBeVisible();
-  if (await accept.isVisible()) await accept.click();
-  await expect(panel).toBeVisible();
-}
+import { addLesson, createPath, EMAIL, expectNoSidewaysScroll, NEEDS_ADMIN, publishFromDraft, signInAsAdmin } from "./panel.ts";
 
 test("monta uma trilha só pelo painel e o visitante a encontra", async ({ page, browser, isMobile }) => {
-  test.skip(!EMAIL, "Defina ADMIN_EMAIL e ADMIN_PASSWORD, os mesmos usados para subir a API.");
+  test.skip(!EMAIL, NEEDS_ADMIN);
   const code = randomUUID().slice(0, 8);
   const area = `Programação ${code}`;
   const path = `Lógica ${code}`;
@@ -35,21 +17,7 @@ test("monta uma trilha só pelo painel e o visitante a encontra", async ({ page,
   };
 
   await signInAsAdmin(page);
-  await page.getByRole("link", { name: "Áreas" }).click();
-  await page.getByRole("link", { name: "Nova área" }).click();
-  await page.getByLabel("Título").fill(area);
-  await page.getByLabel("Situação").selectOption("Publicada");
-  await expectNoSidewaysScroll(page);
-  await page.getByRole("button", { name: "Salvar área" }).click();
-  await expect(page.getByRole("link", { name: area })).toBeVisible();
-
-  await page.getByRole("link", { name: "Trilhas", exact: true }).click();
-  await page.getByRole("link", { name: "Nova trilha" }).click();
-  await page.getByLabel("Título").fill(path);
-  await expect(page.getByLabel("Endereço")).toHaveValue(slug);
-  await page.getByLabel("Área").selectOption(area);
-  await page.getByRole("button", { name: "Criar trilha" }).click();
-  await expect(page.getByRole("heading", { name: path })).toBeVisible();
+  await createPath(page, { area, path, slug });
 
   await add("Novo módulo", "Primeiros passos");
   await add("Novo módulo", "Decisões");
@@ -65,7 +33,9 @@ test("monta uma trilha só pelo painel e o visitante a encontra", async ({ page,
   await expect(down).toBeFocused();
 
   if (!isMobile) {
-    // Arrastando pela alça, de volta para antes de Variáveis.
+    // Arrastando pela alça, de volta para antes de Variáveis. A janela alta mostra a árvore inteira: o dragTo do
+    // Playwright solta no lugar errado quando precisa rolar a página no meio do caminho.
+    await page.setViewportSize({ width: 1280, height: 1600 });
     const saved = page.waitForResponse((response) => response.url().endsWith("/structure"));
     await page
       .locator('[data-handle="Contas"]')
@@ -80,6 +50,16 @@ test("monta uma trilha só pelo painel e o visitante a encontra", async ({ page,
   await visitor.goto(`/trilhas/${slug}`);
   await expect(visitor.getByRole("heading", { name: "Página não encontrada" })).toBeVisible();
 
+  // Sem lição no ar, a trilha não pode ser publicada.
+  await page.getByRole("button", { name: "Publicar" }).click();
+  await expect(page.getByRole("alert")).toContainText("Publique ao menos uma lição");
+  await addLesson(page, "Variáveis", "Caixas com nome");
+  await page.getByRole("link", { name: "Caixas com nome" }).click();
+  await page.getByLabel("Objetivo").fill("Guardar um valor");
+  await page.getByRole("button", { name: "Texto", exact: true }).click();
+  await page.getByLabel("Texto", { exact: true }).fill("Uma variável guarda um valor.");
+  await publishFromDraft(page);
+  await page.getByRole("link", { name: `Voltar para ${path}` }).click();
   await page.getByRole("button", { name: "Publicar" }).click();
   await expect(page.getByRole("link", { name: "Ver como visitante" })).toBeVisible();
 
@@ -90,7 +70,10 @@ test("monta uma trilha só pelo painel e o visitante a encontra", async ({ page,
   await visitor.getByRole("link", { name: path }).click();
   await expect(visitor.getByRole("heading", { name: path })).toBeVisible();
   const firstModule = visitor.getByRole("listitem").filter({ has: visitor.getByRole("heading", { name: /1\. / }) });
-  await expect(firstModule.getByRole("listitem")).toHaveText(order);
+  for (const unit of order) {
+    await expect(firstModule.getByRole("listitem", { name: unit, exact: true })).toBeVisible();
+  }
+  await expect(firstModule.getByRole("listitem", { name: "Variáveis", exact: true })).toContainText("Caixas com nome 5 min");
   await expectNoSidewaysScroll(visitor);
   await visitorContext.close();
 

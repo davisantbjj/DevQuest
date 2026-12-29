@@ -1,5 +1,6 @@
 package br.com.devquest.content;
 
+import br.com.devquest.content.LessonIndex.AdminLesson;
 import java.sql.Types;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -10,14 +11,16 @@ import java.util.stream.Collectors;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 
-/** Lê trilhas com módulos e unidades em ordem, em poucas consultas, para uma trilha ou para todas. */
+/** Lê trilhas com módulos, unidades e lições em ordem, em poucas consultas, para uma trilha ou para todas. */
 @Repository
 class PathTree {
 
     private final JdbcClient jdbc;
+    private final LessonIndex lessons;
 
-    PathTree(JdbcClient jdbc) {
+    PathTree(JdbcClient jdbc, LessonIndex lessons) {
         this.jdbc = jdbc;
+        this.lessons = lessons;
     }
 
     record AdminPath(UUID id, UUID areaId, String slug, String title, String description, Level difficulty,
@@ -27,8 +30,7 @@ class PathTree {
     record AdminModule(UUID id, String title, List<AdminUnit> units) {
     }
 
-    /** As lições chegam na parte 4; até lá a lista vai vazia. */
-    record AdminUnit(UUID id, String title, List<Object> lessons) {
+    record AdminUnit(UUID id, String title, List<AdminLesson> lessons) {
     }
 
     private record PathRow(UUID id, UUID areaId, String slug, String title, String description, Level difficulty,
@@ -53,12 +55,14 @@ class PathTree {
     }
 
     private List<AdminPath> load(UUID id) {
+        Map<UUID, List<AdminLesson>> lessonsByUnit = lessons.byUnit(id);
         Map<UUID, List<AdminUnit>> units = new HashMap<>();
         query("""
                 SELECT u.id, u.module_id, u.title FROM units u JOIN modules m ON m.id = u.module_id
                 WHERE m.path_id = :id OR :all ORDER BY u.position""", id, UnitRow.class)
                 .forEach(unit -> units.computeIfAbsent(unit.moduleId(), key -> new ArrayList<>())
-                        .add(new AdminUnit(unit.id(), unit.title(), List.of())));
+                        .add(new AdminUnit(unit.id(), unit.title(),
+                                lessonsByUnit.getOrDefault(unit.id(), List.of()))));
         Map<UUID, List<AdminModule>> modules = new HashMap<>();
         query("SELECT id, path_id, title FROM modules WHERE path_id = :id OR :all ORDER BY position", id,
                 ModuleRow.class)

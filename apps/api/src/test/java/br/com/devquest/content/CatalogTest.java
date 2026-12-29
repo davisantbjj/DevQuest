@@ -27,7 +27,7 @@ import org.springframework.test.web.servlet.ResultActions;
 
 /** Cada teste cria as próprias áreas e trilhas, com endereços únicos, e olha só para elas. */
 @IntegrationTest
-@Import(AccountFlow.class)
+@Import({AccountFlow.class, LessonFlow.class})
 class CatalogTest {
 
     private static final String ADMIN = "/api/v1/admin";
@@ -37,6 +37,9 @@ class CatalogTest {
 
     @Autowired
     private AccountFlow flow;
+
+    @Autowired
+    private LessonFlow lessons;
 
     @Autowired
     private JdbcClient jdbc;
@@ -141,7 +144,7 @@ class CatalogTest {
 
         mvc.perform(get("/api/v1/learning-paths").param("areaId", area)).andExpect(status().isOk())
                 .andExpect(jsonPath("$.items[*].id", contains(visible)))
-                .andExpect(jsonPath("$.items[0].lessonCount").value(0))
+                .andExpect(jsonPath("$.items[0].lessonCount").value(1))
                 .andExpect(jsonPath("$.items[0].enrollment").isEmpty())
                 .andExpect(jsonPath("$.page.totalItems").value(1));
         mvc.perform(get("/api/v1/learning-paths").param("areaId", hiddenArea))
@@ -202,6 +205,7 @@ class CatalogTest {
         publish(second);
         mvc.perform(get("/api/v1/journeys/" + slug)).andExpect(status().isOk())
                 .andExpect(jsonPath("$.journey.pathCount").value(2))
+                .andExpect(jsonPath("$.journey.estimatedMinutes").value(10))
                 .andExpect(jsonPath("$.paths[*].title", contains("Segunda", "Primeira")));
 
         input.put("pathIds", List.of(first, second));
@@ -256,6 +260,7 @@ class CatalogTest {
                 Map.of("slug", newSlug(), "title", "Nova", "status", "DRAFT"), user).andExpect(status().is(write));
         flow.send(HttpMethod.POST, ADMIN + "/modules/" + module + "/units", Map.of("title", "Nova"), user)
                 .andExpect(status().is(write));
+        lessons.publishedLesson(lessons.unitIn(path, admin), "Lição", 5, admin);
         flow.send(HttpMethod.PUT, ADMIN + "/learning-paths/" + path + "/status", Map.of("status", "PUBLISHED"), user)
                 .andExpect(status().is(publish));
     }
@@ -296,7 +301,9 @@ class CatalogTest {
                 .andExpect(status().isCreated()));
     }
 
+    /** Uma trilha só vai ao ar com uma lição publicada, que fica em um módulo próprio, no fim. */
     private void publish(String path) throws Exception {
+        lessons.publishedLesson(lessons.unitIn(path, admin), "Lição", 5, admin);
         put("/learning-paths/" + path + "/status", Map.of("status", "PUBLISHED")).andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("PUBLISHED"));
     }

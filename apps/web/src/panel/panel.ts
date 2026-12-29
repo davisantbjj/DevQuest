@@ -8,9 +8,11 @@ type Schemas = components["schemas"];
 export type AdminArea = Schemas["AdminArea"];
 export type AdminJourney = Schemas["AdminJourney"];
 export type AdminPath = Schemas["AdminPath"];
+export type AdminLesson = Schemas["AdminLesson"];
 export type Status = AdminPath["status"];
+export type VersionStatus = Schemas["VersionSummary"]["status"];
 
-const PANEL_KEY = "panel";
+export const PANEL_KEY = "panel";
 export const pathKey = (id: string) => [PANEL_KEY, "path", id] as const;
 
 export const STATUS_NAMES: Record<Status, string> = {
@@ -20,11 +22,22 @@ export const STATUS_NAMES: Record<Status, string> = {
 };
 export const STATUS_OPTIONS = Object.entries(STATUS_NAMES).map(([value, label]) => ({ value, label }));
 
+export const VERSION_STATUS_NAMES: Record<VersionStatus, string> = {
+  ...STATUS_NAMES,
+  TECHNICAL_REVIEW: "Em revisão técnica",
+  PEDAGOGICAL_REVIEW: "Em revisão pedagógica",
+  APPROVED: "Aprovada",
+};
+
 /** É só conforto: quem barra a mudança de verdade é a API. */
 export function usePermissions() {
   const roles = useSession().data?.user?.roles ?? [];
   const isAdmin = roles.includes("ADMIN");
-  return { canEdit: isAdmin || roles.includes("CONTENT_EDITOR"), canPublish: isAdmin };
+  return {
+    canEdit: isAdmin || roles.includes("CONTENT_EDITOR"),
+    canReview: isAdmin || roles.includes("CONTENT_REVIEWER"),
+    canPublish: isAdmin,
+  };
 }
 
 export function useAdminAreas() {
