@@ -2,7 +2,9 @@ import type { components } from "@devquest/api-contracts";
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, ApiError, unwrap } from "../api.ts";
 import { CATALOG_KEY } from "../catalog/catalog.ts";
-import { useSession } from "../session/session.ts";
+import { isOffline, keepAnswer, openSaved, sendPending } from "../offline/pending.ts";
+import { findLesson } from "../offline/store.ts";
+import { type Session, SESSION_KEY, useSession } from "../session/session.ts";
 
 type Schemas = components["schemas"];
 export type LessonNode = Schemas["LessonNode"];
@@ -140,15 +142,37 @@ export function useLeaveJourney() {
   return useMutation({ mutationFn: () => unwrap(api.DELETE("/me/journey")), onSuccess: refresh });
 }
 
-const lessonKey = (lessonId: string) => [STUDY_KEY, "lesson", lessonId];
+/**
+ * A lição na tela. pending: respostas guardadas no aparelho, à espera da conexão. offline: veio do aparelho ou tem
+ * respostas pendentes, então vale buscar de novo assim que der.
+ */
+export type OpenLesson = LessonSession & { pending: AttemptRequest[]; offline: boolean };
+
+export const lessonKey = (lessonId: string) => [STUDY_KEY, "lesson", lessonId];
 
 /** Abre a lição ou retoma a que estava aberta. Repetir o pedido não cria outra passagem. */
 export function useLesson(lessonId: string) {
+  const client = useQueryClient();
   return useQuery({
     queryKey: lessonKey(lessonId),
-    queryFn: ({ signal }) => unwrap(api.POST("/lessons/{lessonId}/sessions", { params: { path: { lessonId } }, signal })),
+    queryFn: async ({ signal }): Promise<OpenLesson> => {
+      const user = client.getQueryData<Session>(SESSION_KEY)?.user;
+      // Antes de tudo, as respostas guardadas: a lição já chega com elas corrigidas.
+      if (user) await sendPending(user.id).catch(() => undefined);
+      try {
+        const params = { path: { lessonId } };
+        const session = await unwrap(api.POST("/lessons/{lessonId}/sessions", { params, signal }));
+        const saved = await findLesson(lessonId);
+        const pending = saved?.session.id === session.id ? saved.pending : [];
+        return { ...session, pending, offline: pending.length > 0 };
+      } catch (error) {
+        const saved = isOffline(error) ? await openSaved(lessonId, user?.id) : null;
+        if (!saved) throw error;
+        return { ...saved, offline: true };
+      }
+    },
     // Enquanto a pessoa responde, o que vale é o que está na tela. Ao voltar à lição, busca de novo.
-    staleTime: Infinity,
+    staleTime: ({ state }) => (state.data?.offline ? 0 : Infinity),
     gcTime: 0,
   });
 }
@@ -162,6 +186,12 @@ export function useComplete(session: LessonSession) {
       unwrap(api.POST("/lesson-sessions/{sessionId}/completion", { params: { path: { sessionId: session.id } } })),
     onSuccess: ({ stats }) => {
       client.setQueryData<Stats>(STATS_KEY, stats);
+      // Marca como terminada, também na cópia baixada (useKeepDownload). offline: false evita buscar de novo, o que
+      // abriria outra passagem.
+      client.setQueryData<OpenLesson>(
+        lessonKey(session.lessonId),
+        (current) => current && { ...current, offline: false, completedAt: new Date().toISOString() },
+      );
       // Sem esperar: o resultado aparece na hora.
       void client.invalidateQueries({ queryKey: [STUDY_KEY, "history"] });
       void client.invalidateQueries({ queryKey: [STUDY_KEY, "achievements"] });
@@ -174,26 +204,36 @@ export function useAnswer(session: LessonSession) {
   const client = useQueryClient();
   const key = lessonKey(session.lessonId);
   return useMutation({
-    mutationFn: (body: AttemptRequest) =>
-      unwrap(api.POST("/lesson-sessions/{sessionId}/attempts", { params: { path: { sessionId: session.id } }, body })),
-    onSuccess: (result, { questionId, answer }) =>
-      client.setQueryData<LessonSession>(
-        key,
-        (current) =>
-          current && {
-            ...current,
-            questions: current.questions.map((question) =>
-              question.id === questionId
-                ? {
-                    ...question,
-                    resolved: result.correct,
-                    attempts: result.attemptNumber,
-                    lastAttempt: { answer, result },
-                  }
-                : question,
-            ),
-          },
-      ),
+    /** null: sem conexão, a resposta de uma lição baixada ficou guardada para depois. */
+    mutationFn: async (body: AttemptRequest): Promise<AttemptResult | null> => {
+      try {
+        const params = { path: { sessionId: session.id } };
+        return await unwrap(api.POST("/lesson-sessions/{sessionId}/attempts", { params, body }));
+      } catch (error) {
+        if (isOffline(error) && (await keepAnswer(session, body))) return null;
+        throw error;
+      }
+    },
+    onSuccess: (result, body) => {
+      const { questionId, answer } = body;
+      client.setQueryData<OpenLesson>(key, (current) => {
+        if (!current) return current;
+        if (!result) return { ...current, offline: true, pending: [...current.pending, body] };
+        return {
+          ...current,
+          questions: current.questions.map((question) =>
+            question.id === questionId
+              ? {
+                  ...question,
+                  resolved: result.correct,
+                  attempts: result.attemptNumber,
+                  lastAttempt: { answer, result },
+                }
+              : question,
+          ),
+        };
+      });
+    },
     onError: async (error) => {
       // Outra aba ou aparelho já resolveu a questão: a tela busca a situação atual.
       if (error instanceof ApiError && error.code === "QUESTION_ALREADY_RESOLVED") {

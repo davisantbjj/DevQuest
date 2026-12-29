@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { pathProgress, useJourneys } from "./catalog/catalog.ts";
+import { InstallCard } from "./offline/InstallCard.tsx";
 import { LogoutButton } from "./session/LogoutButton.tsx";
 import { type Profile, STAFF, useSession } from "./session/session.ts";
 import { JourneyBar } from "./study/JourneyProgress.tsx";
@@ -48,10 +49,14 @@ export function StartPage() {
           </>
         )}
       </Loaded>
+      <InstallCard />
       <nav aria-label="Mais">
         <ul className="space-y-4">
           <li>
             <TextLink to="/trilhas">Ver as trilhas</TextLink>
+          </li>
+          <li>
+            <TextLink to="/baixadas">Ver lições baixadas</TextLink>
           </li>
           <li>
             <TextLink to="/desempenho">Ver meu desempenho</TextLink>

@@ -3,6 +3,7 @@ import { ApiError } from "../api.ts";
 import { type Answer, emptyAnswer } from "../lesson/answers.ts";
 import { QuestionView } from "../lesson/QuestionView.tsx";
 import { Button } from "../ui/Button.tsx";
+import { Icon } from "../ui/Icon.tsx";
 import { Notice } from "../ui/Notice.tsx";
 import { sameAnswer, whatIsMissing } from "./answering.ts";
 import { type AttemptRequest, type LessonSession, type StudentQuestion, useAnswer } from "./study.ts";
@@ -12,27 +13,30 @@ type QuestionStepProps = {
   session: LessonSession;
   question: StudentQuestion;
   number: number;
+  /** A resposta guardada no aparelho, à espera da conexão. */
+  waiting: AttemptRequest | undefined;
   onContinue: () => void;
   /** Outra aba ou aparelho já concluiu a lição. */
   onAlreadyCompleted: () => void;
 };
 
 /** Uma questão por vez: responder, ver a correção na hora e, se errou, tentar de novo. */
-export function QuestionStep({ session, question, number, onContinue, onAlreadyCompleted }: QuestionStepProps) {
+export function QuestionStep({ session, question, number, waiting, onContinue, onAlreadyCompleted }: QuestionStepProps) {
   const last = question.lastAttempt;
-  const [answer, setAnswer] = useState<Answer>(() => last?.answer ?? emptyAnswer(question.body));
+  const [answer, setAnswer] = useState<Answer>(() => waiting?.answer ?? last?.answer ?? emptyAnswer(question.body));
   const [problem, setProblem] = useState("");
   const { mutate, error, isPending } = useAnswer(session);
   // Se o envio falhar no caminho, repetir a mesma resposta usa o mesmo código e não conta duas vezes.
   const sent = useRef<AttemptRequest>(null);
   const verdict = useRef<HTMLDivElement>(null);
-  const seen = useRef(question.attempts);
+  const outcome = waiting?.clientAttemptId ?? question.attempts;
+  const seen = useRef(outcome);
 
   useEffect(() => {
-    if (question.attempts === seen.current) return;
-    seen.current = question.attempts;
+    if (outcome === seen.current) return;
+    seen.current = outcome;
     verdict.current?.focus();
-  }, [question.attempts]);
+  }, [outcome]);
 
   const submit = () => {
     const missing = whatIsMissing(question.type, answer);
@@ -52,13 +56,14 @@ export function QuestionStep({ session, question, number, onContinue, onAlreadyC
 
   // Outro aparelho pode ter resolvido a questão: vale a resposta certa que está guardada.
   const shown = question.resolved && last ? last.answer : answer;
+  const answered = question.resolved || waiting !== undefined;
   return (
     <form
       noValidate
       className="space-y-5"
       onSubmit={(event) => {
         event.preventDefault();
-        if (!isPending && !question.resolved) submit();
+        if (!isPending && !answered) submit();
       }}
     >
       <QuestionView
@@ -67,9 +72,20 @@ export function QuestionStep({ session, question, number, onContinue, onAlreadyC
         question={question}
         answer={shown}
         onChange={setAnswer}
-        locked={question.resolved || isPending}
+        locked={answered || isPending}
       />
-      {last && (
+      {waiting && (
+        <div ref={verdict} tabIndex={-1} role="status" className="rounded-lg focus-visible:outline-2 focus-visible:outline-focus">
+          <div className="space-y-1 rounded-lg border-2 border-line bg-surface p-4">
+            <p className="flex items-center gap-3 text-xl font-extrabold">
+              <Icon name="offline" className="size-8" />
+              Resposta guardada
+            </p>
+            <p>Ela está neste aparelho e será corrigida quando a conexão voltar.</p>
+          </div>
+        </div>
+      )}
+      {last && !waiting && (
         <div ref={verdict} tabIndex={-1} role="status" className="rounded-lg focus-visible:outline-2 focus-visible:outline-focus">
           <Verdict
             body={question.body}
@@ -85,7 +101,7 @@ export function QuestionStep({ session, question, number, onContinue, onAlreadyC
         </p>
       )}
       {error && <Notice tone="error">{error.message}</Notice>}
-      {question.resolved ? (
+      {answered ? (
         <Button key="continue" onClick={onContinue}>
           Continuar
         </Button>

@@ -5,12 +5,14 @@ import { ForgotPasswordPage } from "./account/ForgotPasswordPage.tsx";
 import { LoginPage } from "./account/LoginPage.tsx";
 import { NewPasswordPage } from "./account/NewPasswordPage.tsx";
 import { RegisterPage } from "./account/RegisterPage.tsx";
+import { AppFrame } from "./AppFrame.tsx";
 import { CatalogPage } from "./catalog/CatalogPage.tsx";
 import { JourneyPage } from "./catalog/JourneyPage.tsx";
 import { PathPage } from "./catalog/PathPage.tsx";
 import { HomePage } from "./HomePage.tsx";
 import { PrivacyPage, TermsPage } from "./legal/LegalPages.tsx";
 import { NotFoundPage } from "./NotFoundPage.tsx";
+import { DownloadsPage } from "./offline/DownloadsPage.tsx";
 import { AreaPage, AreasPage } from "./panel/AreasPage.tsx";
 import { JourneyFormPage, JourneysPage } from "./panel/JourneysPage.tsx";
 import { PathEditorPage } from "./panel/PathEditorPage.tsx";
@@ -35,7 +37,7 @@ const ModuleTestPage = lazy(async () => ({ default: (await import("./study/Modul
 
 const later = (page: ReactNode) => <Suspense fallback={<p className="p-6 text-muted">Carregando…</p>}>{page}</Suspense>;
 
-export const routes: RouteObject[] = [
+const pages: RouteObject[] = [
   { path: "/", element: <HomePage /> },
   { path: "/cadastro", element: <RegisterPage /> },
   { path: "/confirmar-email", element: <ConfirmEmailPage /> },
@@ -48,13 +50,24 @@ export const routes: RouteObject[] = [
   { path: "/trilhas/:slug", element: <PathPage /> },
   { path: "/jornadas/:slug", element: <JourneyPage /> },
   {
+    element: <RequireSession offline />,
+    children: [
+      {
+        element: <RequireProfile />,
+        children: [
+          { path: "/licoes/:lessonId", element: later(<StudyPage />) },
+          { path: "/baixadas", element: <DownloadsPage /> },
+        ],
+      },
+    ],
+  },
+  {
     element: <RequireSession />,
     children: [
       {
         element: <RequireProfile />,
         children: [
           { path: "/inicio", element: <StartPage /> },
-          { path: "/licoes/:lessonId", element: later(<StudyPage />) },
           { path: "/revisao", element: later(<ReviewPage />) },
           { path: "/nivelamento", element: later(<AssessmentPage />) },
           { path: "/modulos/:moduleId/teste", element: later(<ModuleTestPage />) },
@@ -87,3 +100,5 @@ export const routes: RouteObject[] = [
   },
   { path: "*", element: <NotFoundPage /> },
 ];
+
+export const routes: RouteObject[] = [{ element: <AppFrame />, children: pages }];

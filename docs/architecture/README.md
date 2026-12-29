@@ -206,6 +206,26 @@ Para pular um módulo de uma trilha já começada (`PlacementTests`). São até 
 
 O desempenho (`GET /me/skills`) conta só a primeira tentativa em cada questão, na passagem mais recente pela lição. Uma habilidade é dominada com 80% de acerto em pelo menos 10 questões, a mesma regra da conquista.
 
+## Aplicativo e estudo sem internet
+
+O site é um PWA: instala pelo navegador e abre sem conexão. O código fica em `apps/web/src/offline`. Há dois lugares de armazenamento, e a diferença entre eles é o que protege os dados:
+
+| Onde | O que guarda | Quando some |
+|---|---|---|
+| Cache do service worker | Só os arquivos do site, iguais para todos | Ao publicar uma versão nova |
+| IndexedDB (`devquest`) | As lições que a pessoa mandou baixar e as respostas que ela ainda não enviou | Ao remover a lição, sair da conta ou entrar com outra |
+
+- **Nunca guardar respostas da API no service worker.** O `vite.config.ts` não tem `runtimeCaching` de propósito, e um teste de navegador confere que nada de `/api` está no cache. `/api` também fica fora do `navigateFallback`, porque a volta do Google passa por lá.
+- **Sem gabarito no aparelho:** a API já não envia a solução de uma questão em aberto. `store.ts` ainda tira a solução e a explicação das questões respondidas antes de guardar.
+- **Baixar:** guarda a passagem aberta pelo aluno, com as imagens. Só termina depois que o service worker está ativo, senão a lição não abriria sem conexão. A cópia acompanha o que a API manda enquanto há internet.
+- **Responder sem conexão:** a resposta entra na fila da lição, uma por questão, e a correção é sempre do servidor. Em uma lição que não foi baixada, a resposta fica na tela, para tentar de novo.
+- **Enviar a fila (`pending.ts`):** ao entrar, quando a conexão volta, ao abrir uma lição e a cada 30 segundos. As respostas vão em ordem, e a fila só esvazia junto com a leitura do estado oficial. Se cair no meio, tudo é reenviado com os mesmos `clientAttemptId`.
+- **Resposta recusada:** questão já resolvida ou lição já concluída em outro aparelho descartam a resposta. Login vencido, erro do servidor e falta de conexão mantêm a fila.
+- **Sair da conta:** tenta enviar a fila e depois apaga tudo. Se o login apenas venceu, as lições ficam. Se quem entra depois é outra pessoa, elas são apagadas sem envio.
+- **Data da resposta:** é a do envio. O XP e a sequência só contam ao concluir a lição, que exige conexão.
+- **Aberto sem internet:** não há como confirmar quem está conectado, e nenhum dado da conta fica guardado. `RequireSession` mostra as lições baixadas no lugar das outras páginas.
+- **Versão nova do site:** vale na próxima página aberta, sem recarregar a que está em uso.
+
 ## Log sem dados pessoais
 
 Cada pedido gera uma linha com método, modelo da rota, status e duração. O endereço real, os parâmetros, o corpo e o IP ficam de fora, porque podem conter e-mail ou token. O PostgreSQL também é impedido de repetir os valores da linha nas mensagens de erro. No Docker, o log sai em JSON (formato ECS). O cabeçalho `X-Request-Id` liga uma resposta às linhas de log dela.

@@ -12,7 +12,8 @@ Já funcionam:
 - o estudo (parte 6): começar uma trilha ou jornada, ver o mapa, ler a lição, responder com correção na hora e retomar em qualquer aparelho;
 - a conclusão (parte 7): terminar a lição libera a próxima e rende XP, com nota, total no topo e histórico;
 - a gamificação (partes 8 e 9): níveis, sequência, conquistas, missões e revisão espaçada;
-- a tela inicial e o nivelamento (parte 10): próximo passo, desempenho por habilidade, descoberta do nível na entrada e teste para pular módulos.
+- a tela inicial e o nivelamento (parte 10): próximo passo, desempenho por habilidade, descoberta do nível na entrada e teste para pular módulos;
+- o aplicativo (parte 11): instalar pelo navegador, baixar lições, estudar sem internet e enviar as respostas quando a conexão voltar.
 
 ## Rodar tudo
 
@@ -59,6 +60,14 @@ Depois de acertar todas as questões, use **Concluir a lição**. Ela rende o XP
 ### Descobrir o nível e pular módulos
 
 No primeiro acesso, escolha **Descobrir meu nível**, ou abra a mesma opção no **Início**. Para pular um módulo de uma trilha já começada, use o teste que aparece no mapa da trilha. Os dois precisam de lições publicadas com questões.
+
+### Instalar e estudar sem internet
+
+No Chrome ou no Edge, use **Instalar** no **Início** ou no menu do navegador. No iPhone, use **Compartilhar** e **Adicionar à Tela de Início**.
+
+Dentro de uma lição, use **Baixar para estudar sem internet**. Sem conexão, o DevQuest abre direto nas lições baixadas. As respostas ficam guardadas no aparelho e são corrigidas quando a internet volta. Sair da conta apaga tudo o que foi baixado.
+
+O navegador só permite isso em `localhost` ou em um endereço com HTTPS. Pelo IP do computador na rede de casa, o celular abre o site, mas não instala nem baixa lições.
 
 ### Ligar o login com Google
 
@@ -116,7 +125,9 @@ Se a API do Docker estiver no ar, pare com `docker compose stop api` antes, porq
 | Estilo e tipos | `npm run lint` e `npm run typecheck` | |
 | Navegador | `npm run e2e` | Tudo no ar com `docker compose up` |
 
-O teste do painel precisa de um administrador: suba tudo com `ADMIN_EMAIL` e `ADMIN_PASSWORD` e defina as mesmas variáveis no terminal do teste. Sem elas, ele é pulado.
+Os testes que montam uma trilha precisam de um administrador: suba tudo com `ADMIN_EMAIL` e `ADMIN_PASSWORD` e defina as mesmas variáveis no terminal do teste. Sem elas, eles são pulados.
+
+O teste sem internet precisa do site montado, porque `npm run dev` não tem service worker. Sem o Docker, rode `npm run build` e `npx vite preview` em `apps/web` e defina `E2E_URL=http://localhost:4173`.
 
 Antes do primeiro teste de navegador, rode `npx playwright install chromium`. O GitHub Actions executa todos eles em cada pull request.
 

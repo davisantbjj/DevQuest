@@ -45,7 +45,7 @@ public class AccountFlow {
 
     static Map<String, Object> registration(String email) {
         return Map.of("name", "Ana Souza", "email", email, "password", PASSWORD, "consents", java.util.List.of(
-                Map.of("document", "TERMS", "version", "0.1"), Map.of("document", "PRIVACY", "version", "0.2")));
+                Map.of("document", "TERMS", "version", "0.1"), Map.of("document", "PRIVACY", "version", "0.3")));
     }
 
     public String registerActive() throws Exception {
