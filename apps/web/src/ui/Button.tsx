@@ -1,13 +1,18 @@
 import type { ComponentProps } from "react";
 import { Link } from "react-router";
 
-const FOCUS = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700";
-const BASE = `inline-flex min-h-11 items-center justify-center rounded-lg px-5 font-semibold ${FOCUS}`;
+const FOCUS = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus";
+const SHAPE =
+  "inline-flex min-h-11 items-center justify-center rounded-lg px-5 font-bold focus-visible:outline-2 focus-visible:outline-offset-2";
+const BASE = `${SHAPE} focus-visible:outline-focus`;
 /** Para um link que sai do site, sem o Link do React Router. */
-export const SECONDARY = `${BASE} border border-slate-400 bg-white text-slate-900 hover:bg-slate-100`;
+export const SECONDARY = `${BASE} border border-field bg-page text-ink hover:bg-surface`;
 const VARIANTS = {
-  primary: `${BASE} bg-teal-700 text-white hover:bg-teal-800`,
+  primary: `${BASE} border-2 border-primary-edge bg-primary text-on-primary hover:bg-primary-strong`,
   secondary: SECONDARY,
+  /* Sobre a faixa amarela da marca. */
+  onBrand: `${SHAPE} bg-on-brand text-brand focus-visible:outline-on-brand hover:bg-on-brand/85`,
+  onBrandOutline: `${SHAPE} border-2 border-on-brand text-on-brand focus-visible:outline-on-brand hover:bg-on-brand/10`,
 };
 
 type Variant = keyof typeof VARIANTS;
@@ -35,5 +40,5 @@ export function ButtonLink({ variant = "primary", ...props }: ComponentProps<typ
 }
 
 export function TextLink(props: ComponentProps<typeof Link>) {
-  return <Link {...props} className={`rounded font-semibold text-teal-800 underline underline-offset-4 ${FOCUS}`} />;
+  return <Link {...props} className={`rounded font-semibold text-link underline underline-offset-4 ${FOCUS}`} />;
 }

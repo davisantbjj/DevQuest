@@ -30,7 +30,7 @@ export function RegisterPage() {
           Enviamos uma mensagem para <strong className="break-words">{email}</strong>. Abra o link dela para ativar sua
           conta. Ele vale por 24 horas.
         </p>
-        <p className="text-slate-700">Não chegou? Veja a caixa de spam ou peça outro link.</p>
+        <p className="text-muted">Não chegou? Veja a caixa de spam ou peça outro link.</p>
         <ResendButton email={email} />
       </Page>
     );

@@ -87,6 +87,14 @@ Cada pedido gera uma linha com método, modelo da rota, status e duração. O en
 
 Ao escrever um log novo, use o id do usuário, nunca nome ou e-mail.
 
+## Identidade visual
+
+A marca é a Chavinha, uma personagem feita de chaves de código. As cores, a fonte (Rubik) e a fonte de código (JetBrains Mono) ficam em `apps/web/src/index.css`, e o tema escuro segue o do aparelho. As fontes saem do nosso servidor, sem pedido ao Google.
+
+As telas usam só os nomes de cor desse arquivo, como `bg-surface` e `text-muted`, nunca as cores prontas do Tailwind. O amarelo (`primary`) é só fundo: sobre branco, falta contraste para texto, ícone ou borda.
+
+Logo e ícones estão em `apps/web/src/ui`. Um ícone sempre acompanha um texto.
+
 ## Banco
 
 PostgreSQL 16, com migrações do Flyway em `apps/api/src/main/resources/db/migration`. Cada parte traz as próprias migrações. Depois que uma entra na `main`, ela não muda mais.
