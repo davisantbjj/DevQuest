@@ -16,7 +16,7 @@ final class LessonMap {
     }
 
     /**
-     * Uma lição abre quando a anterior e os pré-requisitos extras estão concluídos. Quem já a abriu não a perde, mesmo
+     * Uma lição abre quando a anterior e os pré-requisitos extras estão concluídos ou dispensados. Quem já a abriu não a perde, mesmo
      * que o editor ponha outra no meio do caminho.
      *
      * @param lessons as lições de uma só trilha, em ordem
@@ -27,18 +27,18 @@ final class LessonMap {
         for (PathLesson lesson : lessons) {
             LessonProgress own = progress.get(lesson.id());
             List<Prerequisite> missing = lesson.prerequisites().stream()
-                    .filter(needed -> !completed(progress.get(needed.id())))
+                    .filter(needed -> !done(progress.get(needed.id())))
                     .map(needed -> new Prerequisite(needed.id(), needed.title(), false))
                     .toList();
             LessonState state;
             if (own != null) {
-                state = own.completed() ? LessonState.COMPLETED : LessonState.IN_PROGRESS;
+                state = own.state();
             } else {
                 state = previousDone && missing.isEmpty() ? LessonState.AVAILABLE : LessonState.LOCKED;
             }
             nodes.add(new LessonNode(lesson.id(), lesson.title(), lesson.estimatedMinutes(), state,
                     own == null ? null : own.bestScore(), state == LessonState.LOCKED ? missing : List.of()));
-            previousDone = state == LessonState.COMPLETED;
+            previousDone = state.done();
         }
         return nodes;
     }
@@ -48,12 +48,12 @@ final class LessonMap {
      * que ela exige. Null se não falta nenhuma.
      */
     static LessonNode next(List<LessonNode> lessons) {
-        List<LessonNode> pending = lessons.stream().filter(node -> node.state() != LessonState.COMPLETED).toList();
+        List<LessonNode> pending = lessons.stream().filter(node -> !node.state().done()).toList();
         return pending.stream().filter(node -> node.state() != LessonState.LOCKED).findFirst()
                 .orElse(pending.isEmpty() ? null : pending.getFirst());
     }
 
-    private static boolean completed(LessonProgress progress) {
-        return progress != null && progress.completed();
+    private static boolean done(LessonProgress progress) {
+        return progress != null && progress.state().done();
     }
 }

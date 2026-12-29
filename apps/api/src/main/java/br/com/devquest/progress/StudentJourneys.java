@@ -19,7 +19,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 /** A jornada que o aluno segue, no máximo uma. O progresso dela é o das trilhas; sair não apaga nada. */
 @Service
-class StudentJourneys {
+public class StudentJourneys {
 
     private final JdbcClient jdbc;
     private final Catalog catalog;
@@ -31,7 +31,7 @@ class StudentJourneys {
         this.paths = paths;
     }
 
-    record MyJourney(JourneySummary journey, int progressPercent, int completedPaths, PathSummary currentPath,
+    public record MyJourney(JourneySummary journey, int progressPercent, int completedPaths, PathSummary currentPath,
             LessonNode nextLesson, Instant startedAt) {
     }
 
@@ -39,7 +39,7 @@ class StudentJourneys {
     }
 
     /** Vazio também se a jornada saiu do ar. */
-    Optional<MyJourney> of(UUID user) {
+    public Optional<MyJourney> of(UUID user) {
         return chosen(user).flatMap(chosen -> catalog.journey(chosen.journeyId())
                 .map(journey -> describe(journey, user, chosen.startedAt().toInstant())));
     }
@@ -64,7 +64,7 @@ class StudentJourneys {
         return of(user).orElseThrow(StudentJourneys::noActiveJourney);
     }
 
-    void leave(UUID user) {
+    public void leave(UUID user) {
         jdbc.sql("DELETE FROM student_journeys WHERE user_id = :user").param("user", user).update();
     }
 
@@ -83,8 +83,8 @@ class StudentJourneys {
         Optional<StudentPath> current = all.stream()
                 .filter(path -> !path.finished() && !path.lessons().isEmpty()).findFirst();
         int lessons = all.stream().mapToInt(path -> path.lessons().size()).sum();
-        int completed = all.stream().mapToInt(StudentPath::completedLessons).sum();
-        return new MyJourney(journey.journey(), StudentPaths.percent(completed, lessons),
+        int done = all.stream().mapToInt(path -> path.completedLessons() + path.skippedLessons()).sum();
+        return new MyJourney(journey.journey(), StudentPaths.percent(done, lessons),
                 (int) all.stream().filter(StudentPath::finished).count(),
                 current.map(StudentPath::path).orElse(null), current.map(StudentPath::nextLesson).orElse(null),
                 startedAt);

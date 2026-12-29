@@ -28,6 +28,18 @@ const STUDENT = {
   pendingConsents: [],
 };
 
+const STATS = {
+  totalXp: 0,
+  level: 1,
+  levelTitle: "Iniciante",
+  xpForCurrentLevel: 0,
+  xpForNextLevel: 50,
+  currentStreak: 0,
+  longestStreak: 0,
+  studiedToday: false,
+};
+const GIT = { id: "p1", slug: "git", title: "Git e GitHub", description: "", lessonCount: 3, enrollment: null };
+
 type Handler = (body: unknown) => Response;
 let handlers: Record<string, Handler>;
 
@@ -59,11 +71,13 @@ beforeEach(() => {
   handlers = {
     "GET /me": () => problem(401, "UNAUTHENTICATED"),
     "GET /auth/providers": () => Response.json({ google: false }),
-    "GET /me/enrollments": () => Response.json([]),
-    "GET /me/gamification": () => Response.json({ totalXp: 0 }),
-    "GET /me/missions": () => Response.json([]),
-    "GET /me/reviews": () => Response.json({ dueTotal: 0, questions: [] }),
-    "GET /me/journey": () => problem(404, "NO_ACTIVE_JOURNEY"),
+    "GET /me/dashboard": () =>
+      Response.json({ stats: STATS, journey: null, enrollments: [], missions: [], reviewsDue: 0 }),
+    "GET /me/gamification": () => Response.json(STATS),
+    "GET /me/level-assessments/latest": () => problem(404, "NOT_FOUND"),
+    "GET /journeys": () => Response.json([]),
+    "GET /learning-paths": () =>
+      Response.json({ items: [GIT], page: 0, size: 100, totalItems: 1, totalPages: 1 }),
   };
   vi.stubGlobal(
     "fetch",
@@ -251,7 +265,7 @@ test("link de senha vencido ou incompleto leva a pedir outro", async () => {
   expect(await screen.findByRole("heading", { name: "Este link não vale mais" })).toBeVisible();
 });
 
-test("quem entra pela primeira vez aceita os termos e responde às perguntas antes do início", async () => {
+test("quem entra pela primeira vez aceita os termos e responde às perguntas antes de estudar", async () => {
   let user = {
     ...STUDENT,
     profile: null as object | null,
@@ -284,8 +298,9 @@ test("quem entra pela primeira vez aceita os termos e responde às perguntas ant
   fireEvent.click(screen.getByRole("checkbox", { name: "Git e GitHub" }));
   press("Começar");
 
-  await screen.findByRole("heading", { name: "Olá, Ana!" });
-  expect(await screen.findByText(/Você quer descobrir seu nível/)).toBeVisible();
+  // Quem quer descobrir o nível vai direto ao nivelamento, com o que já estudou marcado.
+  expect(await screen.findByRole("button", { name: "Começar o nivelamento" })).toBeVisible();
+  expect(screen.getByRole("checkbox", { name: "Git e GitHub" })).toBeChecked();
   expect(save.mock.calls[0]![0]).toEqual({
     universityCourse: null,
     startingPoint: "LEVEL_ASSESSMENT",

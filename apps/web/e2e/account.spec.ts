@@ -40,6 +40,10 @@ test("do cadastro à saída", async ({ page, context }) => {
   await page.getByRole("checkbox", { name: "Conseguir estágio ou emprego" }).check();
   await expectNoSidewaysScroll(page);
   await page.getByRole("button", { name: "Começar" }).click();
+  await expect(page.getByRole("heading", { name: "Descobrir meu nível" })).toBeVisible();
+  await expectNoSidewaysScroll(page);
+  await page.getByRole("link", { name: "Voltar ao início" }).click();
+  await expect(page.getByRole("heading", { name: "Descubra seu nível" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Olá, Ana!" })).toBeVisible();
 
   const session = (await context.cookies()).find((cookie) => cookie.name === "SESSION");

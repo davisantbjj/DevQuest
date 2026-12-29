@@ -9,7 +9,16 @@ import { Icon } from "../ui/Icon.tsx";
 import { Loaded } from "../ui/Loaded.tsx";
 import { Notice } from "../ui/Notice.tsx";
 import { ProgressBar } from "../ui/ProgressBar.tsx";
-import { count, duration, isNotFound, LEVEL_NAMES, type PathSummary, pathSize, usePath } from "./catalog.ts";
+import {
+  count,
+  duration,
+  isNotFound,
+  LEVEL_NAMES,
+  pathProgress,
+  type PathSummary,
+  pathSize,
+  usePath,
+} from "./catalog.ts";
 import { CatalogFrame } from "./CatalogFrame.tsx";
 import { LessonRow } from "./LessonRow.tsx";
 
@@ -28,7 +37,7 @@ export function PathPage() {
       <Loaded query={query}>
         {({ path, prerequisites, modules }) => {
           const lessons = modules.flatMap((module) => module.units.flatMap((unit) => unit.lessons));
-          const pending = lessons.filter((lesson) => lesson.state !== "COMPLETED");
+          const pending = lessons.filter(isPending);
           const current = pending.find((lesson) => lesson.state !== "LOCKED");
           return (
             <>
@@ -50,6 +59,14 @@ export function PathPage() {
                     <h3 className="text-lg font-bold break-words">
                       {index + 1}. {module.title}
                     </h3>
+                    {path.enrollment && module.units.some((unit) => unit.lessons.some(isPending)) && (
+                      <p className="text-sm">
+                        Já sabe este assunto?{" "}
+                        <TextLink to={`/modulos/${module.id}/teste`} aria-label={`Fazer o teste do módulo ${module.title}`}>
+                          Faça o teste e pule o módulo
+                        </TextLink>
+                      </p>
+                    )}
                     <ul className="space-y-4">
                       {module.units.map((unit) => (
                         <li key={unit.id} aria-label={unit.title} className="space-y-2 break-words">
@@ -68,6 +85,8 @@ export function PathPage() {
     </CatalogFrame>
   );
 }
+
+const isPending = ({ state }: Schemas["LessonNode"]) => state !== "COMPLETED" && state !== "SKIPPED";
 
 type LessonsProps = { unit: Schemas["UnitNode"]; enrolled: boolean; current: string | undefined };
 
@@ -118,17 +137,17 @@ function Prerequisites({ paths }: { paths: Schemas["Prerequisite"][] }) {
 }
 
 function PathProgress({ path, enrollment }: { path: PathSummary; enrollment: Schemas["EnrollmentState"] }) {
-  const text = `${enrollment.completedLessons} de ${count(path.lessonCount, "lição", "lições")}`;
+  const { completedLessons, skippedLessons } = enrollment;
   return (
     <div className="flex items-center gap-4">
       <ProgressBar
         label="Progresso da trilha"
-        value={enrollment.completedLessons}
+        value={completedLessons + skippedLessons}
         max={path.lessonCount}
-        text={`${text} concluídas`}
+        text={pathProgress(enrollment, path.lessonCount)}
       />
       <span aria-hidden="true" className="font-bold">
-        {text}
+        {completedLessons + skippedLessons} de {count(path.lessonCount, "lição", "lições")}
       </span>
     </div>
   );

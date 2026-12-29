@@ -2,11 +2,15 @@ import { useMutation } from "@tanstack/react-query";
 import { api, unwrap } from "../api.ts";
 import { type Profile, useUpdateUser } from "../session/session.ts";
 
-export function useSaveProfile() {
+/** onSaved roda antes de a tela trocar. */
+export function useSaveProfile(onSaved?: (profile: Profile) => void) {
   const updateUser = useUpdateUser();
   return useMutation({
     mutationFn: (data: FormData) => unwrap(api.PUT("/me/profile", { body: toProfile(data) })),
-    onSuccess: (profile) => updateUser({ profile }),
+    onSuccess: (profile) => {
+      onSaved?.(profile);
+      updateUser({ profile });
+    },
   });
 }
 

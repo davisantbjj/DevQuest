@@ -4,11 +4,13 @@ import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { createQueryClient } from "../query-client.ts";
 import { routes } from "../routes.tsx";
+import type { AssessmentState, PlacementTest } from "./placement.ts";
 import type {
   Achievement,
   AttemptRequest,
   AttemptResult,
   CompletionResult,
+  Dashboard,
   LessonNode,
   LessonSession,
   Mission,
@@ -103,7 +105,7 @@ const PATH = {
     difficulty: "BEGINNER",
     estimatedMinutes: 15,
     lessonCount: 3,
-    enrollment: { status: "ACTIVE", completedLessons: 1, progressPercent: 33 },
+    enrollment: { status: "ACTIVE", completedLessons: 1, skippedLessons: 0, progressPercent: 33 },
   },
   prerequisites: [],
   modules: [
@@ -174,6 +176,9 @@ const mission = (title: string, progress: number, target: number, completedAt: s
   completedAt,
 });
 
+const today = (changes: Partial<Dashboard> = {}) =>
+  Response.json({ stats: stats(40), journey: null, enrollments: [], missions: [], reviewsDue: 0, ...changes });
+
 type Handler = (body: unknown, url: URL) => Response | Promise<Response>;
 let handlers: Record<string, Handler>;
 
@@ -209,9 +214,9 @@ beforeEach(() => {
   document.cookie = "XSRF-TOKEN=abc";
   handlers = {
     "GET /me": () => Response.json(USER),
-    "GET /me/enrollments": () => Response.json([]),
+    "GET /me/dashboard": () => today(),
+    "GET /journeys": () => Response.json([]),
     "GET /me/gamification": () => Response.json(stats(40)),
-    "GET /me/missions": () => Response.json([]),
     "GET /me/reviews": () => Response.json({ dueTotal: 0, questions: [] }),
     "GET /me/journey": () => problem(404, "NO_ACTIVE_JOURNEY"),
     "POST /lessons/l1/sessions": () => Response.json(SESSION),
@@ -340,8 +345,8 @@ test("o fim da lição conta o nível novo, a sequência e as conquistas", async
 });
 
 test("o início mostra o nível e a sequência", async () => {
-  const today = { ...stats(119), level: 2, xpForCurrentLevel: 50, xpForNextLevel: 120, longestStreak: 5 };
-  handlers["GET /me/gamification"] = () => Response.json({ ...today, currentStreak: 3, studiedToday: false });
+  const now = { ...stats(119), level: 2, xpForCurrentLevel: 50, xpForNextLevel: 120, currentStreak: 3, longestStreak: 5 };
+  handlers["GET /me/dashboard"] = () => today({ stats: now });
   open("/inicio");
   const progress = await screen.findByRole("region", { name: "Seu progresso" });
   expect(within(progress).getByRole("progressbar")).toHaveAttribute("aria-valuetext", "69 de 70 XP");
@@ -352,7 +357,7 @@ test("o início mostra o nível e a sequência", async () => {
 });
 
 test("no último nível não há barra, e sem sequência há um convite", async () => {
-  handlers["GET /me/gamification"] = () => Response.json({ ...stats(9000), level: 20, xpForCurrentLevel: 4370 });
+  handlers["GET /me/dashboard"] = () => today({ stats: { ...stats(9000), level: 20, xpForCurrentLevel: 4370 } });
   open("/inicio");
   const progress = await screen.findByRole("region", { name: "Seu progresso" });
   expect(progress).toHaveTextContent("Você chegou ao último nível.");
@@ -475,9 +480,8 @@ test("questão já resolvida em outro aparelho é atualizada na tela", async () 
 });
 
 test("o início mostra as missões e o que há para revisar", async () => {
-  handlers["GET /me/missions"] = () =>
-    Response.json([mission("Conclua 1 lição hoje", 1, 1, "2026-12-29T12:00:00Z"), mission("Revise 5 questões hoje", 2, 5)]);
-  handlers["GET /me/reviews"] = () => Response.json({ dueTotal: 3, questions: [question("q1", 1)] });
+  const missions = [mission("Conclua 1 lição hoje", 1, 1, "2026-12-29T12:00:00Z"), mission("Revise 5 questões hoje", 2, 5)];
+  handlers["GET /me/dashboard"] = () => today({ missions, reviewsDue: 3 });
   open("/inicio");
   expect(await screen.findByRole("heading", { name: "3 questões para revisar" })).toBeVisible();
   expect(screen.getByRole("link", { name: "Revisar agora" })).toHaveAttribute("href", "/revisao");
@@ -577,6 +581,32 @@ test("o mapa mostra o estado de cada lição e a atual em destaque", async () =>
   expect(screen.getByRole("progressbar", { name: "Progresso da trilha" })).toHaveAttribute("aria-valuenow", "1");
 });
 
+test("a lição dispensada conta no progresso, continua aberta e não é a atual", async () => {
+  const [module] = PATH.modules;
+  const lessons = [lesson("l0", "Olá", "SKIPPED"), lesson("l1", "Variáveis", "AVAILABLE")];
+  const enrollment = { status: "ACTIVE", completedLessons: 0, skippedLessons: 1, progressPercent: 50 };
+  handlers["GET /learning-paths/logica"] = () =>
+    Response.json({
+      ...PATH,
+      path: { ...PATH.path, lessonCount: 2, enrollment },
+      modules: [
+        { ...module, id: "m0", title: "Pulado", units: [{ id: "un0", title: "Zero", lessons: [lessons[0]] }] },
+        { ...module, units: [{ id: "un1", title: "Valores", lessons: [lessons[1]] }] },
+      ],
+    });
+  open("/trilhas/logica");
+  expect(await screen.findByText("Dispensada · 5 min")).toBeVisible();
+  expect(screen.getByRole("link", { name: "Olá" })).toHaveAttribute("href", "/licoes/l0");
+  expect(screen.getByRole("link", { name: "Começar: Variáveis" })).toBeVisible();
+  expect(screen.getByRole("progressbar", { name: "Progresso da trilha" })).toHaveAttribute(
+    "aria-valuetext",
+    "0 de 2 lições concluídas, 1 dispensada",
+  );
+  // Só o módulo que ainda tem o que estudar oferece o teste.
+  expect(screen.getAllByRole("link", { name: /Fazer o teste/ })).toHaveLength(1);
+  expect(screen.getByRole("link", { name: "Fazer o teste do módulo Começo" })).toHaveAttribute("href", "/modulos/m1/teste");
+});
+
 test("começar a trilha leva à primeira lição", async () => {
   handlers["GET /learning-paths/logica"] = () =>
     Response.json({ ...PATH, path: { ...PATH.path, enrollment: null } });
@@ -622,4 +652,231 @@ test("segue e deixa uma jornada", async () => {
   expect(await screen.findByRole("link", { name: "Continuar a lição" })).toHaveAttribute("href", "/licoes/l1");
   press("Sair da jornada");
   expect(await screen.findByRole("button", { name: "Seguir esta jornada" })).toBeVisible();
+});
+
+test("o início mostra um próximo passo e prefere a lição que dá para abrir", async () => {
+  const enrollment = (title: string, nextLesson: LessonNode) => ({
+    path: { ...PATH.path, id: title, slug: title.toLowerCase(), title } as Dashboard["enrollments"][number]["path"],
+    startedAt: "2026-12-29T12:00:00Z",
+    completedAt: null,
+    nextLesson,
+  });
+  const enrollments = [
+    enrollment("Git", lesson("l8", "Ramos", "LOCKED")),
+    enrollment("SQL", lesson("l9", "Consultas", "AVAILABLE")),
+  ];
+  handlers["GET /me/dashboard"] = () => today({ enrollments });
+  open("/inicio");
+  const next = await screen.findByRole("region", { name: "Seu próximo passo" });
+  expect(next).toHaveTextContent("Consultas, em SQL");
+  expect(within(next).getByRole("link")).toHaveAttribute("href", "/licoes/l9");
+  expect(within(screen.getByRole("list", { name: "Suas trilhas" })).getAllByRole("listitem")).toHaveLength(2);
+});
+
+test("quem vai começar do zero é levado à jornada", async () => {
+  handlers["GET /journeys"] = () =>
+    Response.json([{ id: "j1", slug: "do-zero", title: "Do zero", description: "", pathCount: 5, estimatedMinutes: 90 }]);
+  open("/inicio");
+  expect(await screen.findByRole("link", { name: "Ver a jornada" })).toHaveAttribute("href", "/jornadas/do-zero");
+});
+
+test("o desempenho mostra o acerto de primeira em cada habilidade", async () => {
+  handlers["GET /me/skills"] = () =>
+    Response.json([
+      { code: "lacos", name: "Laços", questionsAnswered: 12, firstTryPercent: 83, mastered: true },
+      { code: "tipos", name: "Tipos", questionsAnswered: 1, firstTryPercent: 0, mastered: false },
+    ]);
+  open("/desempenho");
+  const [first, second] = within(await screen.findByRole("list", { name: "Habilidades" })).getAllByRole("listitem");
+  expect(first).toHaveTextContent("Dominada · 12 questões respondidas");
+  expect(within(first!).getByRole("progressbar")).toHaveAttribute("aria-valuetext", "83% de primeira");
+  expect(second).toHaveTextContent("1 questão respondida");
+  expect(second).not.toHaveTextContent("Dominada");
+});
+
+const ASSESSMENT: AssessmentState = {
+  id: "as1",
+  answered: 0,
+  maxQuestions: 4,
+  nextQuestion: question("q1", 1),
+  result: null,
+};
+const RESULT: AssessmentState = {
+  ...ASSESSMENT,
+  answered: 2,
+  nextQuestion: null,
+  result: {
+    overallLevel: "BASIC",
+    paths: [
+      {
+        pathId: "p1",
+        title: "Lógica",
+        level: "BASIC",
+        masteredModules: 1,
+        totalModules: 3,
+        suggestedModule: { id: "m2", title: "Decisões" },
+        startOptions: [
+          { id: "m1", title: "Começo" },
+          { id: "m2", title: "Decisões" },
+        ],
+      },
+      {
+        pathId: "p2",
+        title: "Git",
+        level: "BEGINNER",
+        masteredModules: 0,
+        totalModules: 2,
+        suggestedModule: { id: "m9", title: "Primeiro commit" },
+        startOptions: [{ id: "m9", title: "Primeiro commit" }],
+      },
+    ],
+    suggestedJourney: {
+      id: "j1",
+      slug: "do-zero",
+      title: "Do zero",
+      description: "",
+      pathCount: 2,
+      estimatedMinutes: 90,
+    } as NonNullable<AssessmentState["result"]>["suggestedJourney"],
+    finishedAt: "2026-12-29T12:00:00Z",
+    acceptedAt: null,
+    retryAvailableAt: "2999-01-05T12:00:00Z",
+  },
+};
+
+test("faz o nivelamento, antecipa o começo e confirma", async () => {
+  let latest: AssessmentState | null = null;
+  const sent: unknown[] = [];
+  const step = (next: AssessmentState) => (body: unknown) => {
+    sent.push(body);
+    latest = next;
+    return Response.json(next);
+  };
+  handlers["GET /me/level-assessments/latest"] = () => (latest ? Response.json(latest) : problem(404, "NOT_FOUND"));
+  handlers["GET /learning-paths"] = () =>
+    Response.json({
+      items: [PATH.path, { ...PATH.path, id: "p2", slug: "git", title: "Git" }, { ...PATH.path, id: "p3", lessonCount: 0 }],
+      page: 0,
+      size: 100,
+      totalItems: 3,
+      totalPages: 1,
+    });
+  handlers["POST /me/level-assessments"] = step(ASSESSMENT);
+  open("/nivelamento");
+
+  fireEvent.click(await screen.findByRole("checkbox", { name: "Lógica" }));
+  press("Começar o nivelamento");
+  await screen.findByRole("heading", { name: "Questão 1" });
+  expect(sent.pop()).toEqual({
+    paths: [
+      { pathId: "p1", hasExperience: true },
+      { pathId: "p2", hasExperience: false },
+    ],
+  });
+
+  press("Responder");
+  expect(screen.getByRole("alert")).toHaveTextContent("Escolha uma alternativa.");
+  handlers["POST /level-assessments/as1/answers"] = step({ ...ASSESSMENT, answered: 1, nextQuestion: question("q2", 2) });
+  choose("Um");
+  press("Responder");
+  await screen.findByRole("heading", { name: "Questão 2" });
+  expect(sent.pop()).toEqual({ questionId: "q1", answer: { optionIds: ["a"] } });
+
+  handlers["POST /level-assessments/as1/answers"] = step(RESULT);
+  press("Não sei");
+  const level = await screen.findByRole("heading", { name: "Seu nível geral: Básico" });
+  expect(level).toHaveFocus();
+  expect(sent.pop()).toEqual({ questionId: "q2", answer: null });
+  expect(screen.getByText("Básico · 1 de 3 módulos dominados")).toBeVisible();
+
+  handlers["POST /level-assessments/as1/acceptance"] = (body) => {
+    sent.push(body);
+    latest = { ...RESULT, result: { ...RESULT.result!, acceptedAt: "2026-12-29T13:00:00Z" } };
+    return Response.json({ skippedLessons: 0, nextLesson: null });
+  };
+  fireEvent.change(screen.getByLabelText("Onde começar em Lógica"), { target: { value: "m1" } });
+  press("Começar daqui");
+  expect(await screen.findByRole("link", { name: "Ir para o início" })).toHaveAttribute("href", "/inicio");
+  expect(sent.pop()).toEqual({ startPoints: [{ pathId: "p1", moduleId: "m1" }], journeyId: "j1" });
+});
+
+test("se outro aparelho seguiu adiante, o nivelamento mostra a pergunta atual", async () => {
+  let latest = ASSESSMENT;
+  handlers["GET /me/level-assessments/latest"] = () => Response.json(latest);
+  handlers["POST /level-assessments/as1/answers"] = () => problem(409, "NOT_CURRENT_QUESTION");
+  open("/nivelamento");
+  await screen.findByRole("heading", { name: "Questão 1" });
+  latest = { ...ASSESSMENT, answered: 1, nextQuestion: question("q2", 2) };
+  press("Não sei");
+  expect(await screen.findByRole("heading", { name: "Questão 2" })).toBeVisible();
+});
+
+const TEST: PlacementTest = {
+  id: "t1",
+  moduleId: "m1",
+  moduleTitle: "Começo",
+  pathSlug: "logica",
+  questions: [question("q1", 1), question("q2", 2)],
+  passingScore: 80,
+  startedAt: "2026-12-29T12:00:00Z",
+};
+
+test("o teste do módulo avisa das questões em branco e mostra o que estudar", async () => {
+  handlers["POST /modules/m1/placement-tests"] = () => Response.json(TEST);
+  const sent: unknown[] = [];
+  handlers["POST /placement-tests/t1/submission"] = (body) => {
+    sent.push(body);
+    return Response.json({
+      score: 50,
+      passed: false,
+      skippedLessons: 0,
+      lessonsToStudy: [lesson("l1", "Variáveis", "AVAILABLE"), lesson("l2", "Contas", "LOCKED")],
+      retryAvailableAt: "2026-12-30T03:00:00Z",
+      nextLesson: null,
+    });
+  };
+  open("/modulos/m1/teste");
+  const [first] = await screen.findAllByRole("radio", { name: "Um" });
+  fireEvent.click(first!);
+  press("Entregar o teste");
+  expect(screen.getByRole("alert")).toHaveTextContent("1 questão está sem resposta e conta como erro.");
+  expect(sent).toHaveLength(0);
+  press("Entregar o teste");
+  expect(await screen.findByRole("heading", { name: "Ainda não foi desta vez." })).toHaveFocus();
+  expect(sent).toEqual([
+    {
+      answers: [
+        { questionId: "q1", answer: { optionIds: ["a"] } },
+        { questionId: "q2", answer: null },
+      ],
+    },
+  ]);
+  expect(screen.getByRole("link", { name: "Variáveis" })).toHaveAttribute("href", "/licoes/l1");
+  expect(screen.queryByRole("link", { name: "Contas" })).not.toBeInTheDocument();
+});
+
+test("passar no teste dispensa o módulo e leva à próxima lição", async () => {
+  handlers["POST /modules/m1/placement-tests"] = () => Response.json({ ...TEST, questions: [question("q1", 1)] });
+  handlers["POST /placement-tests/t1/submission"] = () =>
+    Response.json({
+      score: 100,
+      passed: true,
+      skippedLessons: 3,
+      lessonsToStudy: [],
+      retryAvailableAt: null,
+      nextLesson: lesson("l5", "Decisões", "AVAILABLE"),
+    });
+  open("/modulos/m1/teste");
+  fireEvent.click(await screen.findByRole("radio", { name: "Um" }));
+  press("Entregar o teste");
+  expect(await screen.findByRole("heading", { name: "Módulo dispensado!" })).toBeVisible();
+  expect(screen.getByText(/3 lições ficaram dispensadas, sem XP/)).toBeVisible();
+  expect(screen.getByRole("link", { name: "Começar a lição" })).toHaveAttribute("href", "/licoes/l5");
+});
+
+test("teste já feito hoje explica quando volta", async () => {
+  handlers["POST /modules/m1/placement-tests"] = () =>
+    problem(409, "PLACEMENT_COOLDOWN", "Você já fez este teste hoje. Tente de novo amanhã.");
+  open("/modulos/m1/teste");
+  expect(await screen.findByText("Você já fez este teste hoje. Tente de novo amanhã.")).toBeVisible();
 });

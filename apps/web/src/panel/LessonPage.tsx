@@ -12,7 +12,7 @@ import { Loaded } from "../ui/Loaded.tsx";
 import { Notice } from "../ui/Notice.tsx";
 import { SmallButton } from "../ui/SmallButton.tsx";
 import { TextArea } from "../ui/TextArea.tsx";
-import { ConfirmButton } from "./ConfirmButton.tsx";
+import { ConfirmButton } from "../ui/ConfirmButton.tsx";
 import { DISCARD, LessonEditor } from "./LessonEditor.tsx";
 import {
   type AdminVersion,

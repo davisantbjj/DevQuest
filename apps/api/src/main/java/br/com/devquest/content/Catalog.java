@@ -2,6 +2,8 @@ package br.com.devquest.content;
 
 import br.com.devquest.content.PathTree.AdminPath;
 import java.util.Collection;
+import java.util.Comparator;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -71,7 +73,9 @@ public class Catalog {
         COMPLETED
     }
 
-    public record EnrollmentState(EnrollmentStatus status, int completedLessons, int progressPercent) {
+    /** @param progressPercent conta as lições concluídas e as dispensadas */
+    public record EnrollmentState(EnrollmentStatus status, int completedLessons, int skippedLessons,
+            int progressPercent) {
     }
 
     public record PageInfo(int page, int size, long totalItems, long totalPages) {
@@ -97,7 +101,14 @@ public class Catalog {
         LOCKED,
         AVAILABLE,
         IN_PROGRESS,
-        COMPLETED
+        /** Dispensada pelo nivelamento ou pelo teste do módulo. */
+        SKIPPED,
+        COMPLETED;
+
+        /** Não segura a lição seguinte nem a trilha. */
+        public boolean done() {
+            return this == COMPLETED || this == SKIPPED;
+        }
     }
 
     /** Uma lição no ar, no lugar dela, com os pré-requisitos extras que o aluno também consegue abrir. */
@@ -186,8 +197,21 @@ public class Catalog {
                 .query(PathRow.class).optional().map(this::detail);
     }
 
-    List<JourneySummary> journeys() {
+    public List<JourneySummary> journeys() {
         return journeyRows("").query(JourneyRow.class).list().stream().map(JourneyRow::summary).toList();
+    }
+
+    /** A que tem mais das trilhas pedidas; no empate, a mais completa. Sem nenhuma delas, não serve. */
+    public Optional<JourneySummary> journeyWith(Collection<UUID> paths) {
+        Map<UUID, Integer> shared = new HashMap<>();
+        if (!paths.isEmpty()) {
+            jdbc.sql("SELECT journey_id FROM journey_paths WHERE path_id IN (:paths)").param("paths", paths)
+                    .query(UUID.class).list().forEach(journey -> shared.merge(journey, 1, Integer::sum));
+        }
+        return journeys().stream()
+                .filter(journey -> paths.isEmpty() || shared.containsKey(journey.id()))
+                .min(Comparator.comparing((JourneySummary journey) -> -shared.getOrDefault(journey.id(), 0))
+                        .thenComparing(journey -> -journey.pathCount()));
     }
 
     public Optional<JourneyDetail> journey(String slug) {

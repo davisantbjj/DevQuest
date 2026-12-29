@@ -65,7 +65,7 @@ O login acontece no servidor (`GoogleLogin`), com `state`, `nonce` e PKCE. O id_
 
 ### Primeiro acesso
 
-Depois do login, a tela pede o aceite dos termos, se houver versão nova, e a configuração inicial, uma vez só. O painel exige os termos, mas não a configuração. A pessoa escolhe entre começar do zero, descobrir o nível ou escolher as trilhas; a resposta fica em `student_profiles.starting_point`, e o teste de nível chega na parte 10. Os códigos de objetivos e assuntos ficam em `apps/web/src/profile/options.ts`: os textos podem mudar, os códigos não.
+Depois do login, a tela pede o aceite dos termos, se houver versão nova, e a configuração inicial, uma vez só. O painel exige os termos, mas não a configuração. A pessoa escolhe entre começar do zero, descobrir o nível ou escolher as trilhas; a resposta fica em `student_profiles.starting_point`, e quem quer descobrir o nível segue direto para o [nivelamento](#nivelamento). Os códigos de objetivos e assuntos ficam em `apps/web/src/profile/options.ts`: os textos podem mudar, os códigos não.
 
 ### Limites
 
@@ -138,7 +138,7 @@ Cada mudança publica um `ContentChanged`, e `AuditLog` o grava em `audit_logs` 
 
 `content` entrega o catálogo como o visitante o vê, e `progress` junta a ele a matrícula e o estado de cada lição. Por isso `/learning-paths` e `/journeys/{slug}` são atendidos por `progress`. As respostas ficam em `assessment`.
 
-- **Lição liberada:** abre quando a anterior da trilha e os pré-requisitos extras estão concluídos (`LessonMap`). Lição fora do ar não conta. Quem já abriu uma lição não a perde se outra entrar antes dela.
+- **Lição liberada:** abre quando a anterior da trilha e os pré-requisitos extras estão concluídos ou dispensados (`LessonMap`). Lição fora do ar não conta. Quem já abriu uma lição não a perde se outra entrar antes dela.
 - **Trilha e jornada:** o pré-requisito entre trilhas só avisa. Uma jornada fica ativa por vez, e as trilhas dela começam sozinhas; as outras exigem **Começar a trilha**.
 - **Passagem pela lição (`lesson_sessions`):** fica presa à versão que o aluno abriu, mesmo que outra seja publicada. Abrir de novo retoma a mesma passagem.
 - **O que o aluno pode ver:** só `LessonSessions.result` decide. A dica vem no primeiro erro; a explicação e a solução, no acerto ou no terceiro erro. Ver a solução não resolve a questão: é preciso responder certo.
@@ -183,6 +183,28 @@ Errar uma questão na primeira tentativa, na lição, marca a revisão dela para
 - **Uma resposta por vez:** certa ou errada, ela traz a solução e a próxima data. Responder antes do dia dá `REVIEW_NOT_DUE`, e reenviar o mesmo `clientAttemptId` devolve o mesmo resultado.
 - **XP:** revisar não paga por questão; o XP vem da missão. Cinco revisões também contam o dia na sequência.
 - **Quem já estudava:** a `V09` monta a fila a partir dos erros já gravados.
+
+### Nivelamento
+
+Quem já estudou uma trilha descobre o nível e começa adiantado. As regras ficam em `LevelSearch` (a busca) e `LevelAssessments` (o que vai para o banco).
+
+- **Busca:** cada trilha marcada é uma busca binária entre os módulos, a partir do meio. Dois acertos seguidos em um módulo sobem; o primeiro erro ou "Não sei" desce. Dominar um módulo vale também para os anteriores. Módulo sem questões não é testado, e com uma questão só basta acertá-la.
+- **Nível:** nenhum módulo dominado é iniciante, até metade é básico, mais da metade é intermediário e todos é avançado. O nível geral soma os módulos de todas as trilhas. As trilhas não marcadas ficam como iniciante, sem perguntas.
+- **Retomar e refazer:** o nivelamento aberto continua em qualquer aparelho. Depois de terminar, refazer só em 7 dias; quem encerrou sem responder nada recomeça na hora. A correção não aparece durante o teste.
+- **Ponto de partida:** o aluno confirma o sugerido ou escolhe um módulo anterior, nunca um posterior. Só as trilhas marcadas ganham matrícula, e as lições antes do começo ficam dispensadas. Nada que já estava aberto volta a ser bloqueado.
+- **Jornada sugerida:** a que ele já segue ou a que tem mais das trilhas marcadas (no empate, a mais completa). Sem nenhuma, ele segue por conta própria.
+
+### Teste do módulo
+
+Para pular um módulo de uma trilha já começada (`PlacementTests`). São até 10 questões, sorteadas entre as lições do módulo, e 80% de acerto dispensa as lições que faltam. Quem não passa tenta de novo no dia seguinte, no fuso do perfil. Reenviar as respostas devolve o mesmo resultado.
+
+**Lição dispensada** (`SKIPPED`) libera a seguinte e conta para terminar a trilha, mas não rende XP. Ela continua aberta: quem a conclui ganha o XP normal. Trilha com lição dispensada não dá a conquista de trilha completa. Nivelamento e teste não contam para XP, sequência, missões, revisão nem desempenho.
+
+### Tela inicial e desempenho
+
+`GET /me/dashboard` traz tudo o que o início mostra em um pedido só. O próximo passo vem da jornada; sem ela, de uma trilha em andamento que tenha lição para abrir.
+
+O desempenho (`GET /me/skills`) conta só a primeira tentativa em cada questão, na passagem mais recente pela lição. Uma habilidade é dominada com 80% de acerto em pelo menos 10 questões, a mesma regra da conquista.
 
 ## Log sem dados pessoais
 

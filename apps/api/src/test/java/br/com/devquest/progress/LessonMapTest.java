@@ -14,8 +14,9 @@ import org.junit.jupiter.api.Test;
 
 class LessonMapTest {
 
-    private static final LessonProgress DONE = new LessonProgress(true, 80);
-    private static final LessonProgress OPEN = new LessonProgress(false, null);
+    private static final LessonProgress DONE = new LessonProgress(LessonState.COMPLETED, 80);
+    private static final LessonProgress OPEN = new LessonProgress(LessonState.IN_PROGRESS, null);
+    private static final LessonProgress SKIPPED = new LessonProgress(LessonState.SKIPPED, null);
 
     private final Needed other = new Needed(UUID.randomUUID(), "De outra trilha");
     private final PathLesson a = lesson("A");
@@ -52,6 +53,16 @@ class LessonMapTest {
         assertThat(states(progress)).containsExactly(
                 LessonState.COMPLETED, LessonState.AVAILABLE, LessonState.COMPLETED, LessonState.IN_PROGRESS);
         assertThat(LessonMap.next(LessonMap.of(path, progress)).title()).isEqualTo("B");
+    }
+
+    @Test
+    void aDispensadaLiberaAsSeguintesENaoFicaPendente() {
+        Map<UUID, LessonProgress> progress = Map.of(a.id(), SKIPPED, b.id(), SKIPPED, other.id(), SKIPPED);
+
+        assertThat(states(progress)).containsExactly(
+                LessonState.SKIPPED, LessonState.SKIPPED, LessonState.AVAILABLE, LessonState.LOCKED);
+        assertThat(LessonMap.next(LessonMap.of(path, progress)).title()).isEqualTo("C");
+        assertThat(LessonMap.next(LessonMap.of(List.of(a), progress))).isNull();
     }
 
     @Test

@@ -60,6 +60,16 @@ class LessonSessions {
     /** @param lastAttempt a última resposta do aluno e a correção dela, ou null se ainda não respondeu */
     record StudentQuestion(UUID id, int position, Question.Type type, String prompt, Question.Body body,
             boolean hasHint, boolean resolved, int attempts, LastAttempt lastAttempt) {
+
+        /**
+         * Para responder uma vez só, sem dica.
+         *
+         * @param seed a mesma semente dá sempre a mesma ordem de alternativas
+         */
+        static StudentQuestion unanswered(StudyQuestion question, int position, UUID seed) {
+            return new StudentQuestion(question.id(), position, question.type(), question.prompt(),
+                    question.body(seed), false, false, 0, null);
+        }
     }
 
     record LastAttempt(Answer answer, AttemptResult result) {

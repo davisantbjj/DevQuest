@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState } from "react";
-import { Button } from "../ui/Button.tsx";
+import { Button } from "./Button.tsx";
 
 type ConfirmButtonProps = { label: string; question: string; confirm: string; pending: boolean; onConfirm: () => void };
 

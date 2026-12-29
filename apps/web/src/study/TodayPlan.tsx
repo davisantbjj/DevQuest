@@ -1,16 +1,13 @@
 import { count } from "../catalog/catalog.ts";
 import { ButtonLink } from "../ui/Button.tsx";
 import { Icon } from "../ui/Icon.tsx";
-import { Loaded } from "../ui/Loaded.tsx";
 import { ProgressBar } from "../ui/ProgressBar.tsx";
-import { type Mission, useMissions, useReviewsDue } from "./study.ts";
+import type { Mission } from "./study.ts";
 
 /** O que está no dia de revisar. Sem nada no dia, não ocupa a tela. */
-export function ReviewCard() {
+export function ReviewCard({ due }: { due: number }) {
+  if (due === 0) return null;
   return (
-    <Loaded query={useReviewsDue()}>
-      {(due) =>
-        due > 0 && (
           <section aria-labelledby="review-title" className="space-y-3 rounded-lg border border-line p-5">
             <h2 id="review-title" className="flex items-center gap-3 text-xl font-bold">
               <Icon name="review" />
@@ -21,30 +18,23 @@ export function ReviewCard() {
               Revisar agora
             </ButtonLink>
           </section>
-        )
-      }
-    </Loaded>
   );
 }
 
 const PERIODS: Record<Mission["period"], string> = { DAILY: "Hoje", WEEKLY: "Nesta semana" };
 
 /** As missões do dia e da semana. */
-export function Missions() {
+export function Missions({ missions }: { missions: Mission[] }) {
   return (
     <section aria-labelledby="missions-title" className="space-y-4">
       <h2 id="missions-title" className="text-xl font-bold">
         Suas missões
       </h2>
-      <Loaded query={useMissions()}>
-        {(missions) => (
           <ul aria-labelledby="missions-title" className="space-y-3">
             {missions.map((mission) => (
               <MissionRow key={mission.id} mission={mission} />
             ))}
           </ul>
-        )}
-      </Loaded>
     </section>
   );
 }

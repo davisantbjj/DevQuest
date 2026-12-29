@@ -6,6 +6,7 @@ import br.com.devquest.content.Catalog.PathSummary;
 import br.com.devquest.progress.StudentPaths.StudentPath;
 import java.time.Instant;
 import java.time.ZoneOffset;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -36,7 +37,7 @@ public class LessonRecords {
     public record Outcome(boolean first, boolean pathCompleted, LessonNode next) {
     }
 
-    /** Abrir de novo uma lição concluída não desfaz a conclusão. */
+    /** Abrir de novo uma lição concluída não desfaz a conclusão, e abrir uma dispensada não a devolve para a fila. */
     void opened(UUID user, UUID lesson) {
         jdbc.sql("""
                         INSERT INTO lesson_progress (user_id, lesson_id, status) VALUES (:user, :lesson, 'IN_PROGRESS')
@@ -62,6 +63,35 @@ public class LessonRecords {
                 .param("score", score)
                 .param("at", at.atOffset(ZoneOffset.UTC))
                 .update();
+        finishPath(user, path, at);
+    }
+
+    /**
+     * Matricula o aluno e dispensa as lições que ele ainda não concluiu. Não paga XP.
+     *
+     * @return quantas foram dispensadas agora
+     */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public int skip(UUID user, UUID path, Collection<UUID> lessons, Instant at) {
+        paths.insert(user, path);
+        // Sempre na mesma ordem, para dois pedidos simultâneos não se travarem.
+        int skipped = lessons.stream().sorted().mapToInt(lesson -> jdbc.sql("""
+                        INSERT INTO lesson_progress AS p (user_id, lesson_id, status, last_activity_at)
+                        VALUES (:user, :lesson, 'SKIPPED', :at)
+                        ON CONFLICT (user_id, lesson_id) DO UPDATE SET status = 'SKIPPED'
+                        WHERE p.status = 'IN_PROGRESS'""")
+                .param("user", user)
+                .param("lesson", lesson)
+                .param("at", at.atOffset(ZoneOffset.UTC))
+                .update()).sum();
+        if (skipped > 0) {
+            finishPath(user, path, at);
+        }
+        return skipped;
+    }
+
+    /** Conclui a trilha se não falta nenhuma lição. */
+    private void finishPath(UUID user, UUID path, Instant at) {
         // Segura a matrícula: se as duas últimas lições forem concluídas juntas, a segunda enxerga a primeira.
         jdbc.sql("SELECT status FROM path_enrollments WHERE user_id = :user AND path_id = :path FOR UPDATE")
                 .param("user", user)
@@ -107,8 +137,14 @@ public class LessonRecords {
                 .query(Integer.class).single();
     }
 
+    /** Só as que o aluno estudou inteiras: a que ainda tem lição dispensada não conta para as conquistas. */
     public int completedPaths(UUID user) {
-        return jdbc.sql("SELECT count(*) FROM path_enrollments WHERE user_id = :user AND status = 'COMPLETED'")
+        return jdbc.sql("""
+                        SELECT count(*) FROM path_enrollments e
+                        WHERE e.user_id = :user AND e.status = 'COMPLETED' AND NOT EXISTS (
+                          SELECT 1 FROM lesson_progress p JOIN lessons l ON l.id = p.lesson_id
+                            JOIN units u ON u.id = l.unit_id JOIN modules m ON m.id = u.module_id
+                          WHERE p.user_id = e.user_id AND p.status = 'SKIPPED' AND m.path_id = e.path_id)""")
                 .param("user", user)
                 .query(Integer.class).single();
     }

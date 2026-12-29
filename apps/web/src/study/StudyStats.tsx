@@ -1,16 +1,13 @@
 import type { ReactNode } from "react";
 import { count } from "../catalog/catalog.ts";
 import { Icon, type IconName } from "../ui/Icon.tsx";
-import { Loaded } from "../ui/Loaded.tsx";
 import { ProgressBar } from "../ui/ProgressBar.tsx";
 import { missingXp } from "./level.ts";
-import { type Stats, useStats } from "./study.ts";
+import type { Stats } from "./study.ts";
 
 /** Nível e dias seguidos do aluno. */
-export function StudyStats() {
+export function StudyStats({ stats }: { stats: Stats }) {
   return (
-    <Loaded query={useStats()}>
-      {(stats) => (
         <section aria-label="Seu progresso" className="grid gap-4 sm:grid-cols-2">
           <Card icon="level" title={`Nível ${stats.level} · ${stats.levelTitle}`}>
             <LevelBar stats={stats} />
@@ -23,8 +20,6 @@ export function StudyStats() {
             )}
           </Card>
         </section>
-      )}
-    </Loaded>
   );
 }
 

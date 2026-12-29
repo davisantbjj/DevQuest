@@ -10,7 +10,9 @@ Já funcionam:
 - o editor de lições (parte 4): blocos de texto, código, imagem e destaque, com prévia, revisão, versões e publicação;
 - as questões (parte 5): quatro formatos, com gabarito, dica, comentários, explicação e habilidades;
 - o estudo (parte 6): começar uma trilha ou jornada, ver o mapa, ler a lição, responder com correção na hora e retomar em qualquer aparelho;
-- a conclusão (parte 7): terminar a lição libera a próxima e rende XP, com nota, total no topo e histórico.
+- a conclusão (parte 7): terminar a lição libera a próxima e rende XP, com nota, total no topo e histórico;
+- a gamificação (partes 8 e 9): níveis, sequência, conquistas, missões e revisão espaçada;
+- a tela inicial e o nivelamento (parte 10): próximo passo, desempenho por habilidade, descoberta do nível na entrada e teste para pular módulos.
 
 ## Rodar tudo
 
@@ -53,6 +55,10 @@ Nas cinco trilhas-piloto, use os endereços `logica`, `git`, `web`, `sql` e `jav
 Entre com uma conta de aluno, abra uma trilha em `/trilhas` e use **Começar a trilha**. O **Início** mostra sempre o próximo passo.
 
 Depois de acertar todas as questões, use **Concluir a lição**. Ela rende o XP definido no editor (20, se ninguém mudar), mais 10 se tudo sair certo na primeira tentativa. Refazer melhora a nota, mas não rende XP de novo. O total no topo abre o histórico.
+
+### Descobrir o nível e pular módulos
+
+No primeiro acesso, escolha **Descobrir meu nível**, ou abra a mesma opção no **Início**. Para pular um módulo de uma trilha já começada, use o teste que aparece no mapa da trilha. Os dois precisam de lições publicadas com questões.
 
 ### Ligar o login com Google
 
