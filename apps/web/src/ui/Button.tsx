@@ -3,9 +3,11 @@ import { Link } from "react-router";
 
 const FOCUS = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700";
 const BASE = `inline-flex min-h-11 items-center justify-center rounded-lg px-5 font-semibold ${FOCUS}`;
+/** Para um link que sai do site, sem o Link do React Router. */
+export const SECONDARY = `${BASE} border border-slate-400 bg-white text-slate-900 hover:bg-slate-100`;
 const VARIANTS = {
   primary: `${BASE} bg-teal-700 text-white hover:bg-teal-800`,
-  secondary: `${BASE} border border-slate-400 bg-white text-slate-900 hover:bg-slate-100`,
+  secondary: SECONDARY,
 };
 
 type Variant = keyof typeof VARIANTS;

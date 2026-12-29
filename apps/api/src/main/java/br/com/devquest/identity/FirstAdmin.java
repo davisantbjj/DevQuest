@@ -1,5 +1,6 @@
 package br.com.devquest.identity;
 
+import br.com.devquest.identity.VerificationTokens.Purpose;
 import java.util.UUID;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -56,7 +57,7 @@ class FirstAdmin implements ApplicationRunner {
         // Uma conta confirmada mantém a senha do dono. Em uma pendente, qualquer um pode ter escolhido a senha.
         if (users.activate(id)) {
             users.changePassword(id, hash);
-            tokens.revokeAll(id);
+            tokens.revokeAll(id, Purpose.EMAIL_VERIFICATION);
         }
         users.addRole(id, Role.STUDENT);
         users.addRole(id, Role.ADMIN);

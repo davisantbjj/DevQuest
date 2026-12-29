@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, ApiError, unwrap } from "../api.ts";
 
 export type Me = components["schemas"]["Me"];
+export type Profile = components["schemas"]["Profile"];
 export type Role = Me["roles"][number];
 
 /** expired: havia alguém conectado e a sessão acabou sem a pessoa pedir para sair. */
@@ -38,22 +39,36 @@ export function useLogin() {
   });
 }
 
-export function useLogout() {
+/** Atualiza na tela o que a API acabou de salvar, sem consultar /me de novo. */
+export function useUpdateUser() {
   const client = useQueryClient();
+  return (changes: Partial<Me>) =>
+    client.setQueryData<Session>(SESSION_KEY, (session) =>
+      session?.user ? { ...session, user: { ...session.user, ...changes } } : session,
+    );
+}
+
+/** Para quando a API já encerrou a sessão. Nada do que a pessoa viu fica na memória para quem usar o aparelho depois. */
+export function useForgetSession() {
+  const client = useQueryClient();
+  return async () => {
+    await client.cancelQueries();
+    client.removeQueries({ predicate: (query) => query.queryKey[0] !== SESSION_KEY[0] });
+    client.setQueryData<Session>(SESSION_KEY, { user: null, expired: false });
+  };
+}
+
+export function useLogout(path: "/auth/logout" | "/auth/logout-all" = "/auth/logout") {
+  const forgetSession = useForgetSession();
   return useMutation({
     mutationFn: async () => {
       try {
-        await unwrap(api.POST("/auth/logout"));
+        await unwrap(api.POST(path));
       } catch (error) {
         // Se a sessão já tinha vencido, a pessoa já está fora.
         if (!(error instanceof ApiError) || error.code !== "UNAUTHENTICATED") throw error;
       }
     },
-    onSuccess: async () => {
-      await client.cancelQueries();
-      // Nada do que a pessoa viu fica na memória para quem usar o aparelho depois.
-      client.removeQueries({ predicate: (query) => query.queryKey[0] !== SESSION_KEY[0] });
-      client.setQueryData<Session>(SESSION_KEY, { user: null, expired: false });
-    },
+    onSuccess: forgetSession,
   });
 }

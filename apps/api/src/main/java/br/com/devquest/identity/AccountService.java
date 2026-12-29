@@ -1,6 +1,7 @@
 package br.com.devquest.identity;
 
 import br.com.devquest.identity.AttemptLimiter.Limit;
+import br.com.devquest.identity.VerificationTokens.Purpose;
 import br.com.devquest.shared.error.ApiException;
 import java.util.HashSet;
 import java.util.List;
@@ -12,7 +13,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionOperations;
 
-/** Cadastro e confirmação de e-mail. */
+/** Cadastro, confirmação de e-mail, recuperação de senha e aceite dos termos. */
 @Service
 class AccountService {
 
@@ -40,10 +41,7 @@ class AccountService {
 
     /** Quem chama não fica sabendo se o e-mail já tinha conta; só o dono do e-mail é avisado. */
     void register(String name, String email, String password, List<Consent> consents, String ip) {
-        if (!new HashSet<>(consents).equals(new HashSet<>(properties.consents().current()))) {
-            throw new ApiException(HttpStatus.BAD_REQUEST, "CONSENT_OUTDATED",
-                    "Os termos mudaram. Recarregue a página e aceite a versão atual.");
-        }
+        requireCurrent(consents);
         limitEmails(email, ip);
         // Fora da transação, para não prender uma conexão do banco, e também para e-mail repetido.
         String hash = passwords.hash(password);
@@ -53,7 +51,7 @@ class AccountService {
                 UUID id = created.get();
                 users.addRole(id, Role.STUDENT);
                 users.addConsents(id, consents);
-                events.publishEvent(mailer.confirmation(id, email, tokens.issue(id)));
+                events.publishEvent(mailer.confirmation(id, email, tokens.issue(id, Purpose.EMAIL_VERIFICATION)));
             } else {
                 users.findByEmail(email).ifPresent(this::warnOwner);
             }
@@ -62,9 +60,8 @@ class AccountService {
 
     @Transactional
     public void verifyEmail(String token) {
-        UUID userId = tokens.consume(token).filter(users::activate).orElseThrow(() -> new ApiException(
-                HttpStatus.GONE, "TOKEN_INVALID", "Este link venceu ou já foi usado."));
-        tokens.revokeAll(userId);
+        UUID userId = tokens.consume(token, Purpose.EMAIL_VERIFICATION).filter(users::activate).orElseThrow(AccountService::invalidToken);
+        tokens.revokeAll(userId, Purpose.EMAIL_VERIFICATION);
     }
 
     void resendVerification(String email, String ip) {
@@ -72,12 +69,60 @@ class AccountService {
         transaction.executeWithoutResult(status -> users.findByEmail(email)
                 .filter(user -> user.status() == AccountStatus.PENDING_VERIFICATION)
                 .ifPresent(user -> events.publishEvent(
-                        mailer.confirmation(user.id(), email, tokens.issue(user.id())))));
+                        mailer.confirmation(user.id(), email, tokens.issue(user.id(), Purpose.EMAIL_VERIFICATION)))));
+    }
+
+    /** Serve também para criar a primeira senha de quem só usa o Google. */
+    void requestPasswordReset(String email, String ip) {
+        limitEmails(email, ip);
+        transaction.executeWithoutResult(status -> users.findByEmail(email)
+                .filter(user -> user.status() == AccountStatus.ACTIVE
+                        || user.status() == AccountStatus.PENDING_VERIFICATION)
+                .ifPresent(user -> events.publishEvent(
+                        mailer.passwordReset(user.id(), email, tokens.issue(user.id(), Purpose.PASSWORD_RESET)))));
+    }
+
+    /** Devolve a conta, para quem chama encerrar as sessões dela. */
+    User resetPassword(String token, String newPassword) {
+        // Sem esta consulta, um token inventado faria o servidor calcular um hash caro.
+        if (!tokens.isValid(token, Purpose.PASSWORD_RESET)) {
+            throw invalidToken();
+        }
+        String hash = passwords.hash(newPassword);
+        return transaction.execute(status -> {
+            User user = tokens.consume(token, Purpose.PASSWORD_RESET).flatMap(users::findById)
+                    .orElseThrow(AccountService::invalidToken);
+            // Quem abriu o link provou que o e-mail é dele: uma conta pendente fica confirmada.
+            if (user.status() != AccountStatus.ACTIVE && !users.activate(user.id())) {
+                throw invalidToken();
+            }
+            users.changePassword(user.id(), hash);
+            tokens.revokeAll(user.id(), Purpose.PASSWORD_RESET);
+            tokens.revokeAll(user.id(), Purpose.EMAIL_VERIFICATION);
+            events.publishEvent(mailer.passwordChanged(user.id(), user.email()));
+            return user;
+        });
+    }
+
+    void acceptConsents(UUID userId, List<Consent> consents) {
+        requireCurrent(consents);
+        transaction.executeWithoutResult(status -> users.addConsents(userId, consents));
+    }
+
+    private void requireCurrent(List<Consent> consents) {
+        if (!new HashSet<>(consents).equals(new HashSet<>(properties.consents().current()))) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "CONSENT_OUTDATED",
+                    "Os termos mudaram. Recarregue a página e aceite a versão atual.");
+        }
+    }
+
+    private static ApiException invalidToken() {
+        return new ApiException(HttpStatus.GONE, "TOKEN_INVALID", "Este link venceu ou já foi usado.");
     }
 
     private void warnOwner(User owner) {
         events.publishEvent(owner.status() == AccountStatus.PENDING_VERIFICATION
-                ? mailer.repeatedWhilePending(owner.id(), owner.email(), tokens.issue(owner.id()))
+                ? mailer.repeatedWhilePending(owner.id(), owner.email(), tokens.issue(owner.id(), Purpose.EMAIL_VERIFICATION))
                 : mailer.alreadyRegistered(owner.id(), owner.email()));
     }
 

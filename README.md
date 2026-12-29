@@ -2,7 +2,7 @@
 
 Plataforma gamificada para aprender programação e Engenharia de Software. O projeto é construído em partes, e cada parte chega por um pull request.
 
-Já funcionam a base (parte 0) e as contas (parte 1): cadastro, confirmação de e-mail, entrada, saída e papéis.
+Já funcionam a base (parte 0) e as contas (partes 1 e 2): cadastro, login com e-mail ou Google, recuperação de senha, papéis, configuração inicial e perfil.
 
 ## Rodar tudo
 
@@ -28,6 +28,21 @@ Para criar uma conta, use **Criar conta** na página inicial e abra o link de co
 
 Copie `.env.example` para `.env`, preencha `ADMIN_EMAIL` e `ADMIN_PASSWORD` e rode `docker compose up -d` de novo. A API cria a conta ao subir, já confirmada, e só se ainda não existir um administrador. Depois disso, trocar os valores não muda a conta.
 
+### Ligar o login com Google
+
+Sem a credencial, tudo funciona, menos o botão do Google, que fica escondido. Para ligar:
+
+1. Abra o [Google Auth Platform](https://console.cloud.google.com/auth/overview) e crie um projeto. Informe o nome do app e um e-mail de contato, e escolha o público **Externo**.
+2. Em **Clientes**, crie um cliente do tipo **Aplicativo da Web** com estes URIs de redirecionamento autorizados:
+   - `http://localhost:3000/api/v1/auth/google/callback` (Docker)
+   - `http://localhost:5173/api/v1/auth/google/callback` (`npm run dev`)
+3. Copie a chave secreta na hora: o Google só a mostra ao criar o cliente. Copie `.env.example` para `.env`, se ainda não tiver um, e preencha `GOOGLE_CLIENT_ID` e `GOOGLE_CLIENT_SECRET`. O `.env` não vai para o Git.
+4. Rode `docker compose up -d` de novo.
+
+Se trocar `WEB_PORT`, cadastre no Google o endereço com a porta nova.
+
+O DevQuest só pede nome, e-mail e perfil, por isso [não precisa cadastrar usuários de teste](https://support.google.com/cloud/answer/15549945) no Google.
+
 ### Parar
 
 Para parar, use `docker compose down`. Para apagar também os dados do banco, `docker compose down -v`.
@@ -50,7 +65,7 @@ cd apps/api
 ./mvnw spring-boot:run
 ```
 
-Para ter um administrador nesse modo, defina `ADMIN_EMAIL` e `ADMIN_PASSWORD` no terminal antes de subir a API.
+Nesse modo a API não lê o `.env`. Para ter um administrador ou o login com Google, defina as mesmas variáveis no terminal antes de subir a API.
 
 Em outro, a tela, que recarrega sozinha em http://localhost:5173:
 
