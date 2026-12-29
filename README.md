@@ -33,14 +33,15 @@ Copie `.env.example` para `.env`, preencha `ADMIN_EMAIL` e `ADMIN_PASSWORD` e ro
 Sem a credencial, tudo funciona, menos o botão do Google, que fica escondido. Para ligar:
 
 1. Abra o [Google Auth Platform](https://console.cloud.google.com/auth/overview) e crie um projeto. Informe o nome do app e um e-mail de contato, e escolha o público **Externo**.
-2. Em **Público-alvo**, adicione seu e-mail como usuário de teste. Enquanto o app estiver em teste, só esses e-mails entram.
-3. Em **Clientes**, crie um cliente do tipo **Aplicativo da Web** com estes URIs de redirecionamento autorizados:
+2. Em **Clientes**, crie um cliente do tipo **Aplicativo da Web** com estes URIs de redirecionamento autorizados:
    - `http://localhost:3000/api/v1/auth/google/callback` (Docker)
    - `http://localhost:5173/api/v1/auth/google/callback` (`npm run dev`)
-4. Copie a chave secreta na hora: o Google só a mostra ao criar o cliente. Copie `.env.example` para `.env`, se ainda não tiver um, e preencha `GOOGLE_CLIENT_ID` e `GOOGLE_CLIENT_SECRET`. O `.env` não vai para o Git.
-5. Rode `docker compose up -d` de novo.
+3. Copie a chave secreta na hora: o Google só a mostra ao criar o cliente. Copie `.env.example` para `.env`, se ainda não tiver um, e preencha `GOOGLE_CLIENT_ID` e `GOOGLE_CLIENT_SECRET`. O `.env` não vai para o Git.
+4. Rode `docker compose up -d` de novo.
 
 Se trocar `WEB_PORT`, cadastre no Google o endereço com a porta nova.
+
+O DevQuest só pede nome, e-mail e perfil, por isso [não precisa cadastrar usuários de teste](https://support.google.com/cloud/answer/15549945) no Google.
 
 ### Parar
 
