@@ -14,7 +14,8 @@ test("dá para verificar de novo só com o teclado", async ({ page }) => {
   await page.goto("/");
   await expect(page.getByText("Respondendo")).toHaveCount(2);
 
-  await page.keyboard.press("Tab");
+  // Antes dele vêm "Criar conta" e "Entrar".
+  for (let i = 0; i < 3; i++) await page.keyboard.press("Tab");
   await expect(page.getByRole("button", { name: "Verificar de novo" })).toBeFocused();
 
   const check = page.waitForResponse("**/api/actuator/health");

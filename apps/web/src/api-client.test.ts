@@ -32,3 +32,16 @@ test("não envia o token em leituras", async () => {
 
   expect(send.mock.calls[0]![0].headers.has("X-XSRF-TOKEN")).toBe(false);
 });
+
+test("busca o token antes do primeiro envio quando ainda não há cookie", async () => {
+  const { send, api } = clientWithSpy();
+  send.mockImplementationOnce(async () => {
+    document.cookie = "XSRF-TOKEN=novo";
+    return new Response(null, { status: 204 });
+  });
+
+  await api.POST("/auth/verify-email", { body: { token: "t" } });
+
+  expect(send.mock.calls[0]![0].url).toBe("http://localhost/api/v1/auth/csrf");
+  expect(send.mock.calls[1]![0].headers.get("X-XSRF-TOKEN")).toBe("novo");
+});
