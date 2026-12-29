@@ -1,0 +1,4769 @@
+openapi: 3.1.0
+info:
+  title: DevQuest API
+  version: 1.0.0-plano
+  description: Contrato de partida do MVP. x-part indica a parte do plano que entrega o endpoint e x-roles, os papéis
+    aceitos. Todo POST, PUT, PATCH e DELETE exige o cabeçalho X-XSRF-TOKEN com o valor do cookie XSRF-TOKEN. Datas
+    em UTC.
+servers:
+- url: /api/v1
+security:
+- session: []
+tags:
+- name: Autenticação
+- name: Conta e perfil
+- name: Catálogo
+- name: Estudo
+- name: Progresso e gamificação
+- name: 'Painel: conteúdo'
+- name: 'Painel: usuários e auditoria'
+paths:
+  /auth/csrf:
+    get:
+      operationId: getCsrf
+      tags:
+      - Autenticação
+      summary: Grava o cookie XSRF-TOKEN antes do primeiro POST
+      x-part: 1
+      security: []
+      responses:
+        '204':
+          description: Sucesso, sem corpo
+  /auth/register:
+    post:
+      operationId: register
+      tags:
+      - Autenticação
+      summary: Cria a conta e envia o e-mail de confirmação
+      x-part: 1
+      description: A resposta é a mesma quando o e-mail já existe, para não revelar quem tem conta. Nesse caso o
+        dono recebe um aviso por e-mail.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RegisterRequest'
+      responses:
+        '202':
+          description: Aceito
+        '400':
+          $ref: '#/components/responses/E400'
+        '403':
+          $ref: '#/components/responses/E403'
+        '429':
+          $ref: '#/components/responses/E429'
+  /auth/verify-email:
+    post:
+      operationId: verifyEmail
+      tags:
+      - Autenticação
+      summary: Confirma o e-mail
+      x-part: 1
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TokenRequest'
+      x-error-codes:
+      - TOKEN_INVALID
+      responses:
+        '204':
+          description: Sucesso, sem corpo
+        '400':
+          $ref: '#/components/responses/E400'
+        '403':
+          $ref: '#/components/responses/E403'
+        '410':
+          $ref: '#/components/responses/E410'
+  /auth/verification-emails:
+    post:
+      operationId: resendVerification
+      tags:
+      - Autenticação
+      summary: Reenvia a confirmação
+      x-part: 1
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EmailRequest'
+      responses:
+        '202':
+          description: Aceito
+        '400':
+          $ref: '#/components/responses/E400'
+        '403':
+          $ref: '#/components/responses/E403'
+        '429':
+          $ref: '#/components/responses/E429'
+  /auth/login:
+    post:
+      operationId: login
+      tags:
+      - Autenticação
+      summary: Entra e abre a sessão em cookie
+      x-part: 1
+      description: O código da sessão é trocado no login. EMAIL_NOT_VERIFIED e ACCOUNT_BLOCKED só aparecem quando
+        a senha está certa.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+      x-error-codes:
+      - BAD_CREDENTIALS
+      - EMAIL_NOT_VERIFIED
+      - ACCOUNT_BLOCKED
+      responses:
+        '200':
+          description: Sucesso
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Me'
+        '400':
+          $ref: '#/components/responses/E400'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '429':
+          $ref: '#/components/responses/E429'
+  /auth/logout:
+    post:
+      operationId: logout
+      tags:
+      - Autenticação
+      summary: Encerra a sessão atual
+      x-part: 1
+      responses:
+        '204':
+          description: Sucesso, sem corpo
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+  /auth/logout-all:
+    post:
+      operationId: logoutAll
+      tags:
+      - Autenticação
+      summary: Encerra todas as sessões do usuário
+      x-part: 2
+      responses:
+        '204':
+          description: Sucesso, sem corpo
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+  /auth/password-reset-requests:
+    post:
+      operationId: requestPasswordReset
+      tags:
+      - Autenticação
+      summary: Pede o e-mail de recuperação de senha
+      x-part: 2
+      description: Resposta igual exista ou não a conta.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EmailRequest'
+      responses:
+        '202':
+          description: Aceito
+        '400':
+          $ref: '#/components/responses/E400'
+        '403':
+          $ref: '#/components/responses/E403'
+        '429':
+          $ref: '#/components/responses/E429'
+  /auth/password-resets:
+    post:
+      operationId: resetPassword
+      tags:
+      - Autenticação
+      summary: Define a nova senha e encerra todas as sessões
+      x-part: 2
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PasswordResetRequest'
+      x-error-codes:
+      - TOKEN_INVALID
+      responses:
+        '204':
+          description: Sucesso, sem corpo
+        '400':
+          $ref: '#/components/responses/E400'
+        '403':
+          $ref: '#/components/responses/E403'
+        '410':
+          $ref: '#/components/responses/E410'
+  /auth/google:
+    get:
+      operationId: startGoogleLogin
+      tags:
+      - Autenticação
+      summary: Leva o navegador ao login do Google
+      x-part: 2
+      security: []
+      responses:
+        '302':
+          description: Redireciona
+  /auth/google/callback:
+    get:
+      operationId: googleCallback
+      tags:
+      - Autenticação
+      summary: Recebe o retorno do Google, abre a sessão e volta ao app
+      x-part: 2
+      security: []
+      parameters:
+      - name: code
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: state
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: error
+        in: query
+        required: false
+        schema:
+          type: string
+      responses:
+        '302':
+          description: Redireciona
+  /me:
+    get:
+      operationId: getMe
+      tags:
+      - Conta e perfil
+      summary: Usuário atual
+      x-part: 1
+      responses:
+        '200':
+          description: Sucesso
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Me'
+        '401':
+          $ref: '#/components/responses/E401'
+    patch:
+      operationId: updateMe
+      tags:
+      - Conta e perfil
+      summary: Altera o nome
+      x-part: 2
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateMeRequest'
+      responses:
+        '200':
+          description: Sucesso
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Me'
+        '400':
+          $ref: '#/components/responses/E400'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+    delete:
+      operationId: deleteMe
+      tags:
+      - Conta e perfil
+      summary: Exclui a conta por anonimização
+      x-part: 12
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DeleteAccountRequest'
+      x-error-codes:
+      - WRONG_PASSWORD
+      - LAST_ADMIN
+      responses:
+        '204':
+          description: Sucesso, sem corpo
+        '400':
+          $ref: '#/components/responses/E400'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '422':
+          $ref: '#/components/responses/E422'
+  /me/profile:
+    put:
+      operationId: saveProfile
+      tags:
+      - Conta e perfil
+      summary: Salva onboarding ou edita o perfil
+      x-part: 2
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Profile'
+      responses:
+        '200':
+          description: Sucesso
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Profile'
+        '400':
+          $ref: '#/components/responses/E400'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+  /me/consents:
+    post:
+      operationId: acceptConsents
+      tags:
+      - Conta e perfil
+      summary: Aceita a versão vigente dos documentos
+      x-part: 2
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ConsentsRequest'
+      responses:
+        '204':
+          description: Sucesso, sem corpo
+        '400':
+          $ref: '#/components/responses/E400'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+  /me/export:
+    get:
+      operationId: exportMyData
+      tags:
+      - Conta e perfil
+      summary: Baixa os dados do titular em JSON
+      x-part: 12
+      responses:
+        '200':
+          description: Sucesso
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        '401':
+          $ref: '#/components/responses/E401'
+  /learning-areas:
+    get:
+      operationId: listAreas
+      tags:
+      - Catálogo
+      summary: Áreas publicadas
+      x-part: 3
+      security: []
+      responses:
+        '200':
+          description: Sucesso
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Area'
+  /learning-paths:
+    get:
+      operationId: listPaths
+      tags:
+      - Catálogo
+      summary: Trilhas publicadas
+      x-part: 3
+      security: []
+      parameters:
+      - name: areaId
+        in: query
+        required: false
+        schema:
+          type: string
+          format: uuid
+      - name: difficulty
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+          - BEGINNER
+          - BASIC
+          - INTERMEDIATE
+          - ADVANCED
+      - name: q
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: page
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 0
+          default: 0
+      - name: size
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 100
+          default: 20
+      responses:
+        '200':
+          description: Sucesso
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PathPage'
+  /learning-paths/{slug}:
+    get:
+      operationId: getPath
+      tags:
+      - Catálogo
+      summary: Mapa da trilha
+      x-part: 3
+      description: Com sessão, traz o estado de cada lição para o aluno.
+      security: []
+      parameters:
+      - name: slug
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: Sucesso
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PathDetail'
+        '404':
+          $ref: '#/components/responses/E404'
+  /me/enrollments/{pathId}:
+    put:
+      operationId: enroll
+      tags:
+      - Catálogo
+      summary: Inicia a trilha
+      x-part: 6
+      description: Repetir a chamada não muda nada. Pré-requisito de trilha avisa, mas não impede.
+      parameters:
+      - name: pathId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Sucesso
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Enrollment'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
+  /me/enrollments:
+    get:
+      operationId: listEnrollments
+      tags:
+      - Catálogo
+      summary: Minhas trilhas
+      x-part: 6
+      responses:
+        '200':
+          description: Sucesso
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Enrollment'
+        '401':
+          $ref: '#/components/responses/E401'
+  /journeys:
+    get:
+      operationId: listJourneys
+      tags:
+      - Catálogo
+      summary: Jornadas publicadas
+      x-part: 3
+      security: []
+      responses:
+        '200':
+          description: Sucesso
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/JourneySummary'
+  /journeys/{slug}:
+    get:
+      operationId: getJourney
+      tags:
+      - Catálogo
+      summary: Jornada com as trilhas em ordem
+      x-part: 3
+      security: []
+      parameters:
+      - name: slug
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: Sucesso
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JourneyDetail'
+        '404':
+          $ref: '#/components/responses/E404'
+  /me/journey:
+    get:
+      operationId: getMyJourney
+      tags:
+      - Catálogo
+      summary: Jornada ativa e próximo passo
+      x-part: 6
+      x-error-codes:
+      - NO_ACTIVE_JOURNEY
+      responses:
+        '200':
+          description: Sucesso
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MyJourney'
+        '401':
+          $ref: '#/components/responses/E401'
+        '404':
+          $ref: '#/components/responses/E404'
+    put:
+      operationId: chooseJourney
+      tags:
+      - Catálogo
+      summary: Escolhe a jornada e inicia a primeira trilha pendente
+      x-part: 6
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ChooseJourneyRequest'
+      responses:
+        '200':
+          description: Sucesso
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MyJourney'
+        '400':
+          $ref: '#/components/responses/E400'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
+    delete:
+      operationId: leaveJourney
+      tags:
+      - Catálogo
+      summary: Sai da jornada sem perder progresso
+      x-part: 6
+      responses:
+        '204':
+          description: Sucesso, sem corpo
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+  /lessons/{lessonId}/sessions:
+    post:
+      operationId: startLesson
+      tags:
+      - Estudo
+      summary: Abre a lição, ou retoma a sessão em andamento
+      x-part: 6
+      parameters:
+      - name: lessonId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      x-error-codes:
+      - LESSON_LOCKED
+      - NOT_ENROLLED
+      responses:
+        '200':
+          description: Sucesso
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LessonSession'
+        '201':
+          description: Criado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LessonSession'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
+        '422':
+          $ref: '#/components/responses/E422'
+  /lesson-sessions/{sessionId}:
+    get:
+      operationId: getSession
+      tags:
+      - Estudo
+      summary: Recarrega a sessão
+      x-part: 6
+      parameters:
+      - name: sessionId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Sucesso
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LessonSession'
+        '401':
+          $ref: '#/components/responses/E401'
+        '404':
+          $ref: '#/components/responses/E404'
+  /lesson-sessions/{sessionId}/attempts:
+    post:
+      operationId: answerQuestion
+      tags:
+      - Estudo
+      summary: Envia uma resposta e recebe a correção
+      x-part: 6
+      parameters:
+      - name: sessionId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AttemptRequest'
+      x-error-codes:
+      - SESSION_COMPLETED
+      - QUESTION_ALREADY_RESOLVED
+      - ANSWER_SHAPE_INVALID
+      responses:
+        '200':
+          description: Sucesso
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AttemptResult'
+        '400':
+          $ref: '#/components/responses/E400'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
+        '409':
+          $ref: '#/components/responses/E409'
+        '422':
+          $ref: '#/components/responses/E422'
+        '429':
+          $ref: '#/components/responses/E429'
+  /lesson-sessions/{sessionId}/completion:
+    post:
+      operationId: completeLesson
+      tags:
+      - Estudo
+      summary: Conclui a lição e concede as recompensas
+      x-part: 7
+      description: 'Sem corpo: nota e XP são calculados no servidor. Repetir a chamada devolve o mesmo resultado.'
+      parameters:
+      - name: sessionId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      x-error-codes:
+      - QUESTIONS_PENDING
+      responses:
+        '200':
+          description: Sucesso
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CompletionResult'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
+        '422':
+          $ref: '#/components/responses/E422'
+  /modules/{moduleId}/placement-tests:
+    post:
+      operationId: startPlacementTest
+      tags:
+      - Estudo
+      summary: Abre o teste de nivelamento do módulo, ou retoma o que está aberto
+      x-part: 10
+      description: Pode ser feito em qualquer módulo da trilha, mesmo com lições bloqueadas.
+      parameters:
+      - name: moduleId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      x-error-codes:
+      - NOT_ENROLLED
+      - PLACEMENT_COOLDOWN
+      - MODULE_ALREADY_DONE
+      responses:
+        '200':
+          description: Sucesso
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlacementTest'
+        '201':
+          description: Criado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlacementTest'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
+        '422':
+          $ref: '#/components/responses/E422'
+  /placement-tests/{testId}:
+    get:
+      operationId: getPlacementTest
+      tags:
+      - Estudo
+      summary: Recarrega o teste aberto
+      x-part: 10
+      parameters:
+      - name: testId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Sucesso
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlacementTest'
+        '401':
+          $ref: '#/components/responses/E401'
+        '404':
+          $ref: '#/components/responses/E404'
+  /placement-tests/{testId}/submission:
+    post:
+      operationId: submitPlacementTest
+      tags:
+      - Estudo
+      summary: Entrega o teste e recebe o resultado
+      x-part: 10
+      description: Uma tentativa por questão, sem dica. O gabarito não é mostrado.
+      parameters:
+      - name: testId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PlacementSubmission'
+      x-error-codes:
+      - TEST_ALREADY_SUBMITTED
+      - ANSWER_SHAPE_INVALID
+      responses:
+        '200':
+          description: Sucesso
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlacementResult'
+        '400':
+          $ref: '#/components/responses/E400'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
+        '409':
+          $ref: '#/components/responses/E409'
+        '422':
+          $ref: '#/components/responses/E422'
+  /me/level-assessments:
+    post:
+      operationId: startAssessment
+      tags:
+      - Estudo
+      summary: Inicia o nivelamento geral, ou retoma o que está aberto
+      x-part: 10
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AssessmentStart'
+      x-error-codes:
+      - ASSESSMENT_COOLDOWN
+      - NO_PUBLISHED_QUESTIONS
+      responses:
+        '200':
+          description: Sucesso
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AssessmentState'
+        '201':
+          description: Criado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AssessmentState'
+        '400':
+          $ref: '#/components/responses/E400'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '422':
+          $ref: '#/components/responses/E422'
+  /me/level-assessments/latest:
+    get:
+      operationId: getLatestAssessment
+      tags:
+      - Estudo
+      summary: Nivelamento mais recente
+      x-part: 10
+      responses:
+        '200':
+          description: Sucesso
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AssessmentState'
+        '401':
+          $ref: '#/components/responses/E401'
+        '404':
+          $ref: '#/components/responses/E404'
+  /level-assessments/{assessmentId}:
+    get:
+      operationId: getAssessment
+      tags:
+      - Estudo
+      summary: Recarrega o nivelamento
+      x-part: 10
+      parameters:
+      - name: assessmentId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Sucesso
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AssessmentState'
+        '401':
+          $ref: '#/components/responses/E401'
+        '404':
+          $ref: '#/components/responses/E404'
+  /level-assessments/{assessmentId}/answers:
+    post:
+      operationId: answerAssessment
+      tags:
+      - Estudo
+      summary: Responde e recebe a próxima pergunta ou o resultado
+      x-part: 10
+      description: Não informa se a resposta estava certa. Repetir o envio da última resposta devolve o estado atual.
+      parameters:
+      - name: assessmentId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AssessmentAnswer'
+      x-error-codes:
+      - ASSESSMENT_FINISHED
+      - NOT_CURRENT_QUESTION
+      - ANSWER_SHAPE_INVALID
+      responses:
+        '200':
+          description: Sucesso
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AssessmentState'
+        '400':
+          $ref: '#/components/responses/E400'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
+        '409':
+          $ref: '#/components/responses/E409'
+        '422':
+          $ref: '#/components/responses/E422'
+  /level-assessments/{assessmentId}/finish:
+    post:
+      operationId: finishAssessment
+      tags:
+      - Estudo
+      summary: Encerra antes do fim, com o resultado até ali
+      x-part: 10
+      parameters:
+      - name: assessmentId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Sucesso
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AssessmentState'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
+  /level-assessments/{assessmentId}/acceptance:
+    post:
+      operationId: acceptAssessment
+      tags:
+      - Estudo
+      summary: Confirma ou antecipa o ponto de partida
+      x-part: 10
+      description: Matricula o aluno e dispensa as lições anteriores ao ponto de partida, sem XP. Para avançar além
+        do sugerido, use o teste do módulo.
+      parameters:
+      - name: assessmentId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AssessmentAcceptance'
+      x-error-codes:
+      - ASSESSMENT_NOT_FINISHED
+      - ALREADY_ACCEPTED
+      - START_AFTER_SUGGESTED
+      responses:
+        '200':
+          description: Sucesso
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AcceptanceResult'
+        '400':
+          $ref: '#/components/responses/E400'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
+        '409':
+          $ref: '#/components/responses/E409'
+        '422':
+          $ref: '#/components/responses/E422'
+  /me/history:
+    get:
+      operationId: getHistory
+      tags:
+      - Progresso e gamificação
+      summary: Lições concluídas
+      x-part: 7
+      parameters:
+      - name: page
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 0
+          default: 0
+      - name: size
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 100
+          default: 20
+      responses:
+        '200':
+          description: Sucesso
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HistoryPage'
+        '401':
+          $ref: '#/components/responses/E401'
+  /me/gamification:
+    get:
+      operationId: getStats
+      tags:
+      - Progresso e gamificação
+      summary: XP, nível e sequência
+      x-part: 7
+      description: Nível e sequência passam a ter valor real na parte 8.
+      responses:
+        '200':
+          description: Sucesso
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Stats'
+        '401':
+          $ref: '#/components/responses/E401'
+  /me/achievements:
+    get:
+      operationId: listAchievements
+      tags:
+      - Progresso e gamificação
+      summary: Conquistas e progresso
+      x-part: 8
+      responses:
+        '200':
+          description: Sucesso
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Achievement'
+        '401':
+          $ref: '#/components/responses/E401'
+  /me/missions:
+    get:
+      operationId: listMissions
+      tags:
+      - Progresso e gamificação
+      summary: Missões do dia e da semana
+      x-part: 9
+      description: Cria as missões do período na primeira consulta ou atividade do aluno.
+      responses:
+        '200':
+          description: Sucesso
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Mission'
+        '401':
+          $ref: '#/components/responses/E401'
+  /me/reviews:
+    get:
+      operationId: getReviewQueue
+      tags:
+      - Progresso e gamificação
+      summary: Questões a revisar hoje
+      x-part: 9
+      parameters:
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 20
+          default: 10
+      responses:
+        '200':
+          description: Sucesso
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReviewQueue'
+        '401':
+          $ref: '#/components/responses/E401'
+  /me/reviews/attempts:
+    post:
+      operationId: answerReview
+      tags:
+      - Progresso e gamificação
+      summary: Responde uma questão da revisão
+      x-part: 9
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReviewAttemptRequest'
+      x-error-codes:
+      - REVIEW_NOT_DUE
+      - ANSWER_SHAPE_INVALID
+      responses:
+        '200':
+          description: Sucesso
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReviewResult'
+        '400':
+          $ref: '#/components/responses/E400'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
+        '409':
+          $ref: '#/components/responses/E409'
+        '422':
+          $ref: '#/components/responses/E422'
+  /me/dashboard:
+    get:
+      operationId: getDashboard
+      tags:
+      - Progresso e gamificação
+      summary: Resumo da tela inicial
+      x-part: 10
+      responses:
+        '200':
+          description: Sucesso
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Dashboard'
+        '401':
+          $ref: '#/components/responses/E401'
+  /me/skills:
+    get:
+      operationId: getSkills
+      tags:
+      - Progresso e gamificação
+      summary: Desempenho por habilidade
+      x-part: 10
+      responses:
+        '200':
+          description: Sucesso
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/SkillProgress'
+        '401':
+          $ref: '#/components/responses/E401'
+  /admin/areas:
+    get:
+      operationId: adminListAreas
+      tags:
+      - 'Painel: conteúdo'
+      summary: 'Lista: área'
+      x-part: 3
+      x-roles:
+      - CONTENT_EDITOR
+      - CONTENT_REVIEWER
+      - ADMIN
+      responses:
+        '200':
+          description: Sucesso
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/AdminArea'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+    post:
+      operationId: adminCreateArea
+      tags:
+      - 'Painel: conteúdo'
+      summary: Cria área
+      x-part: 3
+      x-roles:
+      - CONTENT_EDITOR
+      - ADMIN
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AreaInput'
+      responses:
+        '201':
+          description: Criado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminArea'
+        '400':
+          $ref: '#/components/responses/E400'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '409':
+          $ref: '#/components/responses/E409'
+  /admin/areas/{id}:
+    put:
+      operationId: adminUpdateArea
+      tags:
+      - 'Painel: conteúdo'
+      summary: Altera área
+      x-part: 3
+      x-roles:
+      - CONTENT_EDITOR
+      - ADMIN
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AreaInput'
+      responses:
+        '200':
+          description: Sucesso
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminArea'
+        '400':
+          $ref: '#/components/responses/E400'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
+        '409':
+          $ref: '#/components/responses/E409'
+  /admin/journeys:
+    get:
+      operationId: adminListJourneys
+      tags:
+      - 'Painel: conteúdo'
+      summary: 'Lista: jornada'
+      x-part: 3
+      x-roles:
+      - CONTENT_EDITOR
+      - CONTENT_REVIEWER
+      - ADMIN
+      responses:
+        '200':
+          description: Sucesso
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/AdminJourney'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+    post:
+      operationId: adminCreateJourney
+      tags:
+      - 'Painel: conteúdo'
+      summary: Cria jornada
+      x-part: 3
+      x-roles:
+      - CONTENT_EDITOR
+      - ADMIN
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/JourneyInput'
+      responses:
+        '201':
+          description: Criado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminJourney'
+        '400':
+          $ref: '#/components/responses/E400'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '409':
+          $ref: '#/components/responses/E409'
+  /admin/journeys/{id}:
+    put:
+      operationId: adminUpdateJourney
+      tags:
+      - 'Painel: conteúdo'
+      summary: Altera jornada
+      x-part: 3
+      x-roles:
+      - CONTENT_EDITOR
+      - ADMIN
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/JourneyInput'
+      responses:
+        '200':
+          description: Sucesso
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminJourney'
+        '400':
+          $ref: '#/components/responses/E400'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
+        '409':
+          $ref: '#/components/responses/E409'
+  /admin/skills:
+    get:
+      operationId: adminListSkills
+      tags:
+      - 'Painel: conteúdo'
+      summary: 'Lista: habilidade'
+      x-part: 5
+      x-roles:
+      - CONTENT_EDITOR
+      - CONTENT_REVIEWER
+      - ADMIN
+      responses:
+        '200':
+          description: Sucesso
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Skill'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+    post:
+      operationId: adminCreateSkill
+      tags:
+      - 'Painel: conteúdo'
+      summary: Cria habilidade
+      x-part: 5
+      x-roles:
+      - CONTENT_EDITOR
+      - ADMIN
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SkillInput'
+      responses:
+        '201':
+          description: Criado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Skill'
+        '400':
+          $ref: '#/components/responses/E400'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '409':
+          $ref: '#/components/responses/E409'
+  /admin/skills/{id}:
+    put:
+      operationId: adminUpdateSkill
+      tags:
+      - 'Painel: conteúdo'
+      summary: Altera habilidade
+      x-part: 5
+      x-roles:
+      - CONTENT_EDITOR
+      - ADMIN
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SkillInput'
+      responses:
+        '200':
+          description: Sucesso
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Skill'
+        '400':
+          $ref: '#/components/responses/E400'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
+        '409':
+          $ref: '#/components/responses/E409'
+  /admin/learning-paths:
+    get:
+      operationId: adminListPaths
+      tags:
+      - 'Painel: conteúdo'
+      summary: Trilhas em qualquer estado
+      x-part: 3
+      x-roles:
+      - CONTENT_EDITOR
+      - CONTENT_REVIEWER
+      - ADMIN
+      responses:
+        '200':
+          description: Sucesso
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/AdminPath'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+    post:
+      operationId: adminCreatePath
+      tags:
+      - 'Painel: conteúdo'
+      summary: Cria trilha
+      x-part: 3
+      x-roles:
+      - CONTENT_EDITOR
+      - ADMIN
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PathInput'
+      responses:
+        '201':
+          description: Criado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminPath'
+        '400':
+          $ref: '#/components/responses/E400'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '409':
+          $ref: '#/components/responses/E409'
+  /admin/learning-paths/{id}:
+    get:
+      operationId: adminGetPath
+      tags:
+      - 'Painel: conteúdo'
+      summary: Trilha com a árvore completa
+      x-part: 3
+      x-roles:
+      - CONTENT_EDITOR
+      - CONTENT_REVIEWER
+      - ADMIN
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Sucesso
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminPath'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
+    put:
+      operationId: adminUpdatePath
+      tags:
+      - 'Painel: conteúdo'
+      summary: Altera trilha e pré-requisitos
+      x-part: 3
+      x-roles:
+      - CONTENT_EDITOR
+      - ADMIN
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PathInput'
+      x-error-codes:
+      - PREREQUISITE_CYCLE
+      responses:
+        '200':
+          description: Sucesso
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminPath'
+        '400':
+          $ref: '#/components/responses/E400'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
+        '409':
+          $ref: '#/components/responses/E409'
+        '422':
+          $ref: '#/components/responses/E422'
+  /admin/learning-paths/{id}/status:
+    put:
+      operationId: adminSetPathStatus
+      tags:
+      - 'Painel: conteúdo'
+      summary: Publica ou arquiva a trilha
+      x-part: 3
+      description: A exigência de ter lição publicada passa a valer na parte 4.
+      x-roles:
+      - ADMIN
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StatusRequest'
+      x-error-codes:
+      - PATH_WITHOUT_PUBLISHED_LESSON
+      responses:
+        '200':
+          description: Sucesso
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminPath'
+        '400':
+          $ref: '#/components/responses/E400'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
+        '422':
+          $ref: '#/components/responses/E422'
+  /admin/learning-paths/{id}/structure:
+    put:
+      operationId: adminReorder
+      tags:
+      - 'Painel: conteúdo'
+      summary: Reordena módulos, unidades e lições
+      x-part: 3
+      x-roles:
+      - CONTENT_EDITOR
+      - ADMIN
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StructureRequest'
+      x-error-codes:
+      - STRUCTURE_MISMATCH
+      responses:
+        '200':
+          description: Sucesso
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminPath'
+        '400':
+          $ref: '#/components/responses/E400'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
+        '409':
+          $ref: '#/components/responses/E409'
+        '422':
+          $ref: '#/components/responses/E422'
+  /admin/learning-paths/{id}/modules:
+    post:
+      operationId: adminCreateModule
+      tags:
+      - 'Painel: conteúdo'
+      summary: Cria módulo no fim da trilha
+      x-part: 3
+      x-roles:
+      - CONTENT_EDITOR
+      - ADMIN
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TitleRequest'
+      responses:
+        '201':
+          description: Criado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminModule'
+        '400':
+          $ref: '#/components/responses/E400'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
+  /admin/modules/{id}/units:
+    post:
+      operationId: adminCreateUnit
+      tags:
+      - 'Painel: conteúdo'
+      summary: Cria unidade no fim do módulo
+      x-part: 3
+      x-roles:
+      - CONTENT_EDITOR
+      - ADMIN
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TitleRequest'
+      responses:
+        '201':
+          description: Criado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminUnit'
+        '400':
+          $ref: '#/components/responses/E400'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
+  /admin/modules/{id}:
+    patch:
+      operationId: adminRenameModule
+      tags:
+      - 'Painel: conteúdo'
+      summary: Renomeia módulo
+      x-part: 3
+      x-roles:
+      - CONTENT_EDITOR
+      - ADMIN
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TitleRequest'
+      responses:
+        '204':
+          description: Sucesso, sem corpo
+        '400':
+          $ref: '#/components/responses/E400'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
+    delete:
+      operationId: adminDeleteModule
+      tags:
+      - 'Painel: conteúdo'
+      summary: Apaga módulo sem filhos
+      x-part: 3
+      x-roles:
+      - CONTENT_EDITOR
+      - ADMIN
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      x-error-codes:
+      - NOT_EMPTY
+      responses:
+        '204':
+          description: Sucesso, sem corpo
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
+        '409':
+          $ref: '#/components/responses/E409'
+  /admin/units/{id}:
+    patch:
+      operationId: adminRenameUnit
+      tags:
+      - 'Painel: conteúdo'
+      summary: Renomeia unidade
+      x-part: 3
+      x-roles:
+      - CONTENT_EDITOR
+      - ADMIN
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TitleRequest'
+      responses:
+        '204':
+          description: Sucesso, sem corpo
+        '400':
+          $ref: '#/components/responses/E400'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
+    delete:
+      operationId: adminDeleteUnit
+      tags:
+      - 'Painel: conteúdo'
+      summary: Apaga unidade sem filhos
+      x-part: 3
+      x-roles:
+      - CONTENT_EDITOR
+      - ADMIN
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      x-error-codes:
+      - NOT_EMPTY
+      responses:
+        '204':
+          description: Sucesso, sem corpo
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
+        '409':
+          $ref: '#/components/responses/E409'
+  /admin/units/{id}/lessons:
+    post:
+      operationId: adminCreateLesson
+      tags:
+      - 'Painel: conteúdo'
+      summary: Cria a lição e o rascunho da versão 1
+      x-part: 4
+      x-roles:
+      - CONTENT_EDITOR
+      - ADMIN
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TitleRequest'
+      responses:
+        '201':
+          description: Criado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminLesson'
+        '400':
+          $ref: '#/components/responses/E400'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
+  /admin/lessons/{id}/prerequisites:
+    put:
+      operationId: adminSetLessonPrerequisites
+      tags:
+      - 'Painel: conteúdo'
+      summary: Define pré-requisitos extras da lição
+      x-part: 4
+      x-roles:
+      - CONTENT_EDITOR
+      - ADMIN
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PrerequisitesRequest'
+      x-error-codes:
+      - PREREQUISITE_CYCLE
+      responses:
+        '200':
+          description: Sucesso
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminLesson'
+        '400':
+          $ref: '#/components/responses/E400'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
+        '422':
+          $ref: '#/components/responses/E422'
+  /admin/lessons/{id}/versions:
+    post:
+      operationId: adminCreateVersion
+      tags:
+      - 'Painel: conteúdo'
+      summary: Abre novo rascunho a partir da versão publicada
+      x-part: 4
+      x-roles:
+      - CONTENT_EDITOR
+      - ADMIN
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      x-error-codes:
+      - OPEN_VERSION_EXISTS
+      responses:
+        '201':
+          description: Criado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminVersion'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
+        '409':
+          $ref: '#/components/responses/E409'
+  /admin/lessons/{id}/archive:
+    post:
+      operationId: adminArchiveLesson
+      tags:
+      - 'Painel: conteúdo'
+      summary: Tira a lição do ar e preserva o histórico
+      x-part: 4
+      x-roles:
+      - ADMIN
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '204':
+          description: Sucesso, sem corpo
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
+  /admin/lessons/{id}:
+    delete:
+      operationId: adminDeleteLesson
+      tags:
+      - 'Painel: conteúdo'
+      summary: Apaga lição que nunca saiu do rascunho
+      x-part: 4
+      x-roles:
+      - CONTENT_EDITOR
+      - ADMIN
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      x-error-codes:
+      - LESSON_HAS_HISTORY
+      responses:
+        '204':
+          description: Sucesso, sem corpo
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
+        '409':
+          $ref: '#/components/responses/E409'
+  /admin/lessons/{id}/assets:
+    post:
+      operationId: adminUploadAsset
+      tags:
+      - 'Painel: conteúdo'
+      summary: Envia imagem
+      x-part: 4
+      x-roles:
+      - CONTENT_EDITOR
+      - ADMIN
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required:
+              - file
+              - altText
+              properties:
+                file:
+                  type: string
+                  contentMediaType: application/octet-stream
+                  description: PNG, JPEG ou WebP, até 2 MB.
+                altText:
+                  type: string
+                credit:
+                  type: string
+      responses:
+        '201':
+          description: Criado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Asset'
+        '400':
+          $ref: '#/components/responses/E400'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
+        '413':
+          $ref: '#/components/responses/E413'
+  /admin/lesson-versions/{id}:
+    get:
+      operationId: adminGetVersion
+      tags:
+      - 'Painel: conteúdo'
+      summary: Versão com questões, gabarito e revisões
+      x-part: 4
+      description: A prévia "como estudante" usa esta mesma resposta.
+      x-roles:
+      - CONTENT_EDITOR
+      - CONTENT_REVIEWER
+      - ADMIN
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Sucesso
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminVersion'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
+    put:
+      operationId: adminSaveVersion
+      tags:
+      - 'Painel: conteúdo'
+      summary: Salva o rascunho inteiro
+      x-part: 4
+      description: O campo questions passa a ser aceito na parte 5; antes disso vem vazio.
+      x-roles:
+      - CONTENT_EDITOR
+      - ADMIN
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/VersionInput'
+      x-error-codes:
+      - STALE_VERSION
+      - VERSION_FROZEN
+      - ANSWER_KEY_INVALID
+      responses:
+        '200':
+          description: Sucesso
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminVersion'
+        '400':
+          $ref: '#/components/responses/E400'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
+        '409':
+          $ref: '#/components/responses/E409'
+        '422':
+          $ref: '#/components/responses/E422'
+  /admin/lesson-versions/{id}/submission:
+    post:
+      operationId: adminSubmitVersion
+      tags:
+      - 'Painel: conteúdo'
+      summary: Envia o rascunho para revisão técnica
+      x-part: 4
+      x-roles:
+      - CONTENT_EDITOR
+      - ADMIN
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      x-error-codes:
+      - VERSION_INCOMPLETE
+      responses:
+        '200':
+          description: Sucesso
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminVersion'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
+        '409':
+          $ref: '#/components/responses/E409'
+        '422':
+          $ref: '#/components/responses/E422'
+  /admin/review-queue:
+    get:
+      operationId: adminReviewQueue
+      tags:
+      - 'Painel: conteúdo'
+      summary: Versões à espera de revisão ou publicação
+      x-part: 4
+      x-roles:
+      - CONTENT_EDITOR
+      - CONTENT_REVIEWER
+      - ADMIN
+      responses:
+        '200':
+          description: Sucesso
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/VersionSummary'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+  /admin/lesson-versions/{id}/reviews:
+    post:
+      operationId: adminReviewVersion
+      tags:
+      - 'Painel: conteúdo'
+      summary: Aprova a etapa atual ou devolve para rascunho
+      x-part: 4
+      description: 'Em versão já aprovada (APPROVED), só ADMIN pode responder, e só com CHANGES_REQUESTED: ela volta
+        para rascunho, e o registro usa a etapa PUBLICATION. Fora das etapas de revisão e de APPROVED, a resposta
+        é 409.'
+      x-roles:
+      - CONTENT_REVIEWER
+      - ADMIN
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReviewInput'
+      x-error-codes:
+      - NOT_IN_REVIEW
+      - SELF_REVIEW_DISABLED
+      responses:
+        '200':
+          description: Sucesso
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminVersion'
+        '400':
+          $ref: '#/components/responses/E400'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
+        '409':
+          $ref: '#/components/responses/E409'
+        '422':
+          $ref: '#/components/responses/E422'
+  /admin/lesson-versions/{id}/publication:
+    post:
+      operationId: adminPublishVersion
+      tags:
+      - 'Painel: conteúdo'
+      summary: Publica a versão aprovada e arquiva a anterior
+      x-part: 4
+      x-roles:
+      - ADMIN
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      x-error-codes:
+      - NOT_APPROVED
+      responses:
+        '200':
+          description: Sucesso
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminVersion'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
+        '409':
+          $ref: '#/components/responses/E409'
+  /admin/audit-logs:
+    get:
+      operationId: adminListAudit
+      tags:
+      - 'Painel: usuários e auditoria'
+      summary: Ações administrativas
+      x-part: 12
+      x-roles:
+      - ADMIN
+      parameters:
+      - name: actorId
+        in: query
+        required: false
+        schema:
+          type: string
+          format: uuid
+      - name: targetType
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: targetId
+        in: query
+        required: false
+        schema:
+          type: string
+          format: uuid
+      - name: page
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 0
+          default: 0
+      - name: size
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 100
+          default: 20
+      responses:
+        '200':
+          description: Sucesso
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuditPage'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+  /admin/users:
+    get:
+      operationId: adminListUsers
+      tags:
+      - 'Painel: usuários e auditoria'
+      summary: Busca usuários
+      x-part: 12
+      x-roles:
+      - ADMIN
+      parameters:
+      - name: q
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: page
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 0
+          default: 0
+      - name: size
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 100
+          default: 20
+      responses:
+        '200':
+          description: Sucesso
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminUserPage'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+  /admin/users/{id}/roles:
+    put:
+      operationId: adminSetRoles
+      tags:
+      - 'Painel: usuários e auditoria'
+      summary: Define os papéis
+      x-part: 12
+      x-roles:
+      - ADMIN
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RolesRequest'
+      x-error-codes:
+      - LAST_ADMIN
+      responses:
+        '200':
+          description: Sucesso
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminUser'
+        '400':
+          $ref: '#/components/responses/E400'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
+        '422':
+          $ref: '#/components/responses/E422'
+  /admin/users/{id}/block:
+    put:
+      operationId: adminBlockUser
+      tags:
+      - 'Painel: usuários e auditoria'
+      summary: Bloqueia ou desbloqueia e encerra as sessões
+      x-part: 12
+      x-roles:
+      - ADMIN
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BlockRequest'
+      x-error-codes:
+      - LAST_ADMIN
+      responses:
+        '200':
+          description: Sucesso
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminUser'
+        '400':
+          $ref: '#/components/responses/E400'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
+        '422':
+          $ref: '#/components/responses/E422'
+components:
+  securitySchemes:
+    session:
+      type: apiKey
+      in: cookie
+      name: SESSION
+  responses:
+    E400:
+      description: Dados inválidos
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    E401:
+      description: Sem sessão válida
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    E403:
+      description: Sem permissão, ou token CSRF ausente
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    E404:
+      description: Não encontrado
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    E409:
+      description: Conflito com o estado atual
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    E422:
+      description: Regra de negócio não atendida
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    E429:
+      description: Muitas tentativas; ver Retry-After
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    E413:
+      description: Arquivo grande demais
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    E410:
+      description: Token vencido ou já usado
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+  schemas:
+    Problem:
+      type: object
+      properties:
+        type:
+          type: string
+          format: uri-reference
+        title:
+          type: string
+        status:
+          type: integer
+        detail:
+          type: string
+        code:
+          type: string
+        errors:
+          type: array
+          items:
+            $ref: '#/components/schemas/FieldError'
+      required:
+      - title
+      - status
+      - code
+      description: Erro no formato RFC 9457. O frontend decide pela propriedade code, nunca pelo texto.
+    FieldError:
+      type: object
+      properties:
+        field:
+          type: string
+        message:
+          type: string
+      required:
+      - field
+      - message
+    PageInfo:
+      type: object
+      properties:
+        page:
+          type: integer
+        size:
+          type: integer
+        totalItems:
+          type: integer
+        totalPages:
+          type: integer
+      required:
+      - page
+      - size
+      - totalItems
+      - totalPages
+    Consent:
+      type: object
+      properties:
+        document:
+          type: string
+          enum:
+          - TERMS
+          - PRIVACY
+        version:
+          type: string
+      required:
+      - document
+      - version
+    RegisterRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 2
+          maxLength: 120
+        email:
+          type: string
+          format: email
+        password:
+          type: string
+          minLength: 10
+          maxLength: 128
+          format: password
+        consents:
+          type: array
+          minItems: 2
+          items:
+            $ref: '#/components/schemas/Consent'
+          description: Versão vigente de TERMS e de PRIVACY.
+      required:
+      - name
+      - email
+      - password
+      - consents
+    LoginRequest:
+      type: object
+      properties:
+        email:
+          type: string
+          format: email
+        password:
+          type: string
+          format: password
+      required:
+      - email
+      - password
+    EmailRequest:
+      type: object
+      properties:
+        email:
+          type: string
+          format: email
+      required:
+      - email
+    TokenRequest:
+      type: object
+      properties:
+        token:
+          type: string
+      required:
+      - token
+    PasswordResetRequest:
+      type: object
+      properties:
+        token:
+          type: string
+        newPassword:
+          type: string
+          minLength: 10
+          maxLength: 128
+          format: password
+      required:
+      - token
+      - newPassword
+    Me:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        email:
+          type: string
+          format: email
+        roles:
+          type: array
+          items:
+            type: string
+            enum:
+            - STUDENT
+            - CONTENT_EDITOR
+            - CONTENT_REVIEWER
+            - ADMIN
+        hasPassword:
+          type: boolean
+        googleLinked:
+          type: boolean
+        profile:
+          anyOf:
+          - $ref: '#/components/schemas/Profile'
+          - type: 'null'
+        pendingConsents:
+          type: array
+          items:
+            $ref: '#/components/schemas/Consent'
+          description: Se não estiver vazia, o app pede o aceite antes de seguir.
+      required:
+      - id
+      - name
+      - email
+      - roles
+      - hasPassword
+      - googleLinked
+      - profile
+      - pendingConsents
+    UpdateMeRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 2
+          maxLength: 120
+      required:
+      - name
+    ConsentsRequest:
+      type: object
+      properties:
+        consents:
+          type: array
+          minItems: 2
+          items:
+            $ref: '#/components/schemas/Consent'
+          description: Versão vigente de TERMS e de PRIVACY.
+      required:
+      - consents
+    Profile:
+      type: object
+      properties:
+        universityCourse:
+          type:
+          - string
+          - 'null'
+        experienceLevel:
+          type: string
+          enum:
+          - BEGINNER
+          - BASIC
+          - INTERMEDIATE
+          - ADVANCED
+        goals:
+          type: array
+          items:
+            type: string
+        priorKnowledge:
+          type: array
+          items:
+            type: string
+        timezone:
+          type: string
+          examples:
+          - America/Sao_Paulo
+          description: Nome IANA.
+        dailyGoalMinutes:
+          type: integer
+          minimum: 5
+          maximum: 240
+      required:
+      - universityCourse
+      - experienceLevel
+      - goals
+      - priorKnowledge
+      - timezone
+      - dailyGoalMinutes
+    DeleteAccountRequest:
+      type: object
+      properties:
+        confirmation:
+          type: string
+          const: EXCLUIR
+        password:
+          type: string
+          format: password
+          description: Obrigatória quando a conta tem senha.
+      required:
+      - confirmation
+    Area:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        slug:
+          type: string
+        title:
+          type: string
+        description:
+          type: string
+      required:
+      - id
+      - slug
+      - title
+      - description
+    PathSummary:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        slug:
+          type: string
+        title:
+          type: string
+        description:
+          type: string
+        areaId:
+          type: string
+          format: uuid
+        difficulty:
+          type: string
+          enum:
+          - BEGINNER
+          - BASIC
+          - INTERMEDIATE
+          - ADVANCED
+        estimatedMinutes:
+          type: integer
+        lessonCount:
+          type: integer
+        enrollment:
+          anyOf:
+          - $ref: '#/components/schemas/EnrollmentState'
+          - type: 'null'
+      required:
+      - id
+      - slug
+      - title
+      - description
+      - areaId
+      - difficulty
+      - estimatedMinutes
+      - lessonCount
+      - enrollment
+    EnrollmentState:
+      type: object
+      properties:
+        status:
+          type: string
+          enum:
+          - ACTIVE
+          - COMPLETED
+        completedLessons:
+          type: integer
+        progressPercent:
+          type: integer
+          minimum: 0
+          maximum: 100
+      required:
+      - status
+      - completedLessons
+      - progressPercent
+    PathPage:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/PathSummary'
+        page:
+          $ref: '#/components/schemas/PageInfo'
+      required:
+      - items
+      - page
+    Prerequisite:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        title:
+          type: string
+        met:
+          type: boolean
+      required:
+      - id
+      - title
+      - met
+    PathDetail:
+      type: object
+      properties:
+        path:
+          $ref: '#/components/schemas/PathSummary'
+        prerequisites:
+          type: array
+          items:
+            $ref: '#/components/schemas/Prerequisite'
+        modules:
+          type: array
+          items:
+            $ref: '#/components/schemas/ModuleNode'
+      required:
+      - path
+      - prerequisites
+      - modules
+    ModuleNode:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        title:
+          type: string
+        units:
+          type: array
+          items:
+            $ref: '#/components/schemas/UnitNode'
+      required:
+      - id
+      - title
+      - units
+    UnitNode:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        title:
+          type: string
+        lessons:
+          type: array
+          items:
+            $ref: '#/components/schemas/LessonNode'
+      required:
+      - id
+      - title
+      - lessons
+    LessonNode:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        title:
+          type: string
+        estimatedMinutes:
+          type: integer
+        state:
+          type: string
+          enum:
+          - LOCKED
+          - AVAILABLE
+          - IN_PROGRESS
+          - SKIPPED
+          - COMPLETED
+          description: SKIPPED é a lição dispensada pelo nivelamento, a partir da parte 10. Para visitante sem login,
+            sempre LOCKED, menos a primeira.
+        bestScore:
+          type:
+          - integer
+          - 'null'
+          minimum: 0
+          maximum: 100
+        missingPrerequisites:
+          type: array
+          items:
+            $ref: '#/components/schemas/Prerequisite'
+      required:
+      - id
+      - title
+      - estimatedMinutes
+      - state
+      - bestScore
+    Enrollment:
+      type: object
+      properties:
+        path:
+          $ref: '#/components/schemas/PathSummary'
+        startedAt:
+          type: string
+          format: date-time
+        completedAt:
+          type:
+          - string
+          - 'null'
+          format: date-time
+        nextLesson:
+          anyOf:
+          - $ref: '#/components/schemas/LessonNode'
+          - type: 'null'
+      required:
+      - path
+      - startedAt
+      - completedAt
+      - nextLesson
+    JourneySummary:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        slug:
+          type: string
+        title:
+          type: string
+        description:
+          type: string
+        pathCount:
+          type: integer
+        estimatedMinutes:
+          type: integer
+      required:
+      - id
+      - slug
+      - title
+      - description
+      - pathCount
+      - estimatedMinutes
+    JourneyDetail:
+      type: object
+      properties:
+        journey:
+          $ref: '#/components/schemas/JourneySummary'
+        paths:
+          type: array
+          items:
+            $ref: '#/components/schemas/PathSummary'
+          description: Na ordem de estudo.
+      required:
+      - journey
+      - paths
+    MyJourney:
+      type: object
+      properties:
+        journey:
+          $ref: '#/components/schemas/JourneySummary'
+        progressPercent:
+          type: integer
+          minimum: 0
+          maximum: 100
+        completedPaths:
+          type: integer
+        currentPath:
+          anyOf:
+          - $ref: '#/components/schemas/PathSummary'
+          - type: 'null'
+        nextLesson:
+          anyOf:
+          - $ref: '#/components/schemas/LessonNode'
+          - type: 'null'
+          description: Próximo passo do aluno. Nulo quando a jornada terminou.
+        startedAt:
+          type: string
+          format: date-time
+      required:
+      - journey
+      - progressPercent
+      - completedPaths
+      - currentPath
+      - nextLesson
+      - startedAt
+    ChooseJourneyRequest:
+      type: object
+      properties:
+        journeyId:
+          type: string
+          format: uuid
+      required:
+      - journeyId
+    PlacementTest:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        moduleId:
+          type: string
+          format: uuid
+        moduleTitle:
+          type: string
+        questions:
+          type: array
+          items:
+            $ref: '#/components/schemas/StudentQuestion'
+        passingScore:
+          type: integer
+          minimum: 0
+          maximum: 100
+        startedAt:
+          type: string
+          format: date-time
+      required:
+      - id
+      - moduleId
+      - moduleTitle
+      - questions
+      - passingScore
+      - startedAt
+    PlacementAnswer:
+      type: object
+      properties:
+        questionId:
+          type: string
+          format: uuid
+        answer:
+          anyOf:
+          - $ref: '#/components/schemas/Answer'
+          - type: 'null'
+      required:
+      - questionId
+      - answer
+    PlacementSubmission:
+      type: object
+      properties:
+        answers:
+          type: array
+          items:
+            $ref: '#/components/schemas/PlacementAnswer'
+      required:
+      - answers
+      description: Uma entrada por questão. Resposta nula conta como erro.
+    PlacementResult:
+      type: object
+      properties:
+        score:
+          type: integer
+          minimum: 0
+          maximum: 100
+        passed:
+          type: boolean
+        skippedLessons:
+          type: integer
+          description: Lições dispensadas; 0 quando não passou.
+        lessonsToStudy:
+          type: array
+          items:
+            $ref: '#/components/schemas/LessonNode'
+          description: Lições das questões erradas.
+        retryAvailableAt:
+          type:
+          - string
+          - 'null'
+          format: date-time
+        nextLesson:
+          anyOf:
+          - $ref: '#/components/schemas/LessonNode'
+          - type: 'null'
+      required:
+      - score
+      - passed
+      - skippedLessons
+      - lessonsToStudy
+      - retryAvailableAt
+      - nextLesson
+    AssessmentStart:
+      type: object
+      properties:
+        paths:
+          type: array
+          minItems: 1
+          items:
+            type: object
+            required:
+            - pathId
+            - hasExperience
+            properties:
+              pathId:
+                type: string
+                format: uuid
+              hasExperience:
+                type: boolean
+          description: Trilhas sem contato prévio não recebem perguntas.
+      required:
+      - paths
+    AssessmentAnswer:
+      type: object
+      properties:
+        questionId:
+          type: string
+          format: uuid
+        answer:
+          anyOf:
+          - $ref: '#/components/schemas/Answer'
+          - type: 'null'
+          description: Nulo significa "não sei".
+      required:
+      - questionId
+      - answer
+    AssessmentState:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        answered:
+          type: integer
+        maxQuestions:
+          type: integer
+        nextQuestion:
+          anyOf:
+          - $ref: '#/components/schemas/StudentQuestion'
+          - type: 'null'
+          description: Nula quando o nivelamento terminou.
+        result:
+          anyOf:
+          - $ref: '#/components/schemas/AssessmentResult'
+          - type: 'null'
+      required:
+      - id
+      - answered
+      - maxQuestions
+      - nextQuestion
+      - result
+    AssessmentResult:
+      type: object
+      properties:
+        overallLevel:
+          type: string
+          enum:
+          - BEGINNER
+          - BASIC
+          - INTERMEDIATE
+          - ADVANCED
+        paths:
+          type: array
+          items:
+            $ref: '#/components/schemas/PathLevel'
+        suggestedJourney:
+          anyOf:
+          - $ref: '#/components/schemas/JourneySummary'
+          - type: 'null'
+        finishedAt:
+          type: string
+          format: date-time
+        acceptedAt:
+          type:
+          - string
+          - 'null'
+          format: date-time
+      required:
+      - overallLevel
+      - paths
+      - suggestedJourney
+      - finishedAt
+      - acceptedAt
+    PathLevel:
+      type: object
+      properties:
+        pathId:
+          type: string
+          format: uuid
+        title:
+          type: string
+        level:
+          type: string
+          enum:
+          - BEGINNER
+          - BASIC
+          - INTERMEDIATE
+          - ADVANCED
+        masteredModules:
+          type: integer
+        totalModules:
+          type: integer
+        suggestedModule:
+          anyOf:
+          - $ref: '#/components/schemas/ModuleRef'
+          - type: 'null'
+          description: Onde começar. Nulo quando o aluno domina a trilha inteira.
+      required:
+      - pathId
+      - title
+      - level
+      - masteredModules
+      - totalModules
+      - suggestedModule
+    ModuleRef:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        title:
+          type: string
+      required:
+      - id
+      - title
+    AssessmentAcceptance:
+      type: object
+      properties:
+        startPoints:
+          type: array
+          items:
+            type: object
+            required:
+            - pathId
+            - moduleId
+            properties:
+              pathId:
+                type: string
+                format: uuid
+              moduleId:
+                type: string
+                format: uuid
+          description: Só as trilhas em que o aluno quer começar antes do sugerido. As demais seguem a sugestão.
+        journeyId:
+          type:
+          - string
+          - 'null'
+          format: uuid
+          description: Jornada a ativar. Nulo para estudar trilhas avulsas.
+      required:
+      - startPoints
+      - journeyId
+    AcceptanceResult:
+      type: object
+      properties:
+        skippedLessons:
+          type: integer
+        journey:
+          anyOf:
+          - $ref: '#/components/schemas/MyJourney'
+          - type: 'null'
+      required:
+      - skippedLessons
+      - journey
+    TextBlock:
+      type: object
+      properties:
+        type:
+          type: string
+          const: TEXT
+        markdown:
+          type: string
+      required:
+      - type
+      - markdown
+    CodeBlock:
+      type: object
+      properties:
+        type:
+          type: string
+          const: CODE
+        language:
+          type: string
+        code:
+          type: string
+        caption:
+          type: string
+      required:
+      - type
+      - language
+      - code
+    ImageBlock:
+      type: object
+      properties:
+        type:
+          type: string
+          const: IMAGE
+        assetId:
+          type: string
+          format: uuid
+        url:
+          type: string
+          format: uri-reference
+        altText:
+          type: string
+        caption:
+          type: string
+      required:
+      - type
+      - assetId
+    CalloutBlock:
+      type: object
+      properties:
+        type:
+          type: string
+          const: CALLOUT
+        tone:
+          type: string
+          enum:
+          - INFO
+          - TIP
+          - WARNING
+        markdown:
+          type: string
+      required:
+      - type
+      - tone
+      - markdown
+    ContentBlock:
+      oneOf:
+      - $ref: '#/components/schemas/TextBlock'
+      - $ref: '#/components/schemas/CodeBlock'
+      - $ref: '#/components/schemas/ImageBlock'
+      - $ref: '#/components/schemas/CalloutBlock'
+      discriminator:
+        propertyName: type
+        mapping:
+          TEXT: '#/components/schemas/TextBlock'
+          CODE: '#/components/schemas/CodeBlock'
+          IMAGE: '#/components/schemas/ImageBlock'
+          CALLOUT: '#/components/schemas/CalloutBlock'
+    Reference:
+      type: object
+      properties:
+        title:
+          type: string
+        url:
+          type: string
+          format: uri-reference
+      required:
+      - title
+      - url
+    Option:
+      type: object
+      properties:
+        id:
+          type: string
+        content:
+          type: string
+      required:
+      - id
+      - content
+    ChoiceBody:
+      type: object
+      properties:
+        options:
+          type: array
+          minItems: 2
+          items:
+            $ref: '#/components/schemas/Option'
+      required:
+      - options
+    BlankBody:
+      type: object
+      properties:
+        template:
+          type: string
+        language:
+          type: string
+        blanks:
+          type: array
+          minItems: 1
+          items:
+            type: object
+            required:
+            - id
+            properties:
+              id:
+                type: string
+              placeholder:
+                type: string
+      required:
+      - template
+      - blanks
+      description: Lacunas marcadas no template como {{id}}.
+    OrderBody:
+      type: object
+      properties:
+        blocks:
+          type: array
+          minItems: 2
+          items:
+            $ref: '#/components/schemas/Option'
+        language:
+          type: string
+      required:
+      - blocks
+    QuestionBody:
+      anyOf:
+      - $ref: '#/components/schemas/ChoiceBody'
+      - $ref: '#/components/schemas/BlankBody'
+      - $ref: '#/components/schemas/OrderBody'
+      description: Formato definido por type da questão.
+    ChoiceAnswer:
+      type: object
+      properties:
+        optionIds:
+          type: array
+          items:
+            type: string
+      required:
+      - optionIds
+    BlankAnswer:
+      type: object
+      properties:
+        blanks:
+          type: object
+          additionalProperties:
+            type: string
+      required:
+      - blanks
+    OrderAnswer:
+      type: object
+      properties:
+        order:
+          type: array
+          items:
+            type: string
+      required:
+      - order
+    Answer:
+      anyOf:
+      - $ref: '#/components/schemas/ChoiceAnswer'
+      - $ref: '#/components/schemas/BlankAnswer'
+      - $ref: '#/components/schemas/OrderAnswer'
+    ChoiceKey:
+      type: object
+      properties:
+        correctOptionIds:
+          type: array
+          items:
+            type: string
+        feedbackByOption:
+          type: object
+          additionalProperties:
+            type: string
+      required:
+      - correctOptionIds
+    BlankKey:
+      type: object
+      properties:
+        blanks:
+          type: object
+          additionalProperties:
+            type: object
+            required:
+            - accepted
+            properties:
+              accepted:
+                type: array
+                items:
+                  type: string
+              caseSensitive:
+                type: boolean
+                default: true
+      required:
+      - blanks
+    OrderKey:
+      type: object
+      properties:
+        acceptedOrders:
+          type: array
+          minItems: 1
+          items:
+            type: array
+            items:
+              type: string
+      required:
+      - acceptedOrders
+    AnswerKey:
+      anyOf:
+      - $ref: '#/components/schemas/ChoiceKey'
+      - $ref: '#/components/schemas/BlankKey'
+      - $ref: '#/components/schemas/OrderKey'
+    StudentQuestion:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        position:
+          type: integer
+        type:
+          type: string
+          enum:
+          - SINGLE_CHOICE
+          - MULTIPLE_CHOICE
+          - FILL_BLANK
+          - ORDER_BLOCKS
+        prompt:
+          type: string
+        body:
+          $ref: '#/components/schemas/QuestionBody'
+        hasHint:
+          type: boolean
+        resolved:
+          type: boolean
+        attempts:
+          type: integer
+      required:
+      - id
+      - position
+      - type
+      - prompt
+      - body
+      - hasHint
+      - resolved
+      - attempts
+      description: Nunca traz gabarito nem explicação. Alternativas e blocos chegam embaralhados.
+    LessonSession:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        lessonId:
+          type: string
+          format: uuid
+        lessonVersion:
+          type: integer
+        title:
+          type: string
+        objective:
+          type: string
+        estimatedMinutes:
+          type: integer
+        xpReward:
+          type: integer
+        content:
+          type: array
+          items:
+            $ref: '#/components/schemas/ContentBlock'
+        references:
+          type: array
+          items:
+            $ref: '#/components/schemas/Reference'
+        questions:
+          type: array
+          items:
+            $ref: '#/components/schemas/StudentQuestion'
+        startedAt:
+          type: string
+          format: date-time
+        completedAt:
+          type:
+          - string
+          - 'null'
+          format: date-time
+      required:
+      - id
+      - lessonId
+      - lessonVersion
+      - title
+      - objective
+      - estimatedMinutes
+      - xpReward
+      - content
+      - references
+      - questions
+      - startedAt
+      - completedAt
+    AttemptRequest:
+      type: object
+      properties:
+        questionId:
+          type: string
+          format: uuid
+        clientAttemptId:
+          type: string
+          format: uuid
+          description: Gerado no navegador. Reenviar o mesmo valor devolve o resultado original.
+        answer:
+          $ref: '#/components/schemas/Answer'
+      required:
+      - questionId
+      - clientAttemptId
+      - answer
+    AttemptResult:
+      type: object
+      properties:
+        correct:
+          type: boolean
+        attemptNumber:
+          type: integer
+        feedback:
+          type:
+          - string
+          - 'null'
+        hint:
+          type:
+          - string
+          - 'null'
+          description: A partir do 1º erro.
+        explanation:
+          type:
+          - string
+          - 'null'
+          description: Só após acerto ou no 3º erro.
+        solution:
+          anyOf:
+          - $ref: '#/components/schemas/Answer'
+          - type: 'null'
+          description: Só após acerto ou no 3º erro.
+        remainingQuestions:
+          type: integer
+      required:
+      - correct
+      - attemptNumber
+      - feedback
+      - hint
+      - explanation
+      - solution
+      - remainingQuestions
+    CompletionResult:
+      type: object
+      properties:
+        score:
+          type: integer
+          minimum: 0
+          maximum: 100
+        firstCompletion:
+          type: boolean
+        xpEarned:
+          type: integer
+        xpBreakdown:
+          type: array
+          items:
+            $ref: '#/components/schemas/XpEntry'
+        stats:
+          $ref: '#/components/schemas/Stats'
+        leveledUp:
+          type: boolean
+        unlockedAchievements:
+          type: array
+          items:
+            $ref: '#/components/schemas/Achievement'
+        completedMissions:
+          type: array
+          items:
+            $ref: '#/components/schemas/Mission'
+        pathCompleted:
+          type: boolean
+        nextLesson:
+          anyOf:
+          - $ref: '#/components/schemas/LessonNode'
+          - type: 'null'
+      required:
+      - score
+      - firstCompletion
+      - xpEarned
+      - xpBreakdown
+      - stats
+      - leveledUp
+      - unlockedAchievements
+      - completedMissions
+      - pathCompleted
+      - nextLesson
+    XpEntry:
+      type: object
+      properties:
+        amount:
+          type: integer
+        source:
+          type: string
+          enum:
+          - LESSON
+          - LESSON_BONUS
+          - MISSION
+          - ADJUSTMENT
+        reason:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+      required:
+      - amount
+      - source
+      - reason
+      - createdAt
+    Stats:
+      type: object
+      properties:
+        totalXp:
+          type: integer
+        level:
+          type: integer
+        levelTitle:
+          type: string
+        xpForCurrentLevel:
+          type: integer
+        xpForNextLevel:
+          type:
+          - integer
+          - 'null'
+        currentStreak:
+          type: integer
+          description: 0 se o aluno não estudou ontem nem hoje.
+        longestStreak:
+          type: integer
+        studiedToday:
+          type: boolean
+      required:
+      - totalXp
+      - level
+      - levelTitle
+      - xpForCurrentLevel
+      - xpForNextLevel
+      - currentStreak
+      - longestStreak
+      - studiedToday
+    Achievement:
+      type: object
+      properties:
+        code:
+          type: string
+        title:
+          type: string
+        description:
+          type: string
+        unlockedAt:
+          type:
+          - string
+          - 'null'
+          format: date-time
+        progress:
+          type: integer
+        threshold:
+          type: integer
+      required:
+      - code
+      - title
+      - description
+      - unlockedAt
+      - progress
+      - threshold
+    Mission:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        title:
+          type: string
+        period:
+          type: string
+          enum:
+          - DAILY
+          - WEEKLY
+        progress:
+          type: integer
+        target:
+          type: integer
+        xpReward:
+          type: integer
+        endsAt:
+          type: string
+          format: date-time
+        completedAt:
+          type:
+          - string
+          - 'null'
+          format: date-time
+      required:
+      - id
+      - title
+      - period
+      - progress
+      - target
+      - xpReward
+      - endsAt
+      - completedAt
+    Dashboard:
+      type: object
+      properties:
+        stats:
+          $ref: '#/components/schemas/Stats'
+        journey:
+          anyOf:
+          - $ref: '#/components/schemas/MyJourney'
+          - type: 'null'
+        enrollments:
+          type: array
+          items:
+            $ref: '#/components/schemas/Enrollment'
+        missions:
+          type: array
+          items:
+            $ref: '#/components/schemas/Mission'
+        reviewsDue:
+          type: integer
+      required:
+      - stats
+      - journey
+      - enrollments
+      - missions
+      - reviewsDue
+    HistoryItem:
+      type: object
+      properties:
+        lessonId:
+          type: string
+          format: uuid
+        title:
+          type: string
+        pathTitle:
+          type: string
+        score:
+          type: integer
+          minimum: 0
+          maximum: 100
+        completedAt:
+          type: string
+          format: date-time
+        xpEarned:
+          type: integer
+      required:
+      - lessonId
+      - title
+      - pathTitle
+      - score
+      - completedAt
+      - xpEarned
+    HistoryPage:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/HistoryItem'
+        page:
+          $ref: '#/components/schemas/PageInfo'
+      required:
+      - items
+      - page
+    SkillProgress:
+      type: object
+      properties:
+        code:
+          type: string
+        name:
+          type: string
+        questionsAnswered:
+          type: integer
+        firstTryPercent:
+          type: integer
+          minimum: 0
+          maximum: 100
+        mastered:
+          type: boolean
+          description: 80% ou mais de acerto na primeira tentativa, em 10 ou mais questões diferentes.
+      required:
+      - code
+      - name
+      - questionsAnswered
+      - firstTryPercent
+      - mastered
+    ReviewQueue:
+      type: object
+      properties:
+        dueTotal:
+          type: integer
+        questions:
+          type: array
+          items:
+            $ref: '#/components/schemas/StudentQuestion'
+      required:
+      - dueTotal
+      - questions
+    ReviewAttemptRequest:
+      type: object
+      properties:
+        questionId:
+          type: string
+          format: uuid
+        clientAttemptId:
+          type: string
+          format: uuid
+        answer:
+          $ref: '#/components/schemas/Answer'
+      required:
+      - questionId
+      - clientAttemptId
+      - answer
+    ReviewResult:
+      type: object
+      properties:
+        correct:
+          type: boolean
+        feedback:
+          type:
+          - string
+          - 'null'
+        explanation:
+          type: string
+        solution:
+          $ref: '#/components/schemas/Answer'
+        nextDueOn:
+          type: string
+          format: date
+        completedMissions:
+          type: array
+          items:
+            $ref: '#/components/schemas/Mission'
+      required:
+      - correct
+      - feedback
+      - explanation
+      - solution
+      - nextDueOn
+      - completedMissions
+    AreaInput:
+      type: object
+      properties:
+        slug:
+          type: string
+          pattern: ^[a-z0-9-]+$
+        title:
+          type: string
+        description:
+          type: string
+        status:
+          type: string
+          enum:
+          - DRAFT
+          - PUBLISHED
+          - ARCHIVED
+      required:
+      - slug
+      - title
+      - status
+    AdminArea:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        slug:
+          type: string
+        title:
+          type: string
+        description:
+          type: string
+        status:
+          type: string
+          enum:
+          - DRAFT
+          - PUBLISHED
+          - ARCHIVED
+      required:
+      - id
+      - slug
+      - title
+      - description
+      - status
+    SkillInput:
+      type: object
+      properties:
+        code:
+          type: string
+        name:
+          type: string
+        areaId:
+          type: string
+          format: uuid
+      required:
+      - code
+      - name
+      - areaId
+    Skill:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        code:
+          type: string
+        name:
+          type: string
+        areaId:
+          type: string
+          format: uuid
+      required:
+      - id
+      - code
+      - name
+      - areaId
+    PathInput:
+      type: object
+      properties:
+        areaId:
+          type: string
+          format: uuid
+        slug:
+          type: string
+          pattern: ^[a-z0-9-]+$
+        title:
+          type: string
+        description:
+          type: string
+        difficulty:
+          type: string
+          enum:
+          - BEGINNER
+          - BASIC
+          - INTERMEDIATE
+          - ADVANCED
+        prerequisitePathIds:
+          type: array
+          items:
+            type: string
+            format: uuid
+      required:
+      - areaId
+      - slug
+      - title
+      - description
+      - difficulty
+      - prerequisitePathIds
+    AdminPath:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        areaId:
+          type: string
+          format: uuid
+        slug:
+          type: string
+        title:
+          type: string
+        description:
+          type: string
+        difficulty:
+          type: string
+          enum:
+          - BEGINNER
+          - BASIC
+          - INTERMEDIATE
+          - ADVANCED
+        status:
+          type: string
+          enum:
+          - DRAFT
+          - PUBLISHED
+          - ARCHIVED
+        prerequisitePathIds:
+          type: array
+          items:
+            type: string
+            format: uuid
+        modules:
+          type: array
+          items:
+            $ref: '#/components/schemas/AdminModule'
+      required:
+      - id
+      - areaId
+      - slug
+      - title
+      - description
+      - difficulty
+      - status
+      - prerequisitePathIds
+      - modules
+    AdminModule:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        title:
+          type: string
+        units:
+          type: array
+          items:
+            $ref: '#/components/schemas/AdminUnit'
+      required:
+      - id
+      - title
+      - units
+    AdminUnit:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        title:
+          type: string
+        lessons:
+          type: array
+          items:
+            $ref: '#/components/schemas/AdminLesson'
+      required:
+      - id
+      - title
+      - lessons
+    AdminLesson:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        title:
+          type: string
+        archived:
+          type: boolean
+        prerequisiteLessonIds:
+          type: array
+          items:
+            type: string
+            format: uuid
+        versions:
+          type: array
+          items:
+            $ref: '#/components/schemas/VersionSummary'
+      required:
+      - id
+      - title
+      - archived
+      - prerequisiteLessonIds
+      - versions
+    VersionSummary:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        version:
+          type: integer
+        status:
+          type: string
+          enum:
+          - DRAFT
+          - TECHNICAL_REVIEW
+          - PEDAGOGICAL_REVIEW
+          - APPROVED
+          - PUBLISHED
+          - ARCHIVED
+        updatedAt:
+          type: string
+          format: date-time
+      required:
+      - id
+      - version
+      - status
+      - updatedAt
+    JourneyInput:
+      type: object
+      properties:
+        slug:
+          type: string
+          pattern: ^[a-z0-9-]+$
+        title:
+          type: string
+        description:
+          type: string
+        status:
+          type: string
+          enum:
+          - DRAFT
+          - PUBLISHED
+          - ARCHIVED
+        pathIds:
+          type: array
+          minItems: 1
+          uniqueItems: true
+          items:
+            type: string
+            format: uuid
+          description: Trilhas na ordem de estudo.
+      required:
+      - slug
+      - title
+      - description
+      - status
+      - pathIds
+    AdminJourney:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        slug:
+          type: string
+        title:
+          type: string
+        description:
+          type: string
+        status:
+          type: string
+          enum:
+          - DRAFT
+          - PUBLISHED
+          - ARCHIVED
+        pathIds:
+          type: array
+          items:
+            type: string
+            format: uuid
+      required:
+      - id
+      - slug
+      - title
+      - description
+      - status
+      - pathIds
+    StatusRequest:
+      type: object
+      properties:
+        status:
+          type: string
+          enum:
+          - DRAFT
+          - PUBLISHED
+          - ARCHIVED
+      required:
+      - status
+    TitleRequest:
+      type: object
+      properties:
+        title:
+          type: string
+          minLength: 1
+          maxLength: 160
+      required:
+      - title
+    PrerequisitesRequest:
+      type: object
+      properties:
+        prerequisiteLessonIds:
+          type: array
+          items:
+            type: string
+            format: uuid
+      required:
+      - prerequisiteLessonIds
+    StructureRequest:
+      type: object
+      properties:
+        modules:
+          type: array
+          items:
+            type: object
+            required:
+            - id
+            - units
+            properties:
+              id:
+                type: string
+                format: uuid
+              units:
+                type: array
+                items:
+                  type: object
+                  required:
+                  - id
+                  - lessonIds
+                  properties:
+                    id:
+                      type: string
+                      format: uuid
+                    lessonIds:
+                      type: array
+                      items:
+                        type: string
+                        format: uuid
+      required:
+      - modules
+      description: Árvore inteira, na nova ordem. Precisa conter exatamente os itens que a trilha já tem.
+    AdminQuestion:
+      type: object
+      properties:
+        questionKey:
+          type:
+          - string
+          - 'null'
+          format: uuid
+          description: Nulo cria questão nova; repetir o valor preserva o histórico entre versões.
+        type:
+          type: string
+          enum:
+          - SINGLE_CHOICE
+          - MULTIPLE_CHOICE
+          - FILL_BLANK
+          - ORDER_BLOCKS
+        prompt:
+          type: string
+        body:
+          $ref: '#/components/schemas/QuestionBody'
+        answerKey:
+          $ref: '#/components/schemas/AnswerKey'
+        hint:
+          type:
+          - string
+          - 'null'
+        explanation:
+          type: string
+          minLength: 1
+        skillIds:
+          type: array
+          items:
+            type: string
+            format: uuid
+      required:
+      - questionKey
+      - type
+      - prompt
+      - body
+      - answerKey
+      - hint
+      - explanation
+      - skillIds
+    VersionInput:
+      type: object
+      properties:
+        lockVersion:
+          type: integer
+          description: Valor lido no último GET. Se outro salvamento entrou antes, a resposta é 409.
+        title:
+          type: string
+        objective:
+          type: string
+        estimatedMinutes:
+          type: integer
+          minimum: 1
+          maximum: 60
+        xpReward:
+          type: integer
+          minimum: 0
+          maximum: 100
+        content:
+          type: array
+          items:
+            $ref: '#/components/schemas/ContentBlock'
+        references:
+          type: array
+          items:
+            $ref: '#/components/schemas/Reference'
+        questions:
+          type: array
+          items:
+            $ref: '#/components/schemas/AdminQuestion'
+      required:
+      - lockVersion
+      - title
+      - objective
+      - estimatedMinutes
+      - xpReward
+      - content
+      - references
+      - questions
+    AdminVersion:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        lessonId:
+          type: string
+          format: uuid
+        version:
+          type: integer
+        status:
+          type: string
+          enum:
+          - DRAFT
+          - TECHNICAL_REVIEW
+          - PEDAGOGICAL_REVIEW
+          - APPROVED
+          - PUBLISHED
+          - ARCHIVED
+        lockVersion:
+          type: integer
+        title:
+          type: string
+        objective:
+          type: string
+        estimatedMinutes:
+          type: integer
+          minimum: 1
+          maximum: 60
+        xpReward:
+          type: integer
+          minimum: 0
+          maximum: 100
+        content:
+          type: array
+          items:
+            $ref: '#/components/schemas/ContentBlock'
+        references:
+          type: array
+          items:
+            $ref: '#/components/schemas/Reference'
+        questions:
+          type: array
+          items:
+            $ref: '#/components/schemas/AdminQuestion'
+        reviews:
+          type: array
+          items:
+            $ref: '#/components/schemas/Review'
+        authorName:
+          type: string
+        publishedAt:
+          type:
+          - string
+          - 'null'
+          format: date-time
+      required:
+      - id
+      - lessonId
+      - version
+      - status
+      - lockVersion
+      - title
+      - objective
+      - estimatedMinutes
+      - xpReward
+      - content
+      - references
+      - questions
+      - reviews
+      - authorName
+      - publishedAt
+    ReviewInput:
+      type: object
+      properties:
+        decision:
+          type: string
+          enum:
+          - APPROVED
+          - CHANGES_REQUESTED
+        comment:
+          type: string
+          description: Obrigatório ao pedir mudanças.
+      required:
+      - decision
+    Review:
+      type: object
+      properties:
+        stage:
+          type: string
+          enum:
+          - TECHNICAL
+          - PEDAGOGICAL
+          - PUBLICATION
+        decision:
+          type: string
+          enum:
+          - APPROVED
+          - CHANGES_REQUESTED
+        comment:
+          type: string
+        reviewerName:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+      required:
+      - stage
+      - decision
+      - comment
+      - reviewerName
+      - createdAt
+    Asset:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        url:
+          type: string
+          format: uri-reference
+        mimeType:
+          type: string
+        sizeBytes:
+          type: integer
+        altText:
+          type: string
+        credit:
+          type: string
+      required:
+      - id
+      - url
+      - mimeType
+      - sizeBytes
+      - altText
+      - credit
+    AdminUser:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        email:
+          type:
+          - string
+          - 'null'
+          format: email
+        status:
+          type: string
+          enum:
+          - PENDING_VERIFICATION
+          - ACTIVE
+          - BLOCKED
+          - DELETED
+        roles:
+          type: array
+          items:
+            type: string
+            enum:
+            - STUDENT
+            - CONTENT_EDITOR
+            - CONTENT_REVIEWER
+            - ADMIN
+        createdAt:
+          type: string
+          format: date-time
+      required:
+      - id
+      - name
+      - email
+      - status
+      - roles
+      - createdAt
+    AdminUserPage:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/AdminUser'
+        page:
+          $ref: '#/components/schemas/PageInfo'
+      required:
+      - items
+      - page
+    RolesRequest:
+      type: object
+      properties:
+        roles:
+          type: array
+          items:
+            type: string
+            enum:
+            - STUDENT
+            - CONTENT_EDITOR
+            - CONTENT_REVIEWER
+            - ADMIN
+      required:
+      - roles
+    BlockRequest:
+      type: object
+      properties:
+        blocked:
+          type: boolean
+        reason:
+          type: string
+      required:
+      - blocked
+      - reason
+    AuditLog:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        actorName:
+          type:
+          - string
+          - 'null'
+        action:
+          type: string
+        targetType:
+          type: string
+        targetId:
+          type:
+          - string
+          - 'null'
+          format: uuid
+        metadata:
+          type: object
+          additionalProperties: true
+        createdAt:
+          type: string
+          format: date-time
+      required:
+      - id
+      - actorName
+      - action
+      - targetType
+      - targetId
+      - metadata
+      - createdAt
+    AuditPage:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/AuditLog'
+        page:
+          $ref: '#/components/schemas/PageInfo'
+      required:
+      - items
+      - page
