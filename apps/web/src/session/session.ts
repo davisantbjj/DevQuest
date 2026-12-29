@@ -1,6 +1,8 @@
 import type { components } from "@devquest/api-contracts";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, ApiError, unwrap } from "../api.ts";
+import { isOffline, sendPending } from "../offline/pending.ts";
+import { clearLessons } from "../offline/store.ts";
 
 export type Me = components["schemas"]["Me"];
 export type Profile = components["schemas"]["Profile"];
@@ -14,9 +16,11 @@ export const STAFF: readonly Role[] = ["CONTENT_EDITOR", "CONTENT_REVIEWER", "AD
 
 export function useSession() {
   const client = useQueryClient();
-  return useQuery({
+  return useQuery<Session>({
     queryKey: SESSION_KEY,
-    queryFn: async ({ signal }): Promise<Session> => {
+    // O aparelho pode ter rede e a API não responder: nenhum evento avisa quando ela volta.
+    refetchInterval: ({ state }) => (isOffline(state.error) ? 30_000 : false),
+    queryFn: async ({ signal }) => {
       try {
         return { user: await unwrap(api.GET("/me", { signal })), expired: false };
       } catch (error) {
@@ -48,20 +52,26 @@ export function useUpdateUser() {
     );
 }
 
-/** Para quando a API já encerrou a sessão. Nada do que a pessoa viu fica na memória para quem usar o aparelho depois. */
+/** Para quando a API já encerrou a sessão. Nada do que a pessoa viu ou baixou fica no aparelho para quem usar depois. */
 export function useForgetSession() {
   const client = useQueryClient();
   return async () => {
     await client.cancelQueries();
     client.removeQueries({ predicate: (query) => query.queryKey[0] !== SESSION_KEY[0] });
     client.setQueryData<Session>(SESSION_KEY, { user: null, expired: false });
+    // Se o navegador não der acesso ao armazenamento, não há lição baixada.
+    await clearLessons().catch(() => undefined);
   };
 }
 
 export function useLogout(path: "/auth/logout" | "/auth/logout-all" = "/auth/logout") {
+  const client = useQueryClient();
   const forgetSession = useForgetSession();
   return useMutation({
     mutationFn: async () => {
+      const user = client.getQueryData<Session>(SESSION_KEY)?.user;
+      // Última chance: sair apaga as respostas que ainda não foram enviadas.
+      if (user) await sendPending(user.id).catch(() => undefined);
       try {
         await unwrap(api.POST(path));
       } catch (error) {

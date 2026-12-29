@@ -4,7 +4,10 @@ import { ApiError } from "../api.ts";
 import { count, isNotFound } from "../catalog/catalog.ts";
 import { LessonView } from "../lesson/LessonView.tsx";
 import { NotFoundPage } from "../NotFoundPage.tsx";
+import { useKeepDownload } from "../offline/downloads.ts";
+import { DownloadLesson } from "../offline/DownloadLesson.tsx";
 import { Button, ButtonLink } from "../ui/Button.tsx";
+import { Icon } from "../ui/Icon.tsx";
 import { Loaded } from "../ui/Loaded.tsx";
 import { LogoMark } from "../ui/Logo.tsx";
 import { Notice } from "../ui/Notice.tsx";
@@ -12,7 +15,7 @@ import { Page } from "../ui/Page.tsx";
 import { ProgressBar } from "../ui/ProgressBar.tsx";
 import { LessonResult } from "./LessonResult.tsx";
 import { QuestionStep } from "./QuestionStep.tsx";
-import { type LessonSession, useComplete, useLesson } from "./study.ts";
+import { type OpenLesson, useComplete, useLesson } from "./study.ts";
 
 /** A lição do aluno. Abrir a página já abre ou retoma a passagem. */
 export function StudyPage() {
@@ -39,18 +42,21 @@ export function StudyPage() {
 const READING = -1;
 
 /** Etapas: a leitura, cada questão e o fim. Quem já respondeu algo volta para a primeira questão pendente. */
-function firstStep({ questions }: LessonSession): number {
-  return questions.some((question) => question.attempts > 0) ? nextPending(questions, 0) : READING;
+function firstStep(session: OpenLesson): number {
+  const started = session.pending.length > 0 || session.questions.some((question) => question.attempts > 0);
+  return started && !session.completedAt ? nextPending(session, 0) : READING;
 }
 
-function nextPending(questions: LessonSession["questions"], from: number): number {
-  const later = questions.findIndex((question, index) => index >= from && !question.resolved);
+/** A próxima questão a responder. A que espera correção não conta. */
+function nextPending({ questions, pending }: OpenLesson, from: number): number {
+  const open = questions.map(({ id, resolved }) => !resolved && !pending.some(({ questionId }) => questionId === id));
+  const later = open.indexOf(true, from);
   if (later >= 0) return later;
-  const earlier = questions.findIndex((question) => !question.resolved);
+  const earlier = open.indexOf(true);
   return earlier >= 0 ? earlier : questions.length;
 }
 
-function Study({ session }: { session: LessonSession }) {
+function Study({ session }: { session: OpenLesson }) {
   const { questions } = session;
   const [step, setStep] = useState(() => firstStep(session));
   const complete = useComplete(session);
@@ -60,6 +66,7 @@ function Study({ session }: { session: LessonSession }) {
   const shownStage = useRef<typeof stage>(stage);
   const resolved = questions.filter((question) => question.resolved).length;
   const question = questions[step];
+  useKeepDownload(session);
 
   useEffect(() => {
     document.title = `${session.title} | DevQuest`;
@@ -104,13 +111,16 @@ function Study({ session }: { session: LessonSession }) {
         {stage === READING && (
           <>
             <LessonView heading="h1" lesson={session} />
-            {questions.length === 0 ? (
+            {session.completedAt ? (
+              <Notice>Você já concluiu esta lição. Para refazer, abra com internet.</Notice>
+            ) : questions.length === 0 ? (
               <Finish complete={complete} />
             ) : (
-              <Button onClick={() => setStep(nextPending(questions, 0))}>
+              <Button onClick={() => setStep(nextPending(session, 0))}>
                 {resolved > 0 ? "Voltar às questões" : "Ir para as questões"}
               </Button>
             )}
+            <DownloadLesson session={session} />
           </>
         )}
         {!result && step !== READING && (
@@ -127,11 +137,14 @@ function Study({ session }: { session: LessonSession }) {
             session={session}
             question={question}
             number={step + 1}
-            onContinue={() => setStep(nextPending(questions, step + 1))}
+            waiting={session.pending.find(({ questionId }) => questionId === question.id)}
+            onContinue={() => setStep(nextPending(session, step + 1))}
             onAlreadyCompleted={() => complete.mutate()}
           />
         )}
-        {questions.length > 0 && stage === questions.length && <AllCorrect complete={complete} />}
+        {questions.length > 0 && stage === questions.length && (
+          <End session={session} complete={complete} onRetry={() => setStep(nextPending(session, 0))} />
+        )}
       </main>
     </div>
   );
@@ -149,6 +162,41 @@ function Finish({ complete, variant }: FinishProps) {
       </Button>
     </div>
   );
+}
+
+/** O fim das questões. Quem respondeu sem internet espera a correção aqui e volta ao que errou. */
+function End({ session, complete, onRetry }: { session: OpenLesson; complete: FinishProps["complete"]; onRetry: () => void }) {
+  const { questions, pending } = session;
+  if (pending.length > 0) {
+    return (
+      <section aria-labelledby="end-title" className="space-y-4 rounded-lg border border-line bg-surface p-6">
+        <Icon name="offline" className="size-10" />
+        <h2 id="end-title" className="text-2xl font-extrabold tracking-tight">
+          Você respondeu tudo!
+        </h2>
+        <p role="status">
+          {count(pending.length, "resposta está guardada", "respostas estão guardadas")} neste aparelho. Quando a conexão
+          voltar, elas são corrigidas e você pode concluir a lição.
+        </p>
+      </section>
+    );
+  }
+  const wrong = questions.filter((question) => !question.resolved).length;
+  if (wrong > 0) {
+    return (
+      <section aria-labelledby="end-title" className="space-y-4 rounded-lg border border-line bg-surface p-6">
+        <h2 id="end-title" className="text-2xl font-extrabold tracking-tight">
+          Suas respostas foram corrigidas
+        </h2>
+        <p role="status">
+          Você acertou {questions.length - wrong} de {questions.length}.{" "}
+          {wrong === 1 ? "Falta acertar uma questão." : `Faltam ${wrong} questões.`}
+        </p>
+        <Button onClick={onRetry}>{wrong === 1 ? "Tentar a que falta" : "Tentar as que faltam"}</Button>
+      </section>
+    );
+  }
+  return <AllCorrect complete={complete} />;
 }
 
 function AllCorrect({ complete }: { complete: FinishProps["complete"] }) {

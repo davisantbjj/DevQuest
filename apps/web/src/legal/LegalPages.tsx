@@ -45,6 +45,10 @@ export function PrivacyPage() {
         Usamos cookies só para manter você conectado e proteger os formulários. Para barrar tentativas repetidas de
         acesso, guardamos por algumas horas um código calculado a partir do seu e-mail e do endereço da sua conexão.
       </p>
+      <p>
+        Quando você baixa uma lição, ela e as respostas que ainda não foram enviadas ficam guardadas só no seu aparelho.
+        Sair da conta apaga tudo.
+      </p>
     </Page>
   );
 }

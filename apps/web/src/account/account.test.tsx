@@ -271,7 +271,7 @@ test("quem entra pela primeira vez aceita os termos e responde às perguntas ant
     profile: null as object | null,
     pendingConsents: [
       { document: "TERMS", version: "0.1" },
-      { document: "PRIVACY", version: "0.2" },
+      { document: "PRIVACY", version: "0.3" },
     ],
   };
   handlers["GET /me"] = () => Response.json(user);
@@ -333,7 +333,7 @@ test("termos novos bloqueiam até o painel, mas a configuração inicial não", 
   cleanup();
 
   handlers["GET /me"] = () =>
-    Response.json({ ...editor, profile: PROFILE, pendingConsents: [{ document: "PRIVACY", version: "0.2" }] });
+    Response.json({ ...editor, profile: PROFILE, pendingConsents: [{ document: "PRIVACY", version: "0.3" }] });
   open("/painel");
   expect(await screen.findByRole("heading", { name: "Os termos mudaram" })).toBeVisible();
 });

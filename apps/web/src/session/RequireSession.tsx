@@ -1,5 +1,8 @@
+import { useState } from "react";
 import { Navigate, Outlet, useLocation } from "react-router";
 import { AcceptTermsPage } from "../legal/AcceptTermsPage.tsx";
+import { DownloadsPage } from "../offline/DownloadsPage.tsx";
+import { isOffline } from "../offline/pending.ts";
 import { Button, TextLink } from "../ui/Button.tsx";
 import { Notice } from "../ui/Notice.tsx";
 import { Page } from "../ui/Page.tsx";
@@ -8,12 +11,22 @@ import { type Role, useSession } from "./session.ts";
 /** Estado que a tela de login recebe para avisar e levar a pessoa de volta. */
 export type LoginState = { from?: string; expired?: boolean } | null;
 
+type RequireSessionProps = {
+  roles?: readonly Role[];
+  /** A página também funciona sem internet, com o que está guardado no aparelho. */
+  offline?: boolean;
+};
+
 /** Protege as rotas de dentro. É só conforto: quem barra o acesso de verdade é a API. */
-export function RequireSession({ roles }: { roles?: readonly Role[] }) {
+export function RequireSession({ roles, offline = false }: RequireSessionProps) {
   const { data: session, error, refetch } = useSession();
   const location = useLocation();
+  // Uma nova consulta limpa o erro. Lembrar dele mantém na tela a lição que a pessoa está lendo sem internet.
+  const [unreachable, setUnreachable] = useState(false);
+  if (error && isOffline(error) !== unreachable) setUnreachable(isOffline(error));
 
   if (!session) {
+    if (unreachable && !roles) return offline ? <Outlet /> : <DownloadsPage />;
     if (!error) return <p className="p-6 text-muted">Carregando…</p>;
     return (
       <Page title="Não foi possível abrir">
