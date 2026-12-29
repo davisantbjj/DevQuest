@@ -2,6 +2,7 @@ package br.com.devquest.assessment;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.contains;
+import static org.hamcrest.Matchers.containsInAnyOrder;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -14,6 +15,8 @@ import br.com.devquest.identity.AccountFlow;
 import com.jayway.jsonpath.JsonPath;
 import jakarta.servlet.http.Cookie;
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -28,6 +31,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.HttpMethod;
 import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.test.web.servlet.ResultActions;
 
 @IntegrationTest
 @Import({AccountFlow.class, LessonFlow.class, StudyFlow.class})
@@ -169,6 +173,65 @@ class LessonCompletionTest {
     }
 
     @Test
+    void subirDeNivelEConquistasAparecemUmaVezEIguaisAoRepetir() throws Exception {
+        Path path = enrolled(List.of(), "A", "B", "C");
+        study.study(path.lessons().get(0), student).andExpect(jsonPath("$.leveledUp").value(false))
+                .andExpect(jsonPath("$.unlockedAchievements[*].code", contains("FIRST_LESSON")))
+                .andExpect(jsonPath("$.stats.xpForNextLevel").value(50))
+                .andExpect(jsonPath("$.stats.currentStreak").value(1))
+                .andExpect(jsonPath("$.stats.studiedToday").value(true));
+        study.study(path.lessons().get(1), student).andExpect(jsonPath("$.leveledUp").value(false))
+                .andExpect(jsonPath("$.unlockedAchievements").isEmpty());
+        String last = study.openedSession(path.lessons().get(2), student);
+        String first = LessonFlow.body(study.complete(last, student).andExpect(jsonPath("$.leveledUp").value(true))
+                .andExpect(jsonPath("$.stats.level").value(2))
+                .andExpect(jsonPath("$.stats.xpForCurrentLevel").value(50))
+                .andExpect(jsonPath("$.stats.xpForNextLevel").value(120))
+                .andExpect(jsonPath("$.unlockedAchievements[*].code", contains("FIRST_PATH"))));
+        assertThat(LessonFlow.body(study.complete(last, student))).isEqualTo(first);
+
+        study.read("/me/achievements", student).andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(6))
+                .andExpect(jsonPath("$[0].code").value("FIRST_PATH"))
+                .andExpect(jsonPath("$[0].unlockedAt").isNotEmpty())
+                .andExpect(jsonPath("$[1].code").value("FIRST_LESSON"))
+                .andExpect(jsonPath("$[2].code").value("TEN_LESSONS"))
+                .andExpect(jsonPath("$[2].unlockedAt").isEmpty())
+                .andExpect(jsonPath("$[2].progress").value(3))
+                .andExpect(jsonPath("$[2].threshold").value(10))
+                .andExpect(jsonPath("$[?(@.code == 'PERFECT_FIVE')].progress", contains(0)));
+        study.read("/me/achievements").andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void soAPrimeiraPassagemContaComoLicaoPerfeita() throws Exception {
+        Path path = enrolled(List.of(choice()), "A", "B");
+        solve(path.lessons().get(0), true);
+        solve(path.lessons().get(0), false);
+        solve(path.lessons().get(1), false);
+        solve(path.lessons().get(1), true);
+        study.read("/me/achievements", student)
+                .andExpect(jsonPath("$[?(@.code == 'PERFECT_FIVE')].progress", contains(1)))
+                .andExpect(jsonPath("$[?(@.code == 'TEN_LESSONS')].progress", contains(2)));
+    }
+
+    @Test
+    void habilidadeDominadaComOitentaPorCentoEmDezQuestoes() throws Exception {
+        String area = JsonPath.read(LessonFlow.body(lessons.send(HttpMethod.POST, "/areas",
+                Map.of("slug", "area-" + UUID.randomUUID(), "title", "Área", "status", "PUBLISHED"), admin)), "$.id");
+        String skill = JsonPath.read(LessonFlow.body(lessons.send(HttpMethod.POST, "/skills",
+                Map.of("code", "s-" + UUID.randomUUID(), "name", "Variáveis", "areaId", area), admin)), "$.id");
+        Map<String, Object> question = new HashMap<>(choice());
+        question.put("skillIds", List.of(skill));
+        Path path = enrolled(Collections.nCopies(10, question), "A");
+        solveAll(path.lessons().get(0), 3).andExpect(jsonPath("$.unlockedAchievements[*].code",
+                containsInAnyOrder("FIRST_LESSON", "FIRST_PATH")));
+        // Ao refazer, vale o acerto mais recente de cada questão.
+        solveAll(path.lessons().get(0), 2)
+                .andExpect(jsonPath("$.unlockedAchievements[*].code", contains("SKILL_MASTERED")));
+    }
+
+    @Test
     void trilhaConcluidaContinuaConcluidaQuandoGanhaLicaoNova() throws Exception {
         Path path = enrolled(List.of(), "A");
         study.study(path.lessons().get(0), student).andExpect(jsonPath("$.pathCompleted").value(true));
@@ -238,6 +301,20 @@ class LessonCompletionTest {
         study.answer(session, question, RIGHT, student);
         study.complete(session, student).andExpect(status().isOk());
         return session;
+    }
+
+    /** Erra as primeiras questões antes de acertar todas, e conclui. */
+    private ResultActions solveAll(String lesson, int misses) throws Exception {
+        String opened = LessonFlow.body(study.open(lesson, student));
+        String session = JsonPath.read(opened, "$.id");
+        List<String> questions = JsonPath.read(opened, "$.questions[*].id");
+        for (String question : questions.subList(0, misses)) {
+            study.answer(session, question, WRONG, student);
+        }
+        for (String question : questions) {
+            study.answer(session, question, RIGHT, student);
+        }
+        return study.complete(session, student).andExpect(status().isOk());
     }
 
     private Path enrolled(List<Object> questions, String... titles) throws Exception {

@@ -83,6 +83,8 @@ test("segue a jornada, retoma em outro aparelho, conclui a lição e ganha XP", 
   await expect(other.getByRole("heading", { name: "Lição concluída!" })).toBeVisible();
   await expect(other.getByText("Nota 66%")).toBeVisible();
   await expect(other.getByRole("list", { name: "XP ganho" }).getByRole("listitem")).toHaveText(["+20 XP · Lição concluída"]);
+  await expect(other.getByText("1 dia seguido")).toBeVisible();
+  await expect(other.getByRole("list", { name: "Conquistas desbloqueadas" })).toContainText("Primeiro commit");
   await expect(other.getByText("Próxima lição: Fazendo contas")).toBeVisible();
   await expectNoSidewaysScroll(other);
 
@@ -96,6 +98,19 @@ test("segue a jornada, retoma em outro aparelho, conclui a lição e ganha XP", 
   await expect(history).toHaveCount(1);
   await expect(history).toContainText("Caixas com nome");
   await expect(history).toContainText("+20 XP");
+  await expectNoSidewaysScroll(other);
+
+  await other.getByRole("link", { name: "Voltar ao início" }).click();
+  const progress = other.getByRole("region", { name: "Seu progresso" });
+  await expect(progress).toContainText("Faltam 30 XP para o nível 2.");
+  await expect(progress).toContainText("Você já estudou hoje.");
+  await expectNoSidewaysScroll(other);
+  await other.getByRole("link", { name: "Ver minhas conquistas" }).click();
+  await expect(other.getByText("1 de 6 desbloqueadas")).toBeVisible();
+  await expect(other.getByRole("progressbar", { name: "Progresso de Pegou o ritmo" })).toHaveAttribute(
+    "aria-valuetext",
+    "1 de 10",
+  );
   await expectNoSidewaysScroll(other);
   await otherContext.close();
 });

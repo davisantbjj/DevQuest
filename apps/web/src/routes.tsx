@@ -22,6 +22,7 @@ import { ProfilePage } from "./profile/ProfilePage.tsx";
 import { RequireSession } from "./session/RequireSession.tsx";
 import { STAFF } from "./session/session.ts";
 import { StartPage } from "./StartPage.tsx";
+import { AchievementsPage } from "./study/AchievementsPage.tsx";
 import { HistoryPage } from "./study/HistoryPage.tsx";
 
 /** Baixadas só por quem abre uma lição: o Markdown pesa e o visitante não precisa dele. */
@@ -51,6 +52,7 @@ export const routes: RouteObject[] = [
           { path: "/inicio", element: <StartPage /> },
           { path: "/licoes/:lessonId", element: later(<StudyPage />) },
           { path: "/historico", element: <HistoryPage /> },
+          { path: "/conquistas", element: <AchievementsPage /> },
           { path: "/perfil", element: <ProfilePage /> },
         ],
       },

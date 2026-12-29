@@ -153,7 +153,19 @@ Cada mudança publica um `ContentChanged`, e `AuditLog` o grava em `audit_logs` 
 - **Livro-razão (`xp_transactions`):** cada ganho é uma linha que não muda. A chave (`lesson:<id>`) é única por aluno e impede pagar duas vezes. O total em `student_stats` anda junto, na mesma transação. `source_id` guarda a passagem que rendeu o XP.
 - **Repetir o pedido:** devolve o resultado gravado. O que aconteceu em cada conclusão é reconhecido pela hora exata dela, igual na passagem, no resumo da lição e na trilha.
 - **Trilha concluída:** continua concluída quando ganha uma lição nova.
-- **Nível e sequência:** `/me/gamification` já os devolve, com o valor inicial, até a parte 8. A tela só mostra o XP.
+
+### Nível, sequência e conquistas
+
+Tudo acontece na mesma transação que conclui a lição, depois do XP.
+
+- **Nível:** não é guardado. Sai do XP total pela tabela `level_rules`, que pode ser ajustada: o nível n pede 10 × (n − 1) × (n + 3) XP, até o 20.
+- **Sequência:** uma lição concluída, nova ou refeita, conta o dia, mesmo sem render XP. O dia segue o fuso do perfil, ou o de São Paulo para quem não tem perfil. A sequência vale até o fim do dia seguinte; o zero é calculado na leitura (`Streak.on`), sem tarefa noturna.
+- **Mudança de fuso:** vale para os próximos dias. Os dias gravados não mudam, e estudar em um dia que já contou, ou antes dele, não altera a sequência.
+- **Conquistas:** ficam em `achievements`, com uma medida e uma meta. Cada uma é entregue uma vez e nunca é tirada. Abrir a lista também entrega o que já foi merecido, para uma conquista criada depois do estudo.
+- **Quem mede:** `gamification` não depende de `assessment`. Ele declara `StudyTotals`, e `assessment` responde com `StudyRecord`.
+- **Lição perfeita:** a mesma regra do bônus de XP: tudo certo de primeira, na primeira passagem, em uma lição com questões.
+- **Habilidade dominada:** 80% de acerto na primeira tentativa, em pelo menos 10 questões diferentes. De cada questão vale a passagem mais recente, para que refazer a lição permita recuperar a habilidade.
+- **Quem já estudava:** a `V08` monta os dias e a sequência a partir de `lesson_sessions`.
 
 ## Log sem dados pessoais
 

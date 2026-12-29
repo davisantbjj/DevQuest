@@ -1131,7 +1131,7 @@ paths:
       - Progresso e gamificação
       summary: XP, nível e sequência
       x-part: 7
-      description: Nível e sequência passam a ter valor real na parte 8.
+      description: Conclusão nova ou refeita conta o dia, no fuso do perfil.
       responses:
         '200':
           description: Sucesso
@@ -1148,6 +1148,8 @@ paths:
       - Progresso e gamificação
       summary: Conquistas e progresso
       x-part: 8
+      description: Primeiro as conquistadas, da mais nova para a mais antiga; depois as mais próximas. Entrega na consulta
+        o que o aluno já mereceu.
       responses:
         '200':
           description: Sucesso
@@ -4012,10 +4014,12 @@ components:
           type: string
         xpForCurrentLevel:
           type: integer
+          description: XP total que abriu o nível atual.
         xpForNextLevel:
           type:
           - integer
           - 'null'
+          description: XP total que abre o próximo nível; null no último.
         currentStreak:
           type: integer
           description: 0 se o aluno não estudou ontem nem hoje.
@@ -4048,6 +4052,7 @@ components:
           format: date-time
         progress:
           type: integer
+          description: Nunca passa de threshold.
         threshold:
           type: integer
       required:

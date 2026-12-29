@@ -1,14 +1,16 @@
+import { count } from "../catalog/catalog.ts";
 import { ButtonLink } from "../ui/Button.tsx";
 import { Icon } from "../ui/Icon.tsx";
 import { LogoMark } from "../ui/Logo.tsx";
 import { NextLessonLink } from "./NextLessonLink.tsx";
+import { levelName, missingXp } from "./level.ts";
 import { type CompletionResult, type LessonNode, type LessonSession, useMyJourney } from "./study.ts";
 
 type LessonResultProps = { session: LessonSession; result: CompletionResult };
 
-/** O fim da lição: nota, XP e o próximo passo. */
+/** O fim da lição: nota, XP, o que ele destravou e o próximo passo. */
 export function LessonResult({ session, result }: LessonResultProps) {
-  const { firstCompletion, pathCompleted, nextLesson, score, stats, xpBreakdown } = result;
+  const { firstCompletion, leveledUp, pathCompleted, nextLesson, score, stats, unlockedAchievements, xpBreakdown } = result;
   return (
     <section aria-labelledby="result-title" className="space-y-5 rounded-lg bg-brand p-6 text-on-brand">
       <LogoMark className="size-16" />
@@ -36,10 +38,34 @@ export function LessonResult({ session, result }: LessonResultProps) {
           ))}
         </ul>
       )}
+      {leveledUp && (
+        <p className="flex items-center gap-3 text-lg font-bold">
+          <Icon name="level" />
+          Você subiu para o {levelName(stats)}!
+        </p>
+      )}
+      {unlockedAchievements.length > 0 && (
+        <ul aria-label="Conquistas desbloqueadas" className="space-y-2">
+          {unlockedAchievements.map(({ code, title, description }) => (
+            <li key={code} className="flex items-start gap-3">
+              <Icon name="achievement" />
+              <span className="min-w-0 break-words">
+                Conquista: <strong>{title}</strong> · {description}
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
       {!firstCompletion && <p>Refazer não rende XP de novo, mas sua melhor nota fica guardada.</p>}
       <p>
-        Seu total: <strong>{stats.totalXp} XP</strong>
+        Seu total: <strong>{stats.totalXp} XP</strong>. {missingXp(stats)}
       </p>
+      {stats.currentStreak > 0 && (
+        <p className="flex items-center gap-3">
+          <Icon name="streak" />
+          <strong>{count(stats.currentStreak, "dia seguido", "dias seguidos")}</strong>
+        </p>
+      )}
       {nextLesson ? (
         <NextStep lesson={nextLesson} pathSlug={session.pathSlug} />
       ) : (

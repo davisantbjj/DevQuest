@@ -1,7 +1,11 @@
 package br.com.devquest.gamification;
 
+import br.com.devquest.gamification.Achievements.Achievement;
+import br.com.devquest.gamification.Levels.Level;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.time.OffsetDateTime;
+import java.time.ZoneOffset;
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.List;
@@ -13,8 +17,8 @@ import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * O livro-razão de XP: cada ganho é uma linha que nunca muda, e o total anda junto, na mesma transação. A chave de cada
- * linha é única por aluno; é ela que impede pagar duas vezes.
+ * O que o aluno ganha ao concluir uma lição. O livro-razão de XP guarda cada ganho em uma linha que nunca muda, e
+ * o total anda junto, na mesma transação. A chave de cada linha é única por aluno; é ela que impede pagar duas vezes.
  */
 @Service
 public class Rewards {
@@ -22,9 +26,15 @@ public class Rewards {
     private static final int PERFECT_BONUS = 10;
 
     private final JdbcClient jdbc;
+    private final Levels levels;
+    private final Streaks streaks;
+    private final Achievements achievements;
 
-    Rewards(JdbcClient jdbc) {
+    Rewards(JdbcClient jdbc, Levels levels, Streaks streaks, Achievements achievements) {
         this.jdbc = jdbc;
+        this.levels = levels;
+        this.streaks = streaks;
+        this.achievements = achievements;
     }
 
     public enum XpSource {
@@ -37,9 +47,54 @@ public class Rewards {
     public record XpEntry(int amount, XpSource source, String reason, Instant createdAt) {
     }
 
-    /** @param xpForNextLevel null no último nível */
+    /**
+     * @param xpForCurrentLevel o XP total que abriu o nível atual
+     * @param xpForNextLevel o XP total que abre o próximo; null no último nível
+     * @param currentStreak 0 se o aluno não estudou ontem nem hoje
+     */
     public record Stats(int totalXp, int level, String levelTitle, int xpForCurrentLevel, Integer xpForNextLevel,
             int currentStreak, int longestStreak, boolean studiedToday) {
+    }
+
+    /**
+     * @param session a passagem que terminou
+     * @param xp quanto a lição vale
+     * @param first a primeira vez que o aluno conclui a lição; só ela paga XP
+     * @param perfect tudo certo na primeira tentativa
+     * @param at a hora exata gravada na conclusão
+     */
+    public record LessonCompletion(UUID user, UUID lesson, UUID session, int xp, boolean first, boolean perfect,
+            Instant at) {
+    }
+
+    /** O que mudou com uma conclusão. */
+    public record Milestones(boolean leveledUp, List<Achievement> achievements) {
+    }
+
+    /** Refazer uma lição não paga, mas conta o dia. As conquistas vêm por último, porque medem o resto. */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void lessonCompleted(LessonCompletion done) {
+        if (done.first()) {
+            payLesson(done.user(), done.lesson(), done.session(), done.xp(), done.perfect());
+        }
+        streaks.lessonCompleted(done.user(), done.at());
+        achievements.unlock(done.user(), done.at());
+    }
+
+    /** Vale também para uma conclusão antiga, repetida pelo navegador: o XP dela entrou no livro na mesma hora. */
+    public Milestones milestones(UUID user, Instant at) {
+        int before = totalUntil(user, at, "<");
+        int after = totalUntil(user, at, "<=");
+        return new Milestones(levels.at(after).number() > levels.at(before).number(),
+                achievements.unlockedAt(user, at));
+    }
+
+    private int totalUntil(UUID user, Instant at, String comparison) {
+        return jdbc.sql("SELECT coalesce(sum(amount), 0) FROM xp_transactions WHERE user_id = :user AND created_at "
+                        + comparison + " :at")
+                .param("user", user)
+                .param("at", at.atOffset(ZoneOffset.UTC))
+                .query(Integer.class).single();
     }
 
     /**
@@ -48,8 +103,7 @@ public class Rewards {
      *
      * @param session a passagem que rendeu o XP
      */
-    @Transactional(propagation = Propagation.MANDATORY)
-    public void lessonCompleted(UUID user, UUID lesson, UUID session, int xp, boolean perfect) {
+    private void payLesson(UUID user, UUID lesson, UUID session, int xp, boolean perfect) {
         if (xp == 0) {
             return;
         }
@@ -91,11 +145,14 @@ public class Rewards {
         return result;
     }
 
-    /** Nível e sequência ficam no valor inicial até a parte 8. */
-    public Stats stats(UUID user) {
+    public Stats stats(UUID user, Instant now) {
         int total = jdbc.sql("SELECT total_xp FROM student_stats WHERE user_id = :user").param("user", user)
                 .query(Integer.class).optional().orElse(0);
-        return new Stats(total, 1, "Iniciante", 0, null, 0, 0, false);
+        Level level = levels.at(total);
+        Streak streak = streaks.of(user);
+        LocalDate today = streaks.day(user, now);
+        return new Stats(total, level.number(), level.title(), level.xpRequired(), level.xpForNext(),
+                streak.on(today), streak.longest(), streak.studiedOn(today));
     }
 
     private boolean pay(UUID user, int amount, XpSource source, UUID sourceId, String reason, String key) {
