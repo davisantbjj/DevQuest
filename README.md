@@ -37,7 +37,7 @@ Sem a credencial, tudo funciona, menos o botão do Google, que fica escondido. P
 3. Em **Clientes**, crie um cliente do tipo **Aplicativo da Web** com estes URIs de redirecionamento autorizados:
    - `http://localhost:3000/api/v1/auth/google/callback` (Docker)
    - `http://localhost:5173/api/v1/auth/google/callback` (`npm run dev`)
-4. Copie `.env.example` para `.env`, se ainda não tiver um, e preencha `GOOGLE_CLIENT_ID` e `GOOGLE_CLIENT_SECRET`. O `.env` não vai para o Git.
+4. Copie a chave secreta na hora: o Google só a mostra ao criar o cliente. Copie `.env.example` para `.env`, se ainda não tiver um, e preencha `GOOGLE_CLIENT_ID` e `GOOGLE_CLIENT_SECRET`. O `.env` não vai para o Git.
 5. Rode `docker compose up -d` de novo.
 
 Se trocar `WEB_PORT`, cadastre no Google o endereço com a porta nova.
