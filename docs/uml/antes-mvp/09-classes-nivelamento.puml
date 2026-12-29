@@ -14,8 +14,11 @@ class LevelAssessment <<level_assessments>> {
   accept(startingPoints)
 }
 class LevelAssessmentPath <<level_assessment_paths>> {
+  position: int
   hasExperience: boolean
   level: Level [0..1]
+  masteredModules: int [0..1]
+  totalModules: int [0..1]
 }
 class LevelAssessmentAnswer <<level_assessment_answers>> {
   position: int

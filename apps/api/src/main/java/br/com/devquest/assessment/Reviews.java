@@ -112,8 +112,7 @@ class Reviews {
     private StudentQuestion describe(UUID user, Due due, int position) {
         StudyQuestion question = lessons.question(due.question()).orElseThrow();
         UUID seed = UUID.nameUUIDFromBytes((user + ":" + due.key() + ":" + due.dueOn()).getBytes(StandardCharsets.UTF_8));
-        return new StudentQuestion(question.id(), position, question.type(), question.prompt(), question.body(seed),
-                false, false, 0, null);
+        return StudentQuestion.unanswered(question, position, seed);
     }
 
     private Optional<Attempt> sent(UUID user, UUID clientAttemptId) {

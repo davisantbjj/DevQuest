@@ -27,25 +27,33 @@ public class LessonAccess {
         this.records = records;
     }
 
-    /** Uma trilha da jornada ativa começa sozinha; as outras, só quando o aluno pede. */
+    /**
+     * A trilha como o aluno a vê. Uma trilha da jornada ativa começa sozinha; as outras, só quando ele pede.
+     *
+     * @throws ApiException NOT_ENROLLED se ele não começou a trilha
+     */
     @Transactional
-    public void open(UUID user, UUID pathId, UUID lessonId) {
+    public StudentPath enter(UUID user, UUID pathId) {
         PathSummary summary = catalog.paths(List.of(pathId)).stream().findFirst()
                 .orElseThrow(ApiException::notFound);
         StudentPath path = paths.of(user, List.of(summary)).getFirst();
-        boolean enrolled = path.path().enrollment() != null;
-        if (!enrolled && !journeys.includes(user, pathId)) {
-            throw new ApiException(HttpStatus.UNPROCESSABLE_CONTENT, "NOT_ENROLLED",
-                    "Comece a trilha antes de abrir uma lição dela.");
+        if (path.path().enrollment() == null) {
+            if (!journeys.includes(user, pathId)) {
+                throw new ApiException(HttpStatus.UNPROCESSABLE_CONTENT, "NOT_ENROLLED",
+                        "Comece a trilha antes de abrir uma lição dela.");
+            }
+            paths.insert(user, pathId);
         }
-        boolean open = path.lessons().stream()
+        return path;
+    }
+
+    @Transactional
+    public void open(UUID user, UUID pathId, UUID lessonId) {
+        boolean open = enter(user, pathId).lessons().stream()
                 .anyMatch(node -> node.id().equals(lessonId) && node.state() != LessonState.LOCKED);
         if (!open) {
             throw new ApiException(HttpStatus.UNPROCESSABLE_CONTENT, "LESSON_LOCKED",
                     "Esta lição ainda está bloqueada. Conclua antes as que ela exige.");
-        }
-        if (!enrolled) {
-            paths.insert(user, pathId);
         }
         records.opened(user, lessonId);
     }

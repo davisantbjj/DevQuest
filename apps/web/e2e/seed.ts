@@ -45,8 +45,10 @@ const QUESTIONS = [
   },
 ];
 
-/** Uma trilha no ar com duas lições, dentro de uma jornada. */
-export async function seedJourney(admin: Page, code: string) {
+const TWO_LESSONS = [{ title: "Primeiros passos", lessons: ["Caixas com nome", "Fazendo contas"] }];
+
+/** Uma trilha no ar, dentro de uma jornada. */
+export async function seedJourney(admin: Page, code: string, modules = TWO_LESSONS) {
   const area = await send<Created>(admin, "POST", "/areas", {
     slug: `area-${code}`,
     title: `Área ${code}`,
@@ -59,27 +61,29 @@ export async function seedJourney(admin: Page, code: string) {
     difficulty: "BEGINNER",
     prerequisitePathIds: [],
   });
-  const module = await send<Created>(admin, "POST", `/learning-paths/${path.id}/modules`, { title: "Primeiros passos" });
-  const unit = await send<Created>(admin, "POST", `/modules/${module.id}/units`, { title: "Valores" });
-  for (const title of ["Caixas com nome", "Fazendo contas"]) {
-    const lesson = await send<{ versions: Created[] }>(admin, "POST", `/units/${unit.id}/lessons`, { title });
-    const version = `/lesson-versions/${lesson.versions[0]!.id}`;
-    await send(admin, "PUT", version, {
-      lockVersion: 0,
-      title,
-      objective: "Guardar um valor e usar depois.",
-      estimatedMinutes: 5,
-      xpReward: 20,
-      content: [
-        { type: "TEXT", markdown: "Uma **variável** é uma caixa com nome. Você guarda um valor e usa depois." },
-        { type: "CODE", language: "java", code: "int idade = 20;" },
-      ],
-      references: [],
-      questions: QUESTIONS,
-    });
-    await send(admin, "POST", `${version}/submission`, {});
-    for (let stage = 0; stage < 2; stage++) await send(admin, "POST", `${version}/reviews`, { decision: "APPROVED" });
-    await send(admin, "POST", `${version}/publication`, {});
+  for (const module of modules) {
+    const { id: moduleId } = await send<Created>(admin, "POST", `/learning-paths/${path.id}/modules`, { title: module.title });
+    const unit = await send<Created>(admin, "POST", `/modules/${moduleId}/units`, { title: "Valores" });
+    for (const title of module.lessons) {
+      const lesson = await send<{ versions: Created[] }>(admin, "POST", `/units/${unit.id}/lessons`, { title });
+      const version = `/lesson-versions/${lesson.versions[0]!.id}`;
+      await send(admin, "PUT", version, {
+        lockVersion: 0,
+        title,
+        objective: "Guardar um valor e usar depois.",
+        estimatedMinutes: 5,
+        xpReward: 20,
+        content: [
+          { type: "TEXT", markdown: "Uma **variável** é uma caixa com nome. Você guarda um valor e usa depois." },
+          { type: "CODE", language: "java", code: "int idade = 20;" },
+        ],
+        references: [],
+        questions: QUESTIONS,
+      });
+      await send(admin, "POST", `${version}/submission`, {});
+      for (let stage = 0; stage < 2; stage++) await send(admin, "POST", `${version}/reviews`, { decision: "APPROVED" });
+      await send(admin, "POST", `${version}/publication`, {});
+    }
   }
   await send(admin, "PUT", `/learning-paths/${path.id}/status`, { status: "PUBLISHED" });
   await send(admin, "POST", "/journeys", {

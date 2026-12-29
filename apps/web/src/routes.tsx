@@ -24,11 +24,14 @@ import { STAFF } from "./session/session.ts";
 import { StartPage } from "./StartPage.tsx";
 import { AchievementsPage } from "./study/AchievementsPage.tsx";
 import { HistoryPage } from "./study/HistoryPage.tsx";
+import { SkillsPage as StudentSkillsPage } from "./study/SkillsPage.tsx";
 
-/** Baixadas só por quem abre uma lição ou a revisão: o Markdown pesa e o visitante não precisa dele. */
+/** Baixadas só por quem abre uma lição, a revisão ou um teste: o Markdown pesa e o visitante não precisa dele. */
 const LessonPage = lazy(async () => ({ default: (await import("./panel/LessonPage.tsx")).LessonPage }));
 const ReviewPage = lazy(async () => ({ default: (await import("./study/ReviewPage.tsx")).ReviewPage }));
 const StudyPage = lazy(async () => ({ default: (await import("./study/StudyPage.tsx")).StudyPage }));
+const AssessmentPage = lazy(async () => ({ default: (await import("./study/AssessmentPage.tsx")).AssessmentPage }));
+const ModuleTestPage = lazy(async () => ({ default: (await import("./study/ModuleTestPage.tsx")).ModuleTestPage }));
 
 const later = (page: ReactNode) => <Suspense fallback={<p className="p-6 text-muted">Carregando…</p>}>{page}</Suspense>;
 
@@ -53,6 +56,9 @@ export const routes: RouteObject[] = [
           { path: "/inicio", element: <StartPage /> },
           { path: "/licoes/:lessonId", element: later(<StudyPage />) },
           { path: "/revisao", element: later(<ReviewPage />) },
+          { path: "/nivelamento", element: later(<AssessmentPage />) },
+          { path: "/modulos/:moduleId/teste", element: later(<ModuleTestPage />) },
+          { path: "/desempenho", element: <StudentSkillsPage /> },
           { path: "/historico", element: <HistoryPage /> },
           { path: "/conquistas", element: <AchievementsPage /> },
           { path: "/perfil", element: <ProfilePage /> },

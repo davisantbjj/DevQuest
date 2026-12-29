@@ -5,6 +5,14 @@ import { Icon } from "../ui/Icon.tsx";
 import { LogoMark } from "../ui/Logo.tsx";
 import { duration } from "./catalog.ts";
 
+const STATES: Record<LessonNode["state"], string> = {
+  LOCKED: "Bloqueada",
+  AVAILABLE: "Disponível",
+  IN_PROGRESS: "Em andamento",
+  SKIPPED: "Dispensada",
+  COMPLETED: "Concluída",
+};
+
 type LessonRowProps = { lesson: LessonNode; current: boolean };
 
 /** Uma lição no mapa do aluno. A atual ganha destaque e o botão; as outras já abertas são um link. */
@@ -20,7 +28,7 @@ export function LessonRow({ lesson, current }: LessonRowProps) {
           <div className="min-w-0">
             <p className="text-lg leading-snug font-bold break-words">{lesson.title}</p>
             <p className="text-sm font-medium">
-              {started ? "Em andamento" : "Disponível"} · {time}
+              {STATES[lesson.state]} · {time}
             </p>
           </div>
         </div>
@@ -38,7 +46,7 @@ export function LessonRow({ lesson, current }: LessonRowProps) {
         <div className="min-w-0">
           <p className="font-bold break-words">{lesson.title}</p>
           <p className="text-sm break-words">
-            Bloqueada · {time}
+            {STATES.LOCKED} · {time}
             {missing.length > 0 && ` · Conclua antes: ${missing.join(", ")}`}
           </p>
         </div>
@@ -48,7 +56,7 @@ export function LessonRow({ lesson, current }: LessonRowProps) {
   const done = lesson.state === "COMPLETED";
   return (
     <div
-      className={`relative flex items-center gap-4 rounded-xl border-[3px] px-4 py-3 ${done ? "border-accent bg-success-soft" : "border-primary-edge"}`}
+      className={`relative flex items-center gap-4 rounded-xl border-[3px] px-4 py-3 ${done ? "border-accent bg-success-soft" : lesson.state === "SKIPPED" ? "border-line" : "border-primary-edge"}`}
     >
       <Icon name={done ? "correct" : "lesson"} className={`size-7 ${done ? "text-accent" : ""}`} />
       <div className="min-w-0">
@@ -59,7 +67,7 @@ export function LessonRow({ lesson, current }: LessonRowProps) {
           {lesson.title}
         </Link>
         <p className="text-sm text-muted">
-          {done ? "Concluída" : lesson.state === "IN_PROGRESS" ? "Em andamento" : "Disponível"} · {time}
+          {STATES[lesson.state]} · {time}
           {lesson.bestScore !== null && ` · Melhor nota: ${lesson.bestScore}%`}
         </p>
       </div>

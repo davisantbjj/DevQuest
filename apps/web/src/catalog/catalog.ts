@@ -4,6 +4,7 @@ import { api, ApiError, unwrap } from "../api.ts";
 import type { IconName } from "../ui/Icon.tsx";
 
 export type PathSummary = components["schemas"]["PathSummary"];
+export type EnrollmentState = components["schemas"]["EnrollmentState"];
 export type Level = PathSummary["difficulty"];
 export type PathFilters = NonNullable<operations["listPaths"]["parameters"]["query"]>;
 
@@ -77,6 +78,12 @@ export function count(amount: number, one: string, many: string): string {
 export function pathSize(path: PathSummary): string {
   if (path.lessonCount === 0) return "Lições em breve";
   return `${count(path.lessonCount, "lição", "lições")}, ${duration(path.estimatedMinutes)}`;
+}
+
+/** Quanto da trilha já foi. A dispensada também conta para terminar, mas não é a mesma coisa que concluir. */
+export function pathProgress({ completedLessons, skippedLessons }: EnrollmentState, lessonCount: number): string {
+  const done = `${completedLessons} de ${count(lessonCount, "lição concluída", "lições concluídas")}`;
+  return skippedLessons > 0 ? `${done}, ${count(skippedLessons, "dispensada", "dispensadas")}` : done;
 }
 
 export function duration(minutes: number): string {

@@ -1,5 +1,7 @@
 package br.com.devquest.progress;
 
-/** Quem abriu a lição tem uma destas; quem nunca abriu, nenhuma. */
-record LessonProgress(boolean completed, Integer bestScore) {
+import br.com.devquest.content.Catalog.LessonState;
+
+/** Quem abriu a lição, ou foi dispensado dela, tem uma destas. */
+record LessonProgress(LessonState state, Integer bestScore) {
 }

@@ -559,7 +559,7 @@ export interface paths {
         put?: never;
         /**
          * Entrega o teste e recebe o resultado
-         * @description Uma tentativa por questão, sem dica. O gabarito não é mostrado.
+         * @description Uma tentativa por questão, sem dica. O gabarito não é mostrado. Repetir as mesmas respostas devolve o mesmo resultado.
          */
         post: operations["submitPlacementTest"];
         delete?: never;
@@ -1502,6 +1502,9 @@ export interface components {
             /** @enum {string} */
             status: "ACTIVE" | "COMPLETED";
             completedLessons: number;
+            /** @description Dispensadas pelo nivelamento ou pelo teste do módulo, e ainda não concluídas. */
+            skippedLessons: number;
+            /** @description Conta as lições concluídas e as dispensadas. */
             progressPercent: number;
         };
         PathPage: {
@@ -1587,6 +1590,7 @@ export interface components {
             /** Format: uuid */
             moduleId: string;
             moduleTitle: string;
+            pathSlug: string;
             questions: components["schemas"]["StudentQuestion"][];
             passingScore: number;
             /** Format: date-time */
@@ -1644,6 +1648,11 @@ export interface components {
             finishedAt: string;
             /** Format: date-time */
             acceptedAt: string | null;
+            /**
+             * Format: date-time
+             * @description Quando dá para refazer. São 7 dias, ou na hora para quem não respondeu nada.
+             */
+            retryAvailableAt: string;
         };
         PathLevel: {
             /** Format: uuid */
@@ -1653,8 +1662,10 @@ export interface components {
             level: "BEGINNER" | "BASIC" | "INTERMEDIATE" | "ADVANCED";
             masteredModules: number;
             totalModules: number;
-            /** @description Onde começar. Nulo quando o aluno domina a trilha inteira. */
+            /** @description Onde começar. Nulo quando o aluno domina a trilha inteira, ou quando ela não tem lições no ar. */
             suggestedModule: components["schemas"]["ModuleRef"] | null;
+            /** @description O módulo sugerido e os anteriores, em ordem. São todos, se o aluno domina a trilha inteira. */
+            startOptions: components["schemas"]["ModuleRef"][];
         };
         ModuleRef: {
             /** Format: uuid */

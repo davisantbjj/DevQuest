@@ -807,6 +807,7 @@ paths:
       - NOT_ENROLLED
       - PLACEMENT_COOLDOWN
       - MODULE_ALREADY_DONE
+      - NO_PUBLISHED_QUESTIONS
       responses:
         '200':
           description: Sucesso
@@ -860,7 +861,8 @@ paths:
       - Estudo
       summary: Entrega o teste e recebe o resultado
       x-part: 10
-      description: Uma tentativa por questão, sem dica. O gabarito não é mostrado.
+      description: Uma tentativa por questão, sem dica. O gabarito não é mostrado. Repetir as mesmas respostas devolve o
+        mesmo resultado.
       parameters:
       - name: testId
         in: path
@@ -3049,13 +3051,18 @@ components:
           - COMPLETED
         completedLessons:
           type: integer
+        skippedLessons:
+          type: integer
+          description: Dispensadas pelo nivelamento ou pelo teste do módulo, e ainda não concluídas.
         progressPercent:
           type: integer
           minimum: 0
           maximum: 100
+          description: Conta as lições concluídas e as dispensadas.
       required:
       - status
       - completedLessons
+      - skippedLessons
       - progressPercent
     PathPage:
       type: object
@@ -3277,6 +3284,8 @@ components:
           format: uuid
         moduleTitle:
           type: string
+        pathSlug:
+          type: string
         questions:
           type: array
           items:
@@ -3292,6 +3301,7 @@ components:
       - id
       - moduleId
       - moduleTitle
+      - pathSlug
       - questions
       - passingScore
       - startedAt
@@ -3436,12 +3446,17 @@ components:
           - string
           - 'null'
           format: date-time
+        retryAvailableAt:
+          type: string
+          format: date-time
+          description: Quando dá para refazer. São 7 dias, ou na hora para quem não respondeu nada.
       required:
       - overallLevel
       - paths
       - suggestedJourney
       - finishedAt
       - acceptedAt
+      - retryAvailableAt
     PathLevel:
       type: object
       properties:
@@ -3465,7 +3480,12 @@ components:
           anyOf:
           - $ref: '#/components/schemas/ModuleRef'
           - type: 'null'
-          description: Onde começar. Nulo quando o aluno domina a trilha inteira.
+          description: Onde começar. Nulo quando o aluno domina a trilha inteira, ou quando ela não tem lições no ar.
+        startOptions:
+          type: array
+          items:
+            $ref: '#/components/schemas/ModuleRef'
+          description: O módulo sugerido e os anteriores, em ordem. São todos, se o aluno domina a trilha inteira.
       required:
       - pathId
       - title
@@ -3473,6 +3493,7 @@ components:
       - masteredModules
       - totalModules
       - suggestedModule
+      - startOptions
     ModuleRef:
       type: object
       properties:

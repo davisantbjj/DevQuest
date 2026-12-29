@@ -1,4 +1,4 @@
-import { Outlet } from "react-router";
+import { Outlet, useNavigate } from "react-router";
 import { LogoutButton } from "../session/LogoutButton.tsx";
 import { useSession } from "../session/session.ts";
 import { Button } from "../ui/Button.tsx";
@@ -14,7 +14,10 @@ export function RequireProfile() {
 }
 
 function OnboardingPage({ name }: { name: string }) {
-  const { mutate, error, isPending } = useSaveProfile();
+  const navigate = useNavigate();
+  const { mutate, error, isPending } = useSaveProfile(({ startingPoint }) => {
+    if (startingPoint === "LEVEL_ASSESSMENT") void navigate("/nivelamento", { replace: true });
+  });
   return (
     <Page title={`Boas-vindas, ${name.split(" ")[0]}!`} actions={<LogoutButton />}>
       <p>Conte um pouco sobre você para o DevQuest saber por onde começar. Dá para mudar tudo depois, no perfil.</p>

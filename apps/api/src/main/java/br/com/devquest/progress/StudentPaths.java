@@ -22,7 +22,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 /** As trilhas com o progresso de um aluno. */
 @Service
-class StudentPaths {
+public class StudentPaths {
 
     private final JdbcClient jdbc;
     private final Catalog catalog;
@@ -37,21 +37,29 @@ class StudentPaths {
      * @param finished não falta nada para estudar
      * @param nextLesson null se não falta nenhuma
      */
-    record StudentPath(PathSummary path, List<LessonNode> lessons, boolean finished, LessonNode nextLesson) {
+    public record StudentPath(PathSummary path, List<LessonNode> lessons, boolean finished, LessonNode nextLesson) {
 
         int completedLessons() {
-            return (int) lessons.stream().filter(node -> node.state() == LessonState.COMPLETED).count();
+            return count(LessonState.COMPLETED);
+        }
+
+        int skippedLessons() {
+            return count(LessonState.SKIPPED);
+        }
+
+        private int count(LessonState state) {
+            return (int) lessons.stream().filter(node -> node.state() == state).count();
         }
     }
 
-    record Enrollment(PathSummary path, Instant startedAt, Instant completedAt, LessonNode nextLesson) {
+    public record Enrollment(PathSummary path, Instant startedAt, Instant completedAt, LessonNode nextLesson) {
     }
 
     private record Enrolled(EnrollmentStatus status, Instant startedAt, Instant completedAt) {
     }
 
     /** Na mesma ordem em que as trilhas foram recebidas. */
-    List<StudentPath> of(UUID user, List<PathSummary> paths) {
+    public List<StudentPath> of(UUID user, List<PathSummary> paths) {
         Map<UUID, Enrolled> enrolled = enrolled(user);
         Map<UUID, LessonProgress> progress = progress(user);
         Map<UUID, List<PathLesson>> lessons = catalog.lessons(paths.stream().map(PathSummary::id).toList()).stream()
@@ -66,12 +74,13 @@ class StudentPaths {
             StudentPath result = new StudentPath(path, nodes, finished, next);
             return own == null ? result : new StudentPath(path.with(new EnrollmentState(
                     finished ? EnrollmentStatus.COMPLETED : EnrollmentStatus.ACTIVE, result.completedLessons(),
-                    percent(result.completedLessons(), nodes.size()))), nodes, finished, next);
+                    result.skippedLessons(),
+                    percent(result.completedLessons() + result.skippedLessons(), nodes.size()))), nodes, finished, next);
         }).toList();
     }
 
     /** A começada por último vem primeiro. Uma trilha fora do ar some daqui, e o progresso continua guardado. */
-    List<Enrollment> enrollments(UUID user) {
+    public List<Enrollment> enrollments(UUID user) {
         Map<UUID, Enrolled> enrolled = enrolled(user);
         Map<UUID, StudentPath> paths = of(user, catalog.paths(enrolled.keySet())).stream()
                 .collect(Collectors.toMap(path -> path.path().id(), path -> path));
@@ -127,7 +136,7 @@ class StudentPaths {
                 .param("user", user)
                 .query(row -> {
                     result.put(row.getObject("lesson_id", UUID.class), new LessonProgress(
-                            "COMPLETED".equals(row.getString("status")), row.getObject("best_score", Integer.class)));
+                            LessonState.valueOf(row.getString("status")), row.getObject("best_score", Integer.class)));
                 });
         return result;
     }

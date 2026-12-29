@@ -14,6 +14,9 @@ export type MyJourney = Schemas["MyJourney"];
 export type CompletionResult = Schemas["CompletionResult"];
 export type Stats = Schemas["Stats"];
 export type Achievement = Schemas["Achievement"];
+export type Dashboard = Schemas["Dashboard"];
+export type Enrollment = Schemas["Enrollment"];
+export type SkillProgress = Schemas["SkillProgress"];
 export type Mission = Schemas["Mission"];
 export type ReviewQueue = Schemas["ReviewQueue"];
 export type ReviewAttemptRequest = Schemas["ReviewAttemptRequest"];
@@ -21,10 +24,20 @@ export type ReviewResult = Schemas["ReviewResult"];
 
 const STUDY_KEY = "study";
 
-export function useEnrollments() {
+const DASHBOARD_KEY = [STUDY_KEY, "dashboard"];
+
+/** Tudo o que o início mostra. */
+export function useDashboard() {
   return useQuery({
-    queryKey: [STUDY_KEY, "enrollments"],
-    queryFn: ({ signal }) => unwrap(api.GET("/me/enrollments", { signal })),
+    queryKey: DASHBOARD_KEY,
+    queryFn: ({ signal }) => unwrap(api.GET("/me/dashboard", { signal })),
+  });
+}
+
+export function useSkills() {
+  return useQuery({
+    queryKey: [STUDY_KEY, "skills"],
+    queryFn: ({ signal }) => unwrap(api.GET("/me/skills", { signal })),
   });
 }
 
@@ -64,25 +77,6 @@ export function useAchievements() {
   });
 }
 
-const MISSIONS_KEY = [STUDY_KEY, "missions"];
-const REVIEWS_KEY = [STUDY_KEY, "reviews"];
-
-export function useMissions() {
-  return useQuery({
-    queryKey: MISSIONS_KEY,
-    queryFn: ({ signal }) => unwrap(api.GET("/me/missions", { signal })),
-  });
-}
-
-/** Quantas questões estão no dia de revisar. */
-export function useReviewsDue() {
-  return useQuery({
-    queryKey: [...REVIEWS_KEY, "due"],
-    queryFn: async ({ signal }) =>
-      (await unwrap(api.GET("/me/reviews", { params: { query: { limit: 1 } }, signal }))).dueTotal,
-  });
-}
-
 /** Uma rodada de revisão. Enquanto a pessoa responde, a lista fica parada; buscar de novo começa outra rodada. */
 export function useReviewRound() {
   return useQuery({
@@ -98,7 +92,7 @@ export function useAnswerReview() {
   return useMutation({
     mutationFn: (body: ReviewAttemptRequest) => unwrap(api.POST("/me/reviews/attempts", { body })),
     onSuccess: () => {
-      for (const queryKey of [STATS_KEY, MISSIONS_KEY, REVIEWS_KEY, [STUDY_KEY, "achievements"]]) {
+      for (const queryKey of [STATS_KEY, DASHBOARD_KEY, [STUDY_KEY, "achievements"]]) {
         void client.invalidateQueries({ queryKey });
       }
     },
@@ -115,12 +109,12 @@ export function useHistory(page: number) {
 }
 
 /** O estado das lições aparece no catálogo e no estudo; depois de uma mudança, os dois buscam de novo. */
-function useRefreshProgress() {
+export function useRefreshProgress() {
   const client = useQueryClient();
   return () =>
     Promise.all([
       client.invalidateQueries({ queryKey: [CATALOG_KEY] }),
-      client.invalidateQueries({ queryKey: [STUDY_KEY, "enrollments"] }),
+      client.invalidateQueries({ queryKey: DASHBOARD_KEY }),
       client.invalidateQueries({ queryKey: [STUDY_KEY, "journey"] }),
     ]);
 }
@@ -171,7 +165,6 @@ export function useComplete(session: LessonSession) {
       // Sem esperar: o resultado aparece na hora.
       void client.invalidateQueries({ queryKey: [STUDY_KEY, "history"] });
       void client.invalidateQueries({ queryKey: [STUDY_KEY, "achievements"] });
-      void client.invalidateQueries({ queryKey: MISSIONS_KEY });
       void refresh();
     },
   });
