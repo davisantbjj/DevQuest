@@ -44,6 +44,7 @@ class UserIdentity <<user_identities>> {
 }
 class StudentProfile <<student_profiles>> {
   universityCourse: String [0..1]
+  startingPoint: StartingPoint
   experienceLevel: Level
   goals: List<String>
   priorKnowledge: List<String>
@@ -75,6 +76,11 @@ enum ConsentDocument #line:D97706;header:FEF3C7 {
 }
 enum Provider #line:D97706;header:FEF3C7 {
   GOOGLE
+}
+enum StartingPoint #line:D97706;header:FEF3C7 {
+  FROM_SCRATCH
+  LEVEL_ASSESSMENT
+  CHOOSE_PATHS
 }
 enum Level #line:D97706;header:FEF3C7 {
   BEGINNER

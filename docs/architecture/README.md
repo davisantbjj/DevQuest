@@ -42,9 +42,32 @@ Todo pedido que altera dados devolve o cookie `XSRF-TOKEN` no cabeçalho `X-XSRF
 `SecurityConfig` exige login em tudo o que não está na lista de endereços livres, e um papel da equipe em `/api/v1/admin/**`. Cada operação do painel ainda precisa do próprio `@PreAuthorize`, com os papéis de `x-roles` no contrato.
 
 - **Senha:** Argon2id. O banco nunca vê a senha.
-- **Link de confirmação:** vale 24 horas e uma vez só, e o banco guarda apenas o hash. O token vai depois do `#`, parte do endereço que não chega a nenhum servidor nem ao log. A tela pede um clique, porque antivírus de e-mail abrem os links sozinhos.
-- **Quem tem conta:** cadastro, reenvio e login respondem igual para e-mail conhecido e desconhecido. Só o dono do e-mail é avisado.
+- **Links por e-mail:** o de confirmação vale 24 horas e o de nova senha, 30 minutos. Cada um funciona uma vez só, e o banco guarda apenas o hash. O token vai depois do `#`, parte do endereço que não chega a nenhum servidor nem ao log. A confirmação pede um clique, porque antivírus de e-mail abrem os links sozinhos.
+- **Quem tem conta:** cadastro, reenvio, recuperação de senha e login respondem igual para e-mail conhecido e desconhecido. Só o dono do e-mail é avisado.
 - **E-mails:** saem depois da transação e fora do pedido. Se o envio falhar, o log registra e a pessoa pede outro link. Os textos não repetem o nome digitado, para que ninguém use o cadastro para mandar recados a terceiros.
+
+- **Nova senha:** a troca encerra todas as sessões e avisa o dono por e-mail. Também confirma uma conta pendente, porque abrir o link prova que o e-mail é da pessoa, e cria a primeira senha de quem só usa o Google.
+
+### Login com Google
+
+O login acontece no servidor (`GoogleLogin`), com `state`, `nonce` e PKCE. O id_token tem assinatura, emissor, destinatário e validade conferidos, e os tokens do Google são descartados. A volta usa um endereço fixo, montado com `WEB_URL`. Os testes usam um Google simulado (`FakeGoogle`).
+
+| Situação de quem chega pelo Google | O que acontece |
+|---|---|
+| Conta já ligada | Entra, mesmo que o e-mail do Google tenha mudado |
+| Mesmo e-mail, conta confirmada | Liga o Google, mantém a senha e avisa por e-mail |
+| Mesmo e-mail, conta não confirmada | Liga o Google e apaga senha, nome e aceites do cadastro, que pode ter sido feito por outra pessoa |
+| Mesmo e-mail, mas ligado a outro Google | Recusa |
+| E-mail novo | Cria a conta ativa e sem senha |
+| E-mail que o Google não confirmou, ou conta bloqueada | Recusa |
+
+`Sessions.open` é o único lugar que troca a sessão no login. A troca automática do Spring fica desligada, porque as duas juntas fariam o código antigo ser reaproveitado.
+
+### Primeiro acesso
+
+Depois do login, a tela pede o aceite dos termos, se houver versão nova, e a configuração inicial, uma vez só. O painel exige os termos, mas não a configuração. A pessoa escolhe entre começar do zero, descobrir o nível ou escolher as trilhas; a resposta fica em `student_profiles.starting_point`, e o teste de nível chega na parte 10. Os códigos de objetivos e assuntos ficam em `apps/web/src/profile/options.ts`: os textos podem mudar, os códigos não.
+
+### Limites
 
 | Limite | Antes da primeira espera |
 |---|---|

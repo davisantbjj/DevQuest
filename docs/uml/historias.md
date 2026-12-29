@@ -26,7 +26,7 @@ São 66 histórias: 47 antes (MVP, partes 0 a 13) e 19 depois. O primeiro númer
 |---|---|---|---|
 | 2.1 | Como visitante, quero entrar com Google | Conta com o mesmo e-mail confirmado é vinculada; se o e-mail local não estava confirmado, a senha antiga é apagada | RF02 |
 | 2.2 | Como aluno, quero recuperar minha senha | O link vale 30 minutos; a troca encerra todas as sessões | RF02 |
-| 2.3 | Como aluno novo, quero informar curso, nível, objetivos e tempo de estudo | Pergunta se quer começar do zero ou escolher trilhas; dá para pular o curso; o fuso vem do navegador; a tela aparece uma vez | RF03 |
+| 2.3 | Como aluno novo, quero informar curso, nível, objetivos e tempo de estudo | Pergunta se quer começar do zero, descobrir o nível ou escolher trilhas; dá para pular o curso; o fuso vem do navegador; a tela aparece uma vez | RF03 |
 | 2.4 | Como aluno, quero editar meu perfil e sair de todos os aparelhos | A mudança de fuso vale para os próximos dias, sem reescrever a sequência | RF04 |
 | 2.5 | Como aluno, quero aceitar a nova versão dos termos quando ela mudar | O app pede o aceite no próximo acesso; versão e data ficam registradas | RF01 |
 
