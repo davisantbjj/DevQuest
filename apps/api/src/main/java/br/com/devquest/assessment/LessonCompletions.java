@@ -8,6 +8,7 @@ import br.com.devquest.content.StudyLessons;
 import br.com.devquest.content.StudyLessons.StudyLesson;
 import br.com.devquest.content.StudyLessons.Titles;
 import br.com.devquest.gamification.Achievements.Achievement;
+import br.com.devquest.gamification.Missions.Mission;
 import br.com.devquest.gamification.Rewards;
 import br.com.devquest.gamification.Rewards.LessonCompletion;
 import br.com.devquest.gamification.Rewards.Milestones;
@@ -45,9 +46,9 @@ class LessonCompletions {
         this.rewards = rewards;
     }
 
-    /** As missões (parte 9) já estão no contrato, ainda sem novidades para contar. */
+    /** @param xpEarned só o que a lição rendeu; o das missões vem em completedMissions */
     record CompletionResult(int score, boolean firstCompletion, int xpEarned, List<XpEntry> xpBreakdown, Stats stats,
-            boolean leveledUp, List<Achievement> unlockedAchievements, List<Object> completedMissions,
+            boolean leveledUp, List<Achievement> unlockedAchievements, List<Mission> completedMissions,
             boolean pathCompleted, LessonNode nextLesson) {
     }
 
@@ -60,7 +61,7 @@ class LessonCompletions {
     private record Completed(UUID id, UUID lessonId, UUID lessonVersionId, int score, Instant completedAt) {
     }
 
-    /** Tudo ou nada: passagem, progresso, trilha, XP, sequência e conquistas. Repetir o pedido só lê o que já foi gravado. */
+    /** Tudo ou nada: passagem, progresso, trilha, XP, sequência, missões e conquistas. Repetir só lê o gravado. */
     @Transactional
     public CompletionResult complete(UUID user, UUID id) {
         Session session = sessions.find(user, id, " FOR UPDATE");
@@ -129,6 +130,6 @@ class LessonCompletions {
         Milestones milestones = rewards.milestones(user, at);
         return new CompletionResult(score, outcome.first(), xp.stream().mapToInt(XpEntry::amount).sum(), xp,
                 rewards.stats(user, Instant.now()), milestones.leveledUp(), milestones.achievements(),
-                List.of(), outcome.pathCompleted(), outcome.next());
+                milestones.missions(), outcome.pathCompleted(), outcome.next());
     }
 }

@@ -52,6 +52,8 @@ function LevelBar({ stats: { totalXp, xpForCurrentLevel, xpForNextLevel } }: { s
 }
 
 function streakTip({ currentStreak, studiedToday }: Stats): string {
-  if (currentStreak === 0) return "Conclua uma lição hoje para começar uma sequência.";
-  return studiedToday ? "Você já estudou hoje. Volte amanhã!" : "Conclua uma lição hoje para manter a sequência.";
+  if (currentStreak === 0) return "Conclua uma lição ou revise 5 questões hoje para começar uma sequência.";
+  return studiedToday
+    ? "Você já estudou hoje. Volte amanhã!"
+    : "Conclua uma lição ou revise 5 questões hoje para manter a sequência.";
 }

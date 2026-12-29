@@ -1,6 +1,7 @@
 package br.com.devquest.gamification;
 
 import br.com.devquest.gamification.Achievements.Achievement;
+import br.com.devquest.gamification.Missions.Mission;
 import br.com.devquest.gamification.Rewards.Stats;
 import java.time.Instant;
 import java.util.List;
@@ -30,5 +31,10 @@ class GamificationController {
     @GetMapping("/me/achievements")
     List<Achievement> achievements(Authentication user) {
         return achievements.list(UUID.fromString(user.getName()), Instant.now());
+    }
+
+    @GetMapping("/me/missions")
+    List<Mission> missions(Authentication user) {
+        return rewards.missions(UUID.fromString(user.getName()), Instant.now());
     }
 }

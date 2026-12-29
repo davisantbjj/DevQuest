@@ -11,6 +11,8 @@ import org.springframework.stereotype.Service;
 @Service
 class Streaks {
 
+    private static final int REVIEWS_FOR_A_DAY = 5;
+
     private final JdbcClient jdbc;
     private final StudentTimezones timezones;
 
@@ -21,25 +23,49 @@ class Streaks {
 
     /** O dia do aluno naquele momento. */
     LocalDate day(UUID user, Instant at) {
-        return at.atZone(timezones.of(user)).toLocalDate();
+        return timezones.day(user, at);
     }
 
     Streak of(UUID user) {
         return read(user, "");
     }
 
-    /** Uma lição concluída, nova ou refeita, conta o dia. Segura a linha do aluno até o fim da transação. */
+    /**
+     * Segura a linha do aluno até o fim da transação. Tudo o que rende XP ou conta o dia começa por aqui, para dois
+     * pedidos simultâneos esperarem um pelo outro em vez de se travarem.
+     */
+    void hold(UUID user) {
+        jdbc.sql("INSERT INTO student_stats (user_id) VALUES (:user) ON CONFLICT DO NOTHING").param("user", user).update();
+        read(user, " FOR UPDATE");
+    }
+
+    /** Uma lição concluída, nova ou refeita, conta o dia. */
     void lessonCompleted(UUID user, Instant at) {
         LocalDate day = day(user, at);
-        jdbc.sql("""
-                        INSERT INTO daily_activity AS d (user_id, activity_date, lessons_completed)
-                        VALUES (:user, :day, 1)
-                        ON CONFLICT (user_id, activity_date) DO UPDATE SET lessons_completed = d.lessons_completed + 1""")
+        count(user, day, "lessons_completed");
+        studied(user, day);
+    }
+
+    /** O dia só conta a partir da quinta questão revisada. */
+    void reviewDone(UUID user, Instant at) {
+        LocalDate day = day(user, at);
+        if (count(user, day, "reviews_done") >= REVIEWS_FOR_A_DAY) {
+            studied(user, day);
+        }
+    }
+
+    private int count(UUID user, LocalDate day, String activity) {
+        return jdbc.sql("""
+                        INSERT INTO daily_activity AS d (user_id, activity_date, %1$s) VALUES (:user, :day, 1)
+                        ON CONFLICT (user_id, activity_date) DO UPDATE SET %1$s = d.%1$s + 1
+                        RETURNING %1$s""".formatted(activity))
                 .param("user", user)
                 .param("day", day)
-                .update();
-        jdbc.sql("INSERT INTO student_stats (user_id) VALUES (:user) ON CONFLICT DO NOTHING").param("user", user).update();
-        Streak streak = read(user, " FOR UPDATE").studied(day);
+                .query(Integer.class).single();
+    }
+
+    private void studied(UUID user, LocalDate day) {
+        Streak streak = of(user).studied(day);
         jdbc.sql("""
                         UPDATE student_stats
                         SET current_streak = :current, longest_streak = :longest, last_activity_date = :day

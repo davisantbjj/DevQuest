@@ -742,7 +742,7 @@ export interface paths {
         };
         /**
          * Missões do dia e da semana
-         * @description Cria as missões do período na primeira consulta ou atividade do aluno.
+         * @description Cria as missões do período na primeira consulta ou atividade do aluno e entrega o que já foi cumprido. O dia e a semana seguem o fuso do perfil. A missão diária de revisão só existe quando há questões para cumpri-la.
          */
         get: operations["listMissions"];
         put?: never;
@@ -760,7 +760,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Questões a revisar hoje */
+        /**
+         * Questões a revisar hoje
+         * @description Da mais atrasada para a mais nova, na versão que está no ar. Não traz dica nem tentativas, porque cada questão tem uma resposta por vez que volta.
+         */
         get: operations["getReviewQueue"];
         put?: never;
         post?: never;
@@ -779,7 +782,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Responde uma questão da revisão */
+        /**
+         * Responde uma questão da revisão
+         * @description Certa ou errada, a resposta traz a solução e marca a próxima data. Acertos levam a 3, 7, 14 e 30 dias; um erro volta para o dia seguinte.
+         */
         post: operations["answerReview"];
         delete?: never;
         options?: never;
@@ -1853,6 +1859,7 @@ export interface components {
         CompletionResult: {
             score: number;
             firstCompletion: boolean;
+            /** @description Só o que a lição rendeu. O XP de cada missão cumprida vem em completedMissions. */
             xpEarned: number;
             xpBreakdown: components["schemas"]["XpEntry"][];
             stats: components["schemas"]["Stats"];
@@ -1899,10 +1906,14 @@ export interface components {
             title: string;
             /** @enum {string} */
             period: "DAILY" | "WEEKLY";
+            /** @description Nunca passa de target. */
             progress: number;
             target: number;
             xpReward: number;
-            /** Format: date-time */
+            /**
+             * Format: date-time
+             * @description Quando o dia ou a semana do aluno vira.
+             */
             endsAt: string;
             /** Format: date-time */
             completedAt: string | null;
@@ -1937,6 +1948,7 @@ export interface components {
             mastered: boolean;
         };
         ReviewQueue: {
+            /** @description Todas as do dia, mesmo as que não couberam em questions. */
             dueTotal: number;
             questions: components["schemas"]["StudentQuestion"][];
         };

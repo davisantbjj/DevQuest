@@ -2,26 +2,34 @@ package br.com.devquest.assessment;
 
 import br.com.devquest.gamification.StudyTotals;
 import br.com.devquest.progress.LessonRecords;
+import java.time.LocalDate;
 import java.util.UUID;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
 
-/** Conta o que o aluno já estudou, para as conquistas. */
+/** Conta o que o aluno já estudou, para as conquistas e as missões. */
 @Service
 class StudyRecord implements StudyTotals {
 
     private final JdbcClient jdbc;
     private final LessonRecords records;
+    private final ReviewItems reviews;
 
-    StudyRecord(JdbcClient jdbc, LessonRecords records) {
+    StudyRecord(JdbcClient jdbc, LessonRecords records, ReviewItems reviews) {
         this.jdbc = jdbc;
         this.records = records;
+        this.reviews = reviews;
     }
 
     @Override
     public Totals of(UUID user) {
         return new Totals(records.completedLessons(user), perfectLessons(user), records.completedPaths(user),
                 masteredSkills(user));
+    }
+
+    @Override
+    public int reviewsDue(UUID user, LocalDate today) {
+        return reviews.due(user, today).size();
     }
 
     /** A mesma regra do bônus de XP: só a primeira passagem conta, e uma lição sem questões não mostra acerto. */

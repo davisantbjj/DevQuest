@@ -1,9 +1,10 @@
 package br.com.devquest.gamification;
 
+import java.time.LocalDate;
 import java.util.UUID;
 
 /**
- * O que o aluno já estudou, para medir as conquistas. Quem responde é assessment, que conhece as passagens; assim, este
+ * O que o aluno já estudou, para medir as conquistas e as missões. Quem responde é assessment, que conhece as passagens; assim, este
  * módulo não depende dele.
  */
 public interface StudyTotals {
@@ -18,4 +19,7 @@ public interface StudyTotals {
     }
 
     Totals of(UUID user);
+
+    /** Quantas questões o aluno tem para revisar neste dia. */
+    int reviewsDue(UUID user, LocalDate today);
 }

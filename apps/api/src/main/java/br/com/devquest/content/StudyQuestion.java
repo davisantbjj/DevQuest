@@ -42,6 +42,11 @@ public final class StudyQuestion {
         return id;
     }
 
+    /** Igual em todas as versões da questão. */
+    public UUID key() {
+        return question.questionKey();
+    }
+
     public int position() {
         return position;
     }

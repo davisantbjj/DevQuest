@@ -80,7 +80,9 @@ class LessonCompletionTest {
                 .andExpect(jsonPath("$.firstCompletion").value(true))
                 .andExpect(jsonPath("$.xpEarned").value(20))
                 .andExpect(jsonPath("$.xpBreakdown[*].source", contains("LESSON")))
-                .andExpect(jsonPath("$.stats.totalXp").value(20))
+                .andExpect(jsonPath("$.stats.totalXp").value(25))
+                .andExpect(jsonPath("$.completedMissions[*].title", contains("Conclua 1 lição hoje")))
+                .andExpect(jsonPath("$.completedMissions[0].xpReward").value(5))
                 .andExpect(jsonPath("$.pathCompleted").value(false))
                 .andExpect(jsonPath("$.nextLesson.title").value("B"))
                 .andExpect(jsonPath("$.nextLesson.state").value("AVAILABLE")));
@@ -100,7 +102,8 @@ class LessonCompletionTest {
                 .andExpect(jsonPath("$.xpEarned").value(0))
                 .andExpect(jsonPath("$.xpBreakdown").isEmpty())
                 .andExpect(jsonPath("$.pathCompleted").value(false))
-                .andExpect(jsonPath("$.stats.totalXp").value(20));
+                .andExpect(jsonPath("$.completedMissions").isEmpty())
+                .andExpect(jsonPath("$.stats.totalXp").value(25));
         solve(lesson, true);
         study.read("/learning-paths/" + path.slug(), student)
                 .andExpect(jsonPath("$.modules[0].units[0].lessons[0].bestScore").value(100));
@@ -121,7 +124,7 @@ class LessonCompletionTest {
         study.study(enrolled(List.of(), "Leitura").lessons().get(0), student)
                 .andExpect(jsonPath("$.score").value(100))
                 .andExpect(jsonPath("$.xpEarned").value(20))
-                .andExpect(jsonPath("$.stats.totalXp").value(50));
+                .andExpect(jsonPath("$.stats.totalXp").value(55));
     }
 
     @Test
@@ -145,7 +148,7 @@ class LessonCompletionTest {
                 .<Callable<String>>mapToObj(i -> () -> LessonFlow.body(
                         study.complete(session, student).andExpect(status().isOk()))).toList());
         assertThat(bodies).hasSize(10).containsOnly(bodies.getFirst());
-        study.read("/me/gamification", student).andExpect(jsonPath("$.totalXp").value(20));
+        study.read("/me/gamification", student).andExpect(jsonPath("$.totalXp").value(25));
         assertThat(ledger(session)).containsExactly(20);
     }
 
@@ -165,7 +168,7 @@ class LessonCompletionTest {
                 () -> JsonPath.read(LessonFlow.body(study.complete(c, student)), "$.pathCompleted"),
                 () -> JsonPath.read(LessonFlow.body(study.complete(d, student)), "$.pathCompleted")));
         assertThat(finished).containsExactlyInAnyOrder(true, false);
-        study.read("/me/gamification", student).andExpect(jsonPath("$.totalXp").value(40));
+        study.read("/me/gamification", student).andExpect(jsonPath("$.totalXp").value(45));
         assertThat(jdbc.sql("""
                         SELECT count(*) FROM student_stats s WHERE total_xp <>
                           (SELECT sum(amount) FROM xp_transactions x WHERE x.user_id = s.user_id)""")
