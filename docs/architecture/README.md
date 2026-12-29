@@ -110,6 +110,22 @@ O administrador pode fazer tudo. Fora do rascunho, um gatilho do banco impede mu
 - **Markdown:** a API recusa HTML, imagem no meio do texto e links que não sejam http, https ou mailto. A tela também nunca interpreta HTML. São duas barreiras independentes.
 - **Uma tela só:** `LessonView` desenha a lição na prévia e, na parte 6, para o aluno.
 
+### Questões
+
+As questões fazem parte da versão: são salvas com o rascunho, congelam com ele e são copiadas para a versão seguinte. `body` guarda o que o aluno pode ver, e `answer_key`, o gabarito. O gabarito e a explicação só podem sair da API depois da resposta.
+
+| Formato | `body` | `answer_key` |
+|---|---|---|
+| `SINGLE_CHOICE`, `MULTIPLE_CHOICE` | Alternativas | As certas e o comentário de cada uma |
+| `FILL_BLANK` | Texto com `{{1}}`, `{{2}}`… | Respostas aceitas em cada lacuna |
+| `ORDER_BLOCKS` | Blocos | Uma ou mais ordens aceitas |
+
+- **Duas cobranças:** `QuestionRules.mismatches` recusa o salvamento de um gabarito sem sentido, como uma alternativa certa que não existe (`ANSWER_KEY_INVALID`). `QuestionRules.missing` só cobra o que falta escrever ao enviar para revisão. A dica, os comentários e as habilidades são opcionais, e uma lição pode não ter questões.
+- **`question_key`:** é o mesmo em todas as versões da questão, e nenhuma outra lição pode usá-lo. O histórico e a revisão do aluno vão seguir esse código.
+- **Correção:** `Grader` não usa banco nem rede. Nas lacunas, ignora espaços sobrando e aspas curvas do teclado do celular; maiúsculas contam, a não ser que o editor diga o contrário. Ao ordenar, trocar entre si dois blocos iguais não é erro. Em um erro, só comenta as alternativas erradas que foram marcadas, para não entregar o gabarito.
+- **Embaralhar:** o banco guarda os blocos na ordem certa. A parte 6 precisa embaralhá-los antes de enviar ao aluno.
+- **Uma tela só:** os componentes de `AnswerField` servem à prévia e, na parte 6, ao aluno.
+
 ### Imagens
 
 PNG, JPEG ou WebP de até 2 MB, reconhecidos pelos primeiros bytes do arquivo. Ficam na pasta `ASSETS_DIR` (no Docker, o volume `asset-data`), que precisa entrar no backup junto com o banco. Quando houver nuvem, só `AssetStore` muda. A equipe vê todas; o aluno, só as que estão em uma versão que já foi ao ar.

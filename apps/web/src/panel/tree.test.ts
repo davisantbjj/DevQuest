@@ -1,6 +1,7 @@
 import { expect, test } from "vitest";
 import type { AdminPath } from "./panel.ts";
-import { dropPosition, type Modules, move, placeLesson, placeUnit, stepLesson, stepUnit } from "./tree.ts";
+import { move } from "../move.ts";
+import { dropPosition, type Modules, placeLesson, placeUnit, stepLesson, stepUnit } from "./tree.ts";
 import { toSlug } from "./slug.ts";
 
 const unit = (id: string) => ({ id, title: id, lessons: [] });

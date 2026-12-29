@@ -12,3 +12,9 @@ export const LANGUAGES: Record<string, string> = {
   json: "JSON",
   yaml: "YAML",
 };
+
+/** Uma linguagem fora da lista, vinda de outro lugar, continua disponível. */
+export function languageOptions(current: string) {
+  const extra = current in LANGUAGES ? {} : { [current]: current };
+  return Object.entries({ ...LANGUAGES, ...extra }).map(([value, label]) => ({ value, label }));
+}

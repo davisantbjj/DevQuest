@@ -1,16 +1,15 @@
 import { useId, useState } from "react";
 import { ApiError } from "../api.ts";
-import { LANGUAGES } from "../lesson/languages.ts";
+import { languageOptions } from "../lesson/languages.ts";
 import { SelectField, TextField } from "../ui/fields.tsx";
 import { fieldError } from "../ui/Form.tsx";
 import { Notice } from "../ui/Notice.tsx";
 import { SmallButton } from "../ui/SmallButton.tsx";
 import { TextArea } from "../ui/TextArea.tsx";
-import { BLOCK_NAMES, type DraftBlock } from "./draft.ts";
+import { BLOCK_NAMES, type DraftBlock, MARKDOWN_HINT } from "./draft.ts";
 import { useUploadImage } from "./lessons.ts";
 
 const MAX_IMAGE_BYTES = 2 * 1024 * 1024;
-const MARKDOWN_HINT = "Aceita Markdown: **negrito**, *itálico*, `código`, listas, tabelas e [links](https://…).";
 const TONE_OPTIONS = [
   { value: "TIP", label: "Dica" },
   { value: "INFO", label: "Saiba mais" },
@@ -138,12 +137,6 @@ function Fields({ block, lessonId, autoFocus, error, onChange }: BlockEditorProp
         </>
       );
   }
-}
-
-/** Uma linguagem fora da lista, vinda de outro lugar, continua disponível. */
-function languageOptions(current: string) {
-  const extra = current in LANGUAGES ? {} : { [current]: current };
-  return Object.entries({ ...LANGUAGES, ...extra }).map(([value, label]) => ({ value, label }));
 }
 
 type CaptionFieldProps = Pick<BlockEditorProps, "error" | "onChange"> & {

@@ -9,6 +9,7 @@ export type AdminArea = Schemas["AdminArea"];
 export type AdminJourney = Schemas["AdminJourney"];
 export type AdminPath = Schemas["AdminPath"];
 export type AdminLesson = Schemas["AdminLesson"];
+export type Skill = Schemas["Skill"];
 export type Status = AdminPath["status"];
 export type VersionStatus = Schemas["VersionSummary"]["status"];
 
@@ -44,6 +45,13 @@ export function useAdminAreas() {
   return useQuery({
     queryKey: [PANEL_KEY, "areas"],
     queryFn: ({ signal }) => unwrap(api.GET("/admin/areas", { signal })),
+  });
+}
+
+export function useSkills() {
+  return useQuery({
+    queryKey: [PANEL_KEY, "skills"],
+    queryFn: ({ signal }) => unwrap(api.GET("/admin/skills", { signal })),
   });
 }
 
@@ -86,6 +94,17 @@ export function useSaveArea(id: string | undefined) {
         id ? api.PUT("/admin/areas/{id}", { params: { path: { id } }, body }) : api.POST("/admin/areas", { body }),
       ),
     onSuccess: refresh,
+  });
+}
+
+export function useSaveSkill(id: string | undefined) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (body: Schemas["SkillInput"]) =>
+      unwrap(
+        id ? api.PUT("/admin/skills/{id}", { params: { path: { id } }, body }) : api.POST("/admin/skills", { body }),
+      ),
+    onSuccess: () => client.invalidateQueries({ queryKey: [PANEL_KEY, "skills"] }),
   });
 }
 

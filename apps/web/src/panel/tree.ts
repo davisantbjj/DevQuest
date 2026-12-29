@@ -3,12 +3,6 @@ import type { AdminPath } from "./panel.ts";
 export type Modules = AdminPath["modules"];
 type Unit = Modules[number]["units"][number];
 
-export function move<T>(items: readonly T[], from: number, to: number): T[] {
-  const result = [...items];
-  result.splice(to, 0, ...result.splice(from, 1));
-  return result;
-}
-
 export function findUnit(modules: Modules, id: string): { module: number; unit: number } | null {
   for (const [module, { units }] of modules.entries()) {
     const unit = units.findIndex((item) => item.id === id);

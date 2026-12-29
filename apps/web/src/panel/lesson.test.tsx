@@ -4,6 +4,7 @@ import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { createQueryClient } from "../query-client.ts";
 import { routes } from "../routes.tsx";
+import type { AdminQuestion } from "./questions.ts";
 
 const user = (...roles: string[]) => ({
   id: "7b0c1a52-5c0c-4a39-9f0e-0f3c0a5b7f11",
@@ -77,6 +78,7 @@ beforeEach(() => {
   handlers = {
     "GET /me": () => Response.json(user("CONTENT_EDITOR")),
     "GET /admin/learning-paths": () => Response.json([]),
+    "GET /admin/skills": () => Response.json([{ id: "s1", code: "tipos", name: "Tipos", areaId: "a1" }]),
     "GET /admin/lesson-versions/v1": () => Response.json(VERSION),
   };
   vi.stubGlobal(
@@ -181,6 +183,110 @@ test("sair com mudanças não salvas pede confirmação", async () => {
   await screen.findByRole("alertdialog");
   press("Sair sem salvar");
   await waitFor(() => expect(router.state.location.pathname).toBe("/painel/revisao"));
+});
+
+const addQuestion = (name: string) =>
+  fireEvent.click(within(screen.getByRole("group", { name: "Acrescentar questão" })).getByRole("button", { name }));
+
+test("escreve os quatro formatos com o gabarito junto de cada item", async () => {
+  const save = vi.fn<Handler>((body) => Response.json({ ...VERSION, ...(body as object), lockVersion: 4 }));
+  handlers["PUT /admin/lesson-versions/v1"] = save;
+  open("/painel/licoes/v1");
+  await screen.findByLabelText("Título");
+
+  addQuestion("Uma resposta certa");
+  expect(screen.getByLabelText("Pergunta")).toHaveFocus();
+  type("Pergunta", "Qual guarda um número?");
+  type("Alternativa 1", "`int`");
+  type("Alternativa 2", "`String`");
+  type("Comentário da alternativa 2 (opcional)", "Guarda texto.");
+  press("Remover alternativa 3");
+  fireEvent.click(screen.getByLabelText("A alternativa 2 está certa"));
+  fireEvent.click(screen.getByLabelText("A alternativa 1 está certa"));
+  type("Dica (opcional)", "Pense no tipo.");
+  type("Explicação", "`int` guarda inteiros.");
+  await screen.findByLabelText("Habilidades (opcional)");
+  type("Habilidades (opcional)", "s1");
+  // A dica e o comentário aparecem na prévia, e a resposta pode ser experimentada.
+  expect(await preview().findByText("Pense no tipo.")).toBeInTheDocument();
+  expect(preview().getByText("Guarda texto.")).toBeInTheDocument();
+  expect(preview().getByText("Tipos")).toBeInTheDocument();
+  fireEvent.click(preview().getByRole("radio", { name: "String" }));
+  expect(preview().getByRole("radio", { name: "String" })).toBeChecked();
+  press("Remover questão 1");
+  press("Desfazer a remoção da questão");
+
+  addQuestion("Preencher lacunas");
+  type("Texto com lacunas", "int {{1}} = 0;");
+  type("Respostas aceitas na lacuna 1", "x\ny");
+  expect(await preview().findByLabelText("Lacuna 1")).toBeInTheDocument();
+
+  addQuestion("Ordenar blocos");
+  type("Bloco de ordenar 1", "Primeiro");
+  type("Bloco de ordenar 2", "Segundo");
+  press("Remover bloco de ordenar 3");
+  press("Aceitar também outra ordem");
+  const other = within(screen.getByRole("group", { name: "Outra ordem aceita 1" }));
+  fireEvent.click(other.getByRole("button", { name: "Subir Segundo" }));
+  addQuestion("Várias respostas certas");
+
+  press("Salvar rascunho");
+  await waitFor(() => expect(save).toHaveBeenCalledOnce());
+  const { questions } = save.mock.calls[0]![0] as { questions: AdminQuestion[] };
+  const ids = questions.map(({ body }) =>
+    ("options" in body ? body.options : "blocks" in body ? body.blocks : body.blanks).map((item) => item.id),
+  );
+  const [single = [], , order = []] = ids;
+  expect(questions).toMatchObject([
+    {
+      type: "SINGLE_CHOICE",
+      prompt: "Qual guarda um número?",
+      hint: "Pense no tipo.",
+      skillIds: ["s1"],
+      body: { options: [{ content: "`int`" }, { content: "`String`" }] },
+      answerKey: {
+        correctOptionIds: [single[0]],
+        feedbackByOption: { [single[1]!]: "Guarda texto." },
+      },
+    },
+    { type: "FILL_BLANK", hint: null, answerKey: { blanks: { "1": { accepted: ["x", "y"], caseSensitive: true } } } },
+    {
+      type: "ORDER_BLOCKS",
+      answerKey: {
+        acceptedOrders: [
+          [order[0], order[1]],
+          [order[1], order[0]],
+        ],
+      },
+    },
+    { type: "MULTIPLE_CHOICE", answerKey: { correctOptionIds: [] } },
+  ]);
+});
+
+test("o que falta no gabarito aparece na questão e recebe o foco", async () => {
+  handlers["PUT /admin/lesson-versions/v1"] = (body) => Response.json({ ...VERSION, ...(body as object) });
+  handlers["POST /admin/lesson-versions/v1/submission"] = () =>
+    problem(422, "VERSION_INCOMPLETE", {
+      detail: "Falta preencher algumas coisas.",
+      errors: [
+        { field: "questions[0].answerKey.correctOptionIds", message: "Marque a resposta certa." },
+        { field: "questions[1].answerKey.blanks[1].accepted", message: "Escreva ao menos uma resposta certa." },
+      ],
+    });
+  open("/painel/licoes/v1");
+  await screen.findByLabelText("Título");
+  addQuestion("Uma resposta certa");
+  addQuestion("Preencher lacunas");
+  type("Texto com lacunas", "{{1}}");
+  press("Enviar para revisão");
+  await waitFor(() => expect(screen.getByLabelText("A alternativa 1 está certa")).toHaveFocus());
+  expect(screen.getByText("Marque a resposta certa.")).toBeInTheDocument();
+  expect(screen.getByLabelText("Respostas aceitas na lacuna 1")).toHaveAccessibleDescription(
+    /Escreva ao menos uma resposta certa/,
+  );
+  // Com as questões trocadas de lugar, o erro apontaria para a errada.
+  press("Mover questão 2 para cima");
+  expect(screen.queryByText("Marque a resposta certa.")).toBeNull();
 });
 
 test("imagem grande demais nem sai do computador", async () => {

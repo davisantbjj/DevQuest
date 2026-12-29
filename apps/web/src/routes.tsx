@@ -16,6 +16,7 @@ import { JourneyFormPage, JourneysPage } from "./panel/JourneysPage.tsx";
 import { PathEditorPage } from "./panel/PathEditorPage.tsx";
 import { NewPathPage, PathsPage } from "./panel/PathsPage.tsx";
 import { ReviewQueuePage } from "./panel/ReviewQueuePage.tsx";
+import { SkillPage, SkillsPage } from "./panel/SkillsPage.tsx";
 import { RequireProfile } from "./profile/OnboardingPage.tsx";
 import { ProfilePage } from "./profile/ProfilePage.tsx";
 import { RequireSession } from "./session/RequireSession.tsx";
@@ -67,6 +68,9 @@ export const routes: RouteObject[] = [
       { path: "/painel/areas", element: <AreasPage /> },
       { path: "/painel/areas/nova", element: <AreaPage key="nova" /> },
       { path: "/painel/areas/:id", element: <AreaPage /> },
+      { path: "/painel/habilidades", element: <SkillsPage /> },
+      { path: "/painel/habilidades/nova", element: <SkillPage key="nova" /> },
+      { path: "/painel/habilidades/:id", element: <SkillPage /> },
       { path: "/painel/jornadas", element: <JourneysPage /> },
       { path: "/painel/jornadas/nova", element: <JourneyFormPage key="nova" /> },
       { path: "/painel/jornadas/:id", element: <JourneyFormPage /> },

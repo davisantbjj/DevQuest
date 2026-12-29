@@ -1208,7 +1208,7 @@ export interface paths {
         get: operations["adminGetVersion"];
         /**
          * Salva o rascunho inteiro
-         * @description O campo questions passa a ser aceito na parte 5; antes disso vem vazio.
+         * @description Um texto vazio é aceito e só é cobrado ao enviar para revisão. Um gabarito que não combina com a questão, como uma alternativa certa que não existe, é recusado com ANSWER_KEY_INVALID, e errors traz os campos.
          */
         put: operations["adminSaveVersion"];
         post?: never;
@@ -1727,22 +1727,26 @@ export interface components {
         };
         Option: {
             id: string;
+            /** @description Texto simples. Nas alternativas, um trecho entre crases é mostrado como código. */
             content: string;
         };
         ChoiceBody: {
+            /** @description Ao menos duas para enviar para revisão. */
             options: components["schemas"]["Option"][];
         };
-        /** @description Lacunas marcadas no template como {{id}}. */
+        /** @description Lacunas marcadas no template como {{1}}, cada uma com um número diferente. */
         BlankBody: {
             template: string;
+            /** @description Como em CodeBlock. Sem linguagem, ou com text, é um texto comum. */
             language?: string;
             blanks: {
                 id: string;
-                placeholder?: string;
             }[];
         };
         OrderBody: {
+            /** @description Ao menos dois para enviar para revisão. */
             blocks: components["schemas"]["Option"][];
+            /** @description Como em BlankBody. */
             language?: string;
         };
         /** @description Formato definido por type da questão. */
@@ -1761,6 +1765,7 @@ export interface components {
         Answer: components["schemas"]["ChoiceAnswer"] | components["schemas"]["BlankAnswer"] | components["schemas"]["OrderAnswer"];
         ChoiceKey: {
             correctOptionIds: string[];
+            /** @description O comentário de cada alternativa, que o aluno lê depois de responder. */
             feedbackByOption?: {
                 [key: string]: string;
             };
@@ -1768,6 +1773,7 @@ export interface components {
         BlankKey: {
             blanks: {
                 [key: string]: {
+                    /** @description Espaços nas pontas ou repetidos não contam na comparação. */
                     accepted: string[];
                     /** @default true */
                     caseSensitive: boolean;
@@ -1775,6 +1781,7 @@ export interface components {
             };
         };
         OrderKey: {
+            /** @description Cada ordem tem todos os blocos, uma vez cada. */
             acceptedOrders: string[][];
         };
         AnswerKey: components["schemas"]["ChoiceKey"] | components["schemas"]["BlankKey"] | components["schemas"]["OrderKey"];
@@ -2062,15 +2069,18 @@ export interface components {
         AdminQuestion: {
             /**
              * Format: uuid
-             * @description Nulo cria questão nova; repetir o valor preserva o histórico entre versões.
+             * @description É o mesmo em todas as versões da questão, e preserva o histórico do aluno. Em uma questão nova, pode vir nulo ou ser um código criado pela tela.
              */
             questionKey: string | null;
             /** @enum {string} */
             type: "SINGLE_CHOICE" | "MULTIPLE_CHOICE" | "FILL_BLANK" | "ORDER_BLOCKS";
+            /** @description Markdown, como em TextBlock. */
             prompt: string;
             body: components["schemas"]["QuestionBody"];
             answerKey: components["schemas"]["AnswerKey"];
+            /** @description Markdown. Aparece depois do primeiro erro. */
             hint: string | null;
+            /** @description Markdown. Obrigatória para enviar para revisão. */
             explanation: string;
             skillIds: string[];
         };
