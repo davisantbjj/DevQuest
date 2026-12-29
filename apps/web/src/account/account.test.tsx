@@ -59,6 +59,8 @@ beforeEach(() => {
   handlers = {
     "GET /me": () => problem(401, "UNAUTHENTICATED"),
     "GET /auth/providers": () => Response.json({ google: false }),
+    "GET /me/enrollments": () => Response.json([]),
+    "GET /me/journey": () => problem(404, "NO_ACTIVE_JOURNEY"),
   };
   vi.stubGlobal(
     "fetch",
@@ -260,7 +262,10 @@ test("quem entra pela primeira vez aceita os termos e responde às perguntas ant
     user = { ...user, pendingConsents: [] };
     return new Response(null, { status: 204 });
   });
-  const save = vi.fn<Handler>((body) => Response.json(body));
+  const save = vi.fn<Handler>((body) => {
+    user = { ...user, profile: body as object };
+    return Response.json(body);
+  });
   handlers["POST /me/consents"] = accept;
   handlers["PUT /me/profile"] = save;
   open("/inicio");
@@ -277,7 +282,7 @@ test("quem entra pela primeira vez aceita os termos e responde às perguntas ant
   press("Começar");
 
   await screen.findByRole("heading", { name: "Olá, Ana!" });
-  expect(screen.getByText(/Você quer descobrir seu nível/)).toBeVisible();
+  expect(await screen.findByText(/Você quer descobrir seu nível/)).toBeVisible();
   expect(save.mock.calls[0]![0]).toEqual({
     universityCourse: null,
     startingPoint: "LEVEL_ASSESSMENT",

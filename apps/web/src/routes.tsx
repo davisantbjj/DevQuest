@@ -1,4 +1,4 @@
-import { lazy, Suspense } from "react";
+import { lazy, type ReactNode, Suspense } from "react";
 import type { RouteObject } from "react-router";
 import { ConfirmEmailPage } from "./account/ConfirmEmailPage.tsx";
 import { ForgotPasswordPage } from "./account/ForgotPasswordPage.tsx";
@@ -23,8 +23,11 @@ import { RequireSession } from "./session/RequireSession.tsx";
 import { STAFF } from "./session/session.ts";
 import { StartPage } from "./StartPage.tsx";
 
-/** Baixado só por quem abre o editor: o Markdown pesa e o visitante não precisa dele. */
+/** Baixadas só por quem abre uma lição: o Markdown pesa e o visitante não precisa dele. */
 const LessonPage = lazy(async () => ({ default: (await import("./panel/LessonPage.tsx")).LessonPage }));
+const StudyPage = lazy(async () => ({ default: (await import("./study/StudyPage.tsx")).StudyPage }));
+
+const later = (page: ReactNode) => <Suspense fallback={<p className="p-6 text-muted">Carregando…</p>}>{page}</Suspense>;
 
 export const routes: RouteObject[] = [
   { path: "/", element: <HomePage /> },
@@ -45,6 +48,7 @@ export const routes: RouteObject[] = [
         element: <RequireProfile />,
         children: [
           { path: "/inicio", element: <StartPage /> },
+          { path: "/licoes/:lessonId", element: later(<StudyPage />) },
           { path: "/perfil", element: <ProfilePage /> },
         ],
       },
@@ -56,14 +60,7 @@ export const routes: RouteObject[] = [
       { path: "/painel", element: <PathsPage /> },
       { path: "/painel/trilhas/nova", element: <NewPathPage /> },
       { path: "/painel/trilhas/:id", element: <PathEditorPage /> },
-      {
-        path: "/painel/licoes/:id",
-        element: (
-          <Suspense fallback={<p className="p-6 text-muted">Carregando…</p>}>
-            <LessonPage />
-          </Suspense>
-        ),
-      },
+      { path: "/painel/licoes/:id", element: later(<LessonPage />) },
       { path: "/painel/revisao", element: <ReviewQueuePage /> },
       { path: "/painel/areas", element: <AreasPage /> },
       { path: "/painel/areas/nova", element: <AreaPage key="nova" /> },

@@ -8,24 +8,37 @@ type QuestionViewProps = {
   question: { type: QuestionType; prompt: string; body: QuestionBody };
   answer: Answer;
   onChange: (answer: Answer) => void;
+  heading?: "h2" | "h4";
+  /** Já respondida ou em correção: mostra a resposta sem deixar mudar. */
+  locked?: boolean;
   /** O que vem depois da resposta: a correção, para o aluno, ou o gabarito, no painel. */
   children?: ReactNode;
 };
 
 /** Uma questão como o aluno a vê. */
-export function QuestionView({ number, question, answer, onChange, children }: QuestionViewProps) {
+export function QuestionView({
+  number,
+  question,
+  answer,
+  onChange,
+  heading: Heading = "h4",
+  locked = false,
+  children,
+}: QuestionViewProps) {
   return (
     <section aria-label={`Questão ${number}`} className="min-w-0 space-y-4 rounded-lg border border-line p-4">
-      <h4 className="text-lg font-bold">Questão {number}</h4>
+      <Heading className="text-lg font-bold">Questão {number}</Heading>
       <Markdown>{question.prompt}</Markdown>
       <p className="text-sm text-muted">{INSTRUCTIONS[question.type]}</p>
-      <AnswerField
-        type={question.type}
-        body={question.body}
-        value={answer}
-        onChange={onChange}
-        label={`Resposta da questão ${number}`}
-      />
+      <fieldset disabled={locked} className="min-w-0">
+        <AnswerField
+          type={question.type}
+          body={question.body}
+          value={answer}
+          onChange={onChange}
+          label={`Resposta da questão ${number}`}
+        />
+      </fieldset>
       {children}
     </section>
   );

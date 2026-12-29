@@ -1,0 +1,146 @@
+import { useEffect, useRef, useState } from "react";
+import { Link, useParams } from "react-router";
+import { ApiError } from "../api.ts";
+import { count, isNotFound } from "../catalog/catalog.ts";
+import { LessonView } from "../lesson/LessonView.tsx";
+import { NotFoundPage } from "../NotFoundPage.tsx";
+import { Button, ButtonLink } from "../ui/Button.tsx";
+import { Loaded } from "../ui/Loaded.tsx";
+import { LogoMark } from "../ui/Logo.tsx";
+import { Page } from "../ui/Page.tsx";
+import { ProgressBar } from "../ui/ProgressBar.tsx";
+import { QuestionStep } from "./QuestionStep.tsx";
+import { type LessonSession, useLesson } from "./study.ts";
+
+/** A lição do aluno. Abrir a página já abre ou retoma a passagem. */
+export function StudyPage() {
+  const { lessonId = "" } = useParams();
+  const query = useLesson(lessonId);
+  if (query.data) return <Study key={query.data.id} session={query.data} />;
+  if (isNotFound(query.error)) return <NotFoundPage />;
+  const code = query.error instanceof ApiError ? query.error.code : "";
+  if (code === "LESSON_LOCKED" || code === "NOT_ENROLLED") {
+    return (
+      <Page title={code === "LESSON_LOCKED" ? "Esta lição está bloqueada" : "Comece a trilha primeiro"}>
+        <p>{query.error?.message}</p>
+        <ButtonLink to="/trilhas">Ver as trilhas</ButtonLink>
+      </Page>
+    );
+  }
+  return (
+    <Page title="Lição">
+      <Loaded query={query}>{() => null}</Loaded>
+    </Page>
+  );
+}
+
+const READING = -1;
+
+/** Etapas: a leitura, cada questão e o fim. Quem já respondeu algo volta para a primeira questão pendente. */
+function firstStep({ questions }: LessonSession): number {
+  return questions.some((question) => question.attempts > 0) ? nextPending(questions, 0) : READING;
+}
+
+function nextPending(questions: LessonSession["questions"], from: number): number {
+  const later = questions.findIndex((question, index) => index >= from && !question.resolved);
+  if (later >= 0) return later;
+  const earlier = questions.findIndex((question) => !question.resolved);
+  return earlier >= 0 ? earlier : questions.length;
+}
+
+function Study({ session }: { session: LessonSession }) {
+  const { questions } = session;
+  const [step, setStep] = useState(() => firstStep(session));
+  const content = useRef<HTMLElement>(null);
+  const shownStep = useRef(step);
+  const resolved = questions.filter((question) => question.resolved).length;
+  const question = questions[step];
+
+  useEffect(() => {
+    document.title = `${session.title} | DevQuest`;
+  }, [session.title]);
+
+  // Ao trocar de etapa, o leitor de tela e a rolagem vão para o começo dela.
+  useEffect(() => {
+    if (shownStep.current === step) return;
+    shownStep.current = step;
+    content.current?.focus({ preventScroll: true });
+    window.scrollTo?.(0, 0);
+  }, [step]);
+
+  return (
+    <div className="mx-auto min-h-dvh max-w-2xl px-6">
+      <header className="flex min-h-16 items-center gap-4 py-3">
+        <Link
+          to={`/trilhas/${session.pathSlug}`}
+          aria-label={`Sair da lição e voltar para ${session.pathTitle}`}
+          className="-ml-3 inline-flex size-11 shrink-0 items-center justify-center rounded-lg hover:bg-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+        >
+          <svg aria-hidden="true" viewBox="0 0 24 24" className="size-6" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round">
+            <path d="M5 5l14 14M19 5L5 19" />
+          </svg>
+        </Link>
+        {questions.length > 0 && (
+          <>
+            <ProgressBar
+              label="Progresso da lição"
+              value={resolved}
+              max={questions.length}
+              text={`${resolved} de ${count(questions.length, "questão resolvida", "questões resolvidas")}`}
+            />
+            <span aria-hidden="true" className="font-bold">
+              {resolved} de {questions.length}
+            </span>
+          </>
+        )}
+      </header>
+      <main ref={content} tabIndex={-1} className="space-y-6 py-6 outline-none">
+        {step === READING && (
+          <>
+            <LessonView heading="h1" lesson={session} />
+            <Button onClick={() => setStep(nextPending(questions, 0))}>
+              {questions.length === 0 ? "Terminei a leitura" : resolved > 0 ? "Voltar às questões" : "Ir para as questões"}
+            </Button>
+          </>
+        )}
+        {step !== READING && (
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h1 className="min-w-0 text-lg font-bold break-words">{session.title}</h1>
+            <Button variant="secondary" onClick={() => setStep(READING)}>
+              Rever a leitura
+            </Button>
+          </div>
+        )}
+        {question && (
+          <QuestionStep
+            key={question.id}
+            session={session}
+            question={question}
+            number={step + 1}
+            onContinue={() => setStep(nextPending(questions, step + 1))}
+          />
+        )}
+        {step === questions.length && <End session={session} />}
+      </main>
+    </div>
+  );
+}
+
+/** Concluir e ganhar XP chega na parte 7; até lá, a página diz o que já ficou guardado. */
+function End({ session }: { session: LessonSession }) {
+  return (
+    <section aria-labelledby="end-title" className="space-y-4 rounded-lg bg-brand p-6 text-on-brand">
+      <LogoMark className="size-16" />
+      <h2 id="end-title" className="text-2xl font-extrabold tracking-tight">
+        {session.questions.length > 0 ? "Você acertou todas as questões!" : "Leitura feita!"}
+      </h2>
+      <p>
+        {session.questions.length > 0 && "Suas respostas estão guardadas. "}
+        Marcar a lição como concluída e liberar a próxima ainda está sendo construído.
+      </p>
+      <ButtonLink to={`/trilhas/${session.pathSlug}`} variant="onBrand">
+        Voltar para a trilha
+      </ButtonLink>
+    </section>
+  );
+}
