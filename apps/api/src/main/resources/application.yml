@@ -10,10 +10,41 @@ spring:
       connection-timeout: 3000
   jackson:
     time-zone: UTC
+  mail:
+    host: ${SMTP_HOST:localhost}
+    port: ${SMTP_PORT:1025}
+    username: ${SMTP_USERNAME:}
+    password: ${SMTP_PASSWORD:}
+    properties:
+      mail.smtp.auth: ${SMTP_AUTH:false}
+      mail.smtp.starttls.enable: ${SMTP_STARTTLS:false}
+      mail.smtp.starttls.required: ${SMTP_STARTTLS:false}
+      # Sem limite de tempo, um servidor de e-mail parado prenderia a fila de envio.
+      mail.smtp.connectiontimeout: 5000
+      mail.smtp.timeout: 10000
+      mail.smtp.writetimeout: 10000
+  session:
+    # Tempo sem usar o site até precisar entrar de novo.
+    timeout: 30d
+    jdbc:
+      # As tabelas vêm da migração V01_1.
+      initialize-schema: never
+  task:
+    execution:
+      shutdown:
+        await-termination: true
+        await-termination-period: 20s
 
 server:
   forward-headers-strategy: native
   shutdown: graceful
+  servlet:
+    session:
+      cookie:
+        # O atributo Secure entra sozinho quando o pedido chega por HTTPS.
+        http-only: true
+        same-site: lax
+        max-age: 30d
 
 management:
   endpoints:
@@ -31,3 +62,16 @@ management:
       enabled: false
     db:
       enabled: true
+
+devquest:
+  # Endereço da tela, usado nos links dos e-mails.
+  web-url: ${WEB_URL:http://localhost:5173}
+  mail-from: ${MAIL_FROM:DevQuest <nao-responda@devquest.local>}
+  consents:
+    # Ao mudar uma versão, mude também em apps/web/src/legal/versions.ts.
+    terms-version: "0.1"
+    privacy-version: "0.1"
+  # Primeiro administrador. Vazio: nenhum é criado.
+  admin:
+    email: ${ADMIN_EMAIL:}
+    password: ${ADMIN_PASSWORD:}

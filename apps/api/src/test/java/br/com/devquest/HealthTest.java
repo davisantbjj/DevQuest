@@ -36,6 +36,6 @@ class HealthTest {
 
     @Test
     void naoExpoeOutrosEndpointsDoActuator() throws Exception {
-        mvc.perform(get("/api/actuator/env")).andExpect(status().isNotFound());
+        mvc.perform(get("/api/actuator/env")).andExpect(status().isUnauthorized());
     }
 }

@@ -3,8 +3,8 @@ info:
   title: DevQuest API
   version: 1.0.0-plano
   description: Contrato de partida do MVP. x-part indica a parte do plano que entrega o endpoint e x-roles, os papéis
-    aceitos. Todo POST, PUT, PATCH e DELETE exige o cabeçalho X-XSRF-TOKEN com o valor do cookie XSRF-TOKEN. Datas
-    em UTC.
+    aceitos. Todo POST, PUT, PATCH e DELETE exige o cabeçalho X-XSRF-TOKEN com o valor do cookie XSRF-TOKEN; sem
+    ele, a resposta é 403 com o código CSRF_INVALID. Datas em UTC.
 servers:
 - url: /api/v1
 security:
@@ -45,6 +45,8 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/RegisterRequest'
+      x-error-codes:
+      - CONSENT_OUTDATED
       responses:
         '202':
           description: Aceito

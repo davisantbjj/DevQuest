@@ -32,6 +32,11 @@ services:
       DB_NAME: ${POSTGRES_DB:-devquest}
       DB_USER: ${POSTGRES_USER:-devquest}
       DB_PASSWORD: ${POSTGRES_PASSWORD:-devquest}
+      SMTP_HOST: mail
+      SMTP_PORT: 1025
+      WEB_URL: http://localhost:${WEB_PORT:-3000}
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
       LOGGING_STRUCTURED_FORMAT_CONSOLE: ecs
     ports:
       - "127.0.0.1:${API_PORT:-8080}:8080"
