@@ -4,7 +4,7 @@ import { EMAIL, expectNoSidewaysScroll, NEEDS_ADMIN, signInAsAdmin } from "./pan
 import { seedJourney } from "./seed.ts";
 import { createStudent, signIn } from "./student.ts";
 
-test("segue a jornada, responde uma lição e retoma em outro aparelho", async ({ page, browser }) => {
+test("segue a jornada, retoma em outro aparelho, conclui a lição e ganha XP", async ({ page, browser }) => {
   test.skip(!EMAIL, NEEDS_ADMIN);
   test.slow();
   const code = randomUUID().slice(0, 8);
@@ -78,9 +78,24 @@ test("segue a jornada, responde uma lição e retoma em outro aparelho", async (
   await expect(other.getByRole("heading", { name: "Você acertou todas as questões!" })).toBeVisible();
   await expectNoSidewaysScroll(other);
 
+  // Errou a primeira das três questões: nota 66 e sem bônus.
+  await other.getByRole("button", { name: "Concluir a lição" }).click();
+  await expect(other.getByRole("heading", { name: "Lição concluída!" })).toBeVisible();
+  await expect(other.getByText("Nota 66%")).toBeVisible();
+  await expect(other.getByRole("list", { name: "XP ganho" }).getByRole("listitem")).toHaveText(["+20 XP · Lição concluída"]);
+  await expect(other.getByText("Próxima lição: Fazendo contas")).toBeVisible();
+  await expectNoSidewaysScroll(other);
+
   await other.getByRole("link", { name: "Voltar para a trilha" }).click();
-  await expect(other.getByRole("link", { name: "Continuar: Caixas com nome" })).toBeVisible();
-  await expect(other.getByText("Bloqueada · 5 min")).toBeVisible();
+  await expect(other.getByText("Concluída · 5 min · Melhor nota: 66%")).toBeVisible();
+  await expect(other.getByRole("link", { name: "Começar: Fazendo contas" })).toBeVisible();
+  await expectNoSidewaysScroll(other);
+
+  await other.getByRole("link", { name: "20 XP. Ver histórico" }).click();
+  const history = other.getByRole("list", { name: "Lições concluídas" }).getByRole("listitem");
+  await expect(history).toHaveCount(1);
+  await expect(history).toContainText("Caixas com nome");
+  await expect(history).toContainText("+20 XP");
   await expectNoSidewaysScroll(other);
   await otherContext.close();
 });

@@ -1,5 +1,5 @@
 import type { components } from "@devquest/api-contracts";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, ApiError, unwrap } from "../api.ts";
 import { CATALOG_KEY } from "../catalog/catalog.ts";
 import { useSession } from "../session/session.ts";
@@ -11,6 +11,8 @@ export type StudentQuestion = Schemas["StudentQuestion"];
 export type AttemptRequest = Schemas["AttemptRequest"];
 export type AttemptResult = Schemas["AttemptResult"];
 export type MyJourney = Schemas["MyJourney"];
+export type CompletionResult = Schemas["CompletionResult"];
+type Stats = Schemas["Stats"];
 
 const STUDY_KEY = "study";
 
@@ -35,6 +37,27 @@ export function useMyJourney() {
         throw error;
       }
     },
+  });
+}
+
+const STATS_KEY = [STUDY_KEY, "stats"];
+
+/** Só pergunta à API se houver alguém conectado. */
+export function useStats() {
+  const signedIn = Boolean(useSession().data?.user);
+  return useQuery({
+    queryKey: STATS_KEY,
+    enabled: signedIn,
+    queryFn: ({ signal }) => unwrap(api.GET("/me/gamification", { signal })),
+  });
+}
+
+/** page começa em 1. */
+export function useHistory(page: number) {
+  return useQuery({
+    queryKey: [STUDY_KEY, "history", page],
+    queryFn: ({ signal }) => unwrap(api.GET("/me/history", { params: { query: { page: page - 1 } }, signal })),
+    placeholderData: keepPreviousData,
   });
 }
 
@@ -83,8 +106,21 @@ export function useLesson(lessonId: string) {
   });
 }
 
-/** Se outra aba ou aparelho já resolveu a questão ou concluiu a lição, a tela busca a situação atual. */
-const OUT_OF_DATE = ["QUESTION_ALREADY_RESOLVED", "SESSION_COMPLETED"];
+/** Repetir o pedido, ou concluir o que outro aparelho já concluiu, devolve o mesmo resultado e não paga de novo. */
+export function useComplete(session: LessonSession) {
+  const client = useQueryClient();
+  const refresh = useRefreshProgress();
+  return useMutation({
+    mutationFn: () =>
+      unwrap(api.POST("/lesson-sessions/{sessionId}/completion", { params: { path: { sessionId: session.id } } })),
+    onSuccess: ({ stats }) => {
+      client.setQueryData<Stats>(STATS_KEY, stats);
+      // Sem esperar: o resultado aparece na hora.
+      void client.invalidateQueries({ queryKey: [STUDY_KEY, "history"] });
+      void refresh();
+    },
+  });
+}
 
 export function useAnswer(session: LessonSession) {
   const client = useQueryClient();
@@ -111,7 +147,8 @@ export function useAnswer(session: LessonSession) {
           },
       ),
     onError: async (error) => {
-      if (error instanceof ApiError && OUT_OF_DATE.includes(error.code)) {
+      // Outra aba ou aparelho já resolveu a questão: a tela busca a situação atual.
+      if (error instanceof ApiError && error.code === "QUESTION_ALREADY_RESOLVED") {
         await client.invalidateQueries({ queryKey: key });
       }
     },

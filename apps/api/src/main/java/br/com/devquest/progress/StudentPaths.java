@@ -121,16 +121,13 @@ class StudentPaths {
         return result;
     }
 
-    /** Vem das passagens pela lição. A parte 7 cria lesson_progress, um resumo, e só esta consulta muda. */
     private Map<UUID, LessonProgress> progress(UUID user) {
         Map<UUID, LessonProgress> result = new HashMap<>();
-        jdbc.sql("""
-                        SELECT lesson_id, bool_or(completed_at IS NOT NULL) AS completed, max(score) AS best_score
-                        FROM lesson_sessions WHERE user_id = :user GROUP BY lesson_id""")
+        jdbc.sql("SELECT lesson_id, status, best_score FROM lesson_progress WHERE user_id = :user")
                 .param("user", user)
                 .query(row -> {
                     result.put(row.getObject("lesson_id", UUID.class), new LessonProgress(
-                            row.getBoolean("completed"), row.getObject("best_score", Integer.class)));
+                            "COMPLETED".equals(row.getString("status")), row.getObject("best_score", Integer.class)));
                 });
         return result;
     }

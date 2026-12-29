@@ -1,4 +1,5 @@
 import { type ReactNode, useEffect, useRef, useState } from "react";
+import { ApiError } from "../api.ts";
 import { type Answer, emptyAnswer } from "../lesson/answers.ts";
 import { InlineCode } from "../lesson/InlineCode.tsx";
 import { Markdown } from "../lesson/Markdown.tsx";
@@ -16,10 +17,12 @@ type QuestionStepProps = {
   question: StudentQuestion;
   number: number;
   onContinue: () => void;
+  /** Outra aba ou aparelho já concluiu a lição. */
+  onAlreadyCompleted: () => void;
 };
 
 /** Uma questão por vez: responder, ver a correção na hora e, se errou, tentar de novo. */
-export function QuestionStep({ session, question, number, onContinue }: QuestionStepProps) {
+export function QuestionStep({ session, question, number, onContinue, onAlreadyCompleted }: QuestionStepProps) {
   const last = question.lastAttempt;
   const [answer, setAnswer] = useState<Answer>(() => last?.answer ?? emptyAnswer(question.body));
   const [problem, setProblem] = useState("");
@@ -43,7 +46,12 @@ export function QuestionStep({ session, question, number, onContinue }: Question
     if (!sent.current || !sameAnswer(sent.current.answer, answer)) {
       sent.current = { questionId: question.id, clientAttemptId: crypto.randomUUID(), answer };
     }
-    mutate(sent.current, { onSuccess: () => (sent.current = null) });
+    mutate(sent.current, {
+      onSuccess: () => (sent.current = null),
+      onError: (error) => {
+        if (error instanceof ApiError && error.code === "SESSION_COMPLETED") onAlreadyCompleted();
+      },
+    });
   };
 
   // Outro aparelho pode ter resolvido a questão: vale a resposta certa que está guardada.

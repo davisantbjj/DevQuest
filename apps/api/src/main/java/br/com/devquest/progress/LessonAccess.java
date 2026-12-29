@@ -11,23 +11,25 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-/** Decide se o aluno pode abrir uma lição. */
+/** Decide se o aluno pode abrir uma lição e registra que ele abriu. */
 @Service
 public class LessonAccess {
 
     private final Catalog catalog;
     private final StudentPaths paths;
     private final StudentJourneys journeys;
+    private final LessonRecords records;
 
-    LessonAccess(Catalog catalog, StudentPaths paths, StudentJourneys journeys) {
+    LessonAccess(Catalog catalog, StudentPaths paths, StudentJourneys journeys, LessonRecords records) {
         this.catalog = catalog;
         this.paths = paths;
         this.journeys = journeys;
+        this.records = records;
     }
 
     /** Uma trilha da jornada ativa começa sozinha; as outras, só quando o aluno pede. */
     @Transactional
-    public void require(UUID user, UUID pathId, UUID lessonId) {
+    public void open(UUID user, UUID pathId, UUID lessonId) {
         PathSummary summary = catalog.paths(List.of(pathId)).stream().findFirst()
                 .orElseThrow(ApiException::notFound);
         StudentPath path = paths.of(user, List.of(summary)).getFirst();
@@ -45,5 +47,6 @@ public class LessonAccess {
         if (!enrolled) {
             paths.insert(user, pathId);
         }
+        records.opened(user, lessonId);
     }
 }

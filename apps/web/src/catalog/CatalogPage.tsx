@@ -2,6 +2,7 @@ import { Link, useSearchParams } from "react-router";
 import { Button, TextLink } from "../ui/Button.tsx";
 import { SelectField, TextField } from "../ui/fields.tsx";
 import { Loaded } from "../ui/Loaded.tsx";
+import { pageFrom, Pages } from "../ui/Pages.tsx";
 import { count, type Level, LEVEL_NAMES, useAreas, useJourneys, usePaths } from "./catalog.ts";
 import { CatalogFrame } from "./CatalogFrame.tsx";
 import { PathCard } from "./PathCard.tsx";
@@ -53,7 +54,7 @@ function Paths() {
   const q = params.get("busca") ?? "";
   const area = params.get("area") ?? "";
   const level = params.get("nivel") ?? "";
-  const page = Math.max(1, Math.trunc(Number(params.get("pagina"))) || 1);
+  const page = pageFrom(params);
 
   const { data: areas = [] } = useAreas();
   // O endereço usa nomes legíveis; um valor desconhecido é ignorado.
@@ -134,19 +135,7 @@ function Paths() {
                 </li>
               ))}
             </ul>
-            {info.totalPages > 1 && (
-              <nav aria-label="Páginas" className="flex flex-wrap items-center gap-4">
-                <Button variant="secondary" pending={page <= 1} onClick={() => goTo(page - 1)}>
-                  Anterior
-                </Button>
-                <span>
-                  Página {page} de {info.totalPages}
-                </span>
-                <Button variant="secondary" pending={page >= info.totalPages} onClick={() => goTo(page + 1)}>
-                  Próxima
-                </Button>
-              </nav>
-            )}
+            <Pages page={page} totalPages={info.totalPages} onChange={goTo} />
           </>
         )}
       </Loaded>

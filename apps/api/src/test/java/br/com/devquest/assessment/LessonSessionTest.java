@@ -182,7 +182,7 @@ class LessonSessionTest {
                 .andExpect(jsonPath("$.lessonVersion").value(1))
                 .andExpect(jsonPath("$.title").value("A"));
         answer(session, JsonPath.read(opened, "$.questions[0].id"), RIGHT).andExpect(status().isOk());
-        study.complete(session);
+        study.complete(session, student).andExpect(status().isOk());
         study.open(lesson, student).andExpect(status().isCreated())
                 .andExpect(jsonPath("$.lessonVersion").value(2))
                 .andExpect(jsonPath("$.questions").isEmpty());
@@ -207,7 +207,8 @@ class LessonSessionTest {
                 .andExpect(status().isNotFound());
         study.read("/lesson-sessions/" + session).andExpect(status().isUnauthorized());
 
-        study.complete(session);
+        answer(session, question, RIGHT).andExpect(status().isOk());
+        study.complete(session, student).andExpect(status().isOk());
         answer(session, question, RIGHT).andExpect(status().isConflict())
                 .andExpect(jsonPath("$.code").value("SESSION_COMPLETED"));
     }
