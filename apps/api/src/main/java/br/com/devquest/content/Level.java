@@ -1,6 +1,6 @@
 package br.com.devquest.content;
 
-enum Level {
+public enum Level {
     BEGINNER,
     BASIC,
     INTERMEDIATE,

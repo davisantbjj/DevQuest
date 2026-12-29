@@ -18,7 +18,7 @@ import java.util.UUID;
  *
  * @param questionKey igual em todas as versões da mesma questão; quem cria a questão pode escolher
  */
-record Question(
+public record Question(
         UUID questionKey,
 
         @NotNull(message = CatalogText.REQUIRED_OPTION) Type type,
@@ -46,11 +46,11 @@ record Question(
     private static final String INVALID_ID = "Código inválido.";
     private static final String TOO_MANY = "Itens demais.";
 
-    Question {
+    public Question {
         hint = hint == null || hint.isBlank() ? null : hint;
     }
 
-    enum Type {
+    public enum Type {
         SINGLE_CHOICE,
         MULTIPLE_CHOICE,
         FILL_BLANK,
@@ -69,7 +69,7 @@ record Question(
             @JsonSubTypes.Type(ChoiceBody.class),
             @JsonSubTypes.Type(BlankBody.class),
             @JsonSubTypes.Type(OrderBody.class)})
-    sealed interface Body {
+    public sealed interface Body {
     }
 
     record ChoiceBody(
@@ -146,15 +146,17 @@ record Question(
             @JsonSubTypes.Type(ChoiceAnswer.class),
             @JsonSubTypes.Type(BlankAnswer.class),
             @JsonSubTypes.Type(OrderAnswer.class)})
-    sealed interface Answer {
+    public sealed interface Answer {
     }
 
-    record ChoiceAnswer(List<String> optionIds) implements Answer {
+    record ChoiceAnswer(@Size(max = 10, message = TOO_MANY) List<String> optionIds) implements Answer {
     }
 
-    record BlankAnswer(Map<String, String> blanks) implements Answer {
+    record BlankAnswer(
+            @Size(max = 20, message = TOO_MANY)
+            Map<String, @Size(max = 200, message = "Cada resposta pode ter até 200 letras.") String> blanks) implements Answer {
     }
 
-    record OrderAnswer(List<String> order) implements Answer {
+    record OrderAnswer(@Size(max = 20, message = TOO_MANY) List<String> order) implements Answer {
     }
 }

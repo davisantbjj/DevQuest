@@ -25,6 +25,11 @@ class Questions {
     }
 
     List<Question> of(UUID versionId) {
+        return stored(versionId).stream().map(StudyQuestion::question).toList();
+    }
+
+    /** As mesmas questões, com o código que as respostas do aluno guardam. */
+    List<StudyQuestion> stored(UUID versionId) {
         return jdbc.sql("""
                         SELECT q.*, ARRAY(SELECT s.id FROM question_skills qs JOIN skills s ON s.id = qs.skill_id
                           WHERE qs.question_id = q.id ORDER BY s.name, s.id) AS skill_ids
@@ -32,11 +37,12 @@ class Questions {
                 .param("version", versionId)
                 .query((row, number) -> {
                     Array skills = row.getArray("skill_ids");
-                    return new Question(row.getObject("question_key", UUID.class),
+                    Question question = new Question(row.getObject("question_key", UUID.class),
                             Question.Type.valueOf(row.getString("type")), row.getString("prompt"),
                             json.readValue(row.getString("body"), Question.Body.class),
                             json.readValue(row.getString("answer_key"), Question.Key.class), row.getString("hint"),
                             row.getString("explanation"), List.of((UUID[]) skills.getArray()));
+                    return new StudyQuestion(row.getObject("id", UUID.class), row.getInt("position"), question);
                 })
                 .list();
     }

@@ -31,6 +31,10 @@ public class ApiException extends RuntimeException {
                 List.of(new FieldProblem(field, message)));
     }
 
+    public static ApiException notFound() {
+        return new ApiException(HttpStatus.NOT_FOUND, "NOT_FOUND", "Este item não existe mais.");
+    }
+
     public HttpStatus status() {
         return status;
     }

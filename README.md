@@ -8,7 +8,8 @@ Já funcionam:
 - as contas (partes 1 e 2): cadastro, login com e-mail ou Google, recuperação de senha, papéis, configuração inicial e perfil;
 - o catálogo (parte 3): trilhas e jornadas públicas, e o painel para montar áreas, trilhas, módulos e unidades;
 - o editor de lições (parte 4): blocos de texto, código, imagem e destaque, com prévia, revisão, versões e publicação;
-- as questões (parte 5): quatro formatos, com gabarito, dica, comentários, explicação e habilidades.
+- as questões (parte 5): quatro formatos, com gabarito, dica, comentários, explicação e habilidades;
+- o estudo (parte 6): começar uma trilha ou jornada, ver o mapa, ler a lição, responder com correção na hora e retomar em qualquer aparelho. Concluir a lição, que libera a próxima, chega na parte 7.
 
 ## Rodar tudo
 
@@ -45,6 +46,10 @@ Na página da trilha, use **Nova lição** dentro de uma unidade e abra o títul
 Para corrigir uma lição que já está no ar, abra-a e use **Criar nova versão**: a atual continua valendo até a nova ser publicada.
 
 Nas cinco trilhas-piloto, use os endereços `logica`, `git`, `web`, `sql` e `java`. São os mesmos códigos do perfil do aluno, e cada um tem ícone próprio.
+
+### Estudar
+
+Entre com uma conta de aluno, abra uma trilha em `/trilhas` e use **Começar a trilha**. O **Início** mostra sempre o próximo passo.
 
 ### Ligar o login com Google
 

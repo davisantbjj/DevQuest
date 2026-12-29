@@ -16,17 +16,19 @@ const TONES = {
 
 type LessonViewProps = {
   lesson: Pick<Schemas["LessonSession"], "title" | "objective" | "estimatedMinutes" | "content" | "references">;
+  /** h1 quando a lição é a página inteira. */
+  heading?: "h1" | "h2";
   /** As questões, que vêm entre o conteúdo e as referências. */
   children?: ReactNode;
 };
 
 /** A lição como o aluno a vê. A prévia do painel e a tela de estudo usam este mesmo componente. */
-export function LessonView({ lesson, children }: LessonViewProps) {
+export function LessonView({ lesson, heading: Heading = "h2", children }: LessonViewProps) {
   const references = lesson.references.filter((reference) => reference.url);
   return (
     <article className="min-w-0 space-y-6">
       <header className="space-y-2">
-        <h2 className="text-2xl font-extrabold tracking-tight text-balance break-words">{lesson.title}</h2>
+        <Heading className="text-2xl font-extrabold tracking-tight text-balance break-words">{lesson.title}</Heading>
         <p className="text-sm text-muted">{duration(lesson.estimatedMinutes)}</p>
         {lesson.objective && <p className="text-lg break-words">{lesson.objective}</p>}
       </header>

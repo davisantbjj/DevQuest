@@ -1,25 +1,7 @@
 import { expect, type Page, test } from "@playwright/test";
 import { randomUUID } from "node:crypto";
-
-const MAIL_URL = process.env.E2E_MAIL_URL ?? "http://localhost:8025";
-const PASSWORD = "uma senha comprida";
-
-/** Lê o token do link no e-mail mais novo da caixa de testes (Mailpit). */
-async function newestLink(page: Page, email: string, expectedMessages: number): Promise<string> {
-  let text = "";
-  await expect(async () => {
-    const search = await page.request.get(`${MAIL_URL}/api/v1/search`, { params: { query: `to:"${email}"` } });
-    const { messages } = (await search.json()) as { messages: { ID: string }[] };
-    expect(messages).toHaveLength(expectedMessages);
-    const message = await page.request.get(`${MAIL_URL}/api/v1/message/${messages[0]!.ID}`);
-    text = ((await message.json()) as { Text: string }).Text;
-  }).toPass({ timeout: 10_000 });
-  return new URL(/https?:\/\/\S+/.exec(text)![0]).hash;
-}
-
-async function expectNoSidewaysScroll(page: Page) {
-  expect(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)).toBe(false);
-}
+import { expectNoSidewaysScroll } from "./panel.ts";
+import { newestLink, PASSWORD } from "./student.ts";
 
 test("do cadastro à saída", async ({ page, context }) => {
   const email = `aluno-${randomUUID()}@exemplo.com`;

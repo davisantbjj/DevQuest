@@ -17,7 +17,7 @@ import java.util.UUID;
         @JsonSubTypes.Type(value = ContentBlock.Code.class, name = "CODE"),
         @JsonSubTypes.Type(value = ContentBlock.Image.class, name = "IMAGE"),
         @JsonSubTypes.Type(value = ContentBlock.Callout.class, name = "CALLOUT")})
-sealed interface ContentBlock {
+public sealed interface ContentBlock {
 
     int MAX_TEXT = 20_000;
     int MAX_CAPTION = 300;

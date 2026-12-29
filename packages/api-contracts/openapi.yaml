@@ -3155,12 +3155,14 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Prerequisite'
+          description: O que a lição bloqueada exige além da anterior. Pode ser de outra trilha.
       required:
       - id
       - title
       - estimatedMinutes
       - state
       - bestScore
+      - missingPrerequisites
     Enrollment:
       type: object
       properties:
@@ -3238,7 +3240,7 @@ components:
           anyOf:
           - $ref: '#/components/schemas/LessonNode'
           - type: 'null'
-          description: Próximo passo do aluno. Nulo quando a jornada terminou.
+          description: Próximo passo do aluno. Vem bloqueada se só faltam lições que exigem outra. Nulo quando a jornada terminou.
         startedAt:
           type: string
           format: date-time
@@ -3797,6 +3799,10 @@ components:
           type: boolean
         attempts:
           type: integer
+        lastAttempt:
+          anyOf:
+          - $ref: '#/components/schemas/LastAttempt'
+          - type: 'null'
       required:
       - id
       - position
@@ -3806,7 +3812,19 @@ components:
       - hasHint
       - resolved
       - attempts
-      description: Nunca traz gabarito nem explicação. Alternativas e blocos chegam embaralhados.
+      - lastAttempt
+      description: O gabarito e a explicação só vêm em lastAttempt, com as regras de AttemptResult. Alternativas e blocos chegam embaralhados.
+    LastAttempt:
+      type: object
+      description: A última resposta do aluno e a correção dela, para retomar em qualquer aparelho.
+      properties:
+        answer:
+          $ref: '#/components/schemas/Answer'
+        result:
+          $ref: '#/components/schemas/AttemptResult'
+      required:
+      - answer
+      - result
     LessonSession:
       type: object
       properties:
@@ -3818,6 +3836,10 @@ components:
           format: uuid
         lessonVersion:
           type: integer
+        pathSlug:
+          type: string
+        pathTitle:
+          type: string
         title:
           type: string
         objective:
@@ -3850,6 +3872,8 @@ components:
       - id
       - lessonId
       - lessonVersion
+      - pathSlug
+      - pathTitle
       - title
       - objective
       - estimatedMinutes

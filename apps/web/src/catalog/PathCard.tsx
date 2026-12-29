@@ -1,6 +1,6 @@
 import { Link } from "react-router";
 import { Icon } from "../ui/Icon.tsx";
-import { LEVEL_NAMES, pathIcon, pathSize, type PathSummary } from "./catalog.ts";
+import { count, LEVEL_NAMES, pathIcon, pathSize, type PathSummary } from "./catalog.ts";
 
 export function PathCard({ path }: { path: PathSummary }) {
   return (
@@ -14,6 +14,13 @@ export function PathCard({ path }: { path: PathSummary }) {
         <span className="block text-sm text-muted">
           {LEVEL_NAMES[path.difficulty]} · {pathSize(path)}
         </span>
+        {path.enrollment && (
+          <span className="block text-sm font-semibold text-accent">
+            {path.enrollment.status === "COMPLETED"
+              ? "Trilha concluída"
+              : `${path.enrollment.completedLessons} de ${count(path.lessonCount, "lição concluída", "lições concluídas")}`}
+          </span>
+        )}
         {path.description && <span className="line-clamp-3 block break-words">{path.description}</span>}
       </span>
     </Link>
