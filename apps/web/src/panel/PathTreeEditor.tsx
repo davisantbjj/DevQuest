@@ -1,0 +1,391 @@
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { type DragEvent, type ReactNode, useEffect, useId, useRef, useState } from "react";
+import { api, unwrap } from "../api.ts";
+import { Button } from "../ui/Button.tsx";
+import { TextField } from "../ui/fields.tsx";
+import { fieldError, Form } from "../ui/Form.tsx";
+import { Notice } from "../ui/Notice.tsx";
+import { SmallButton } from "../ui/SmallButton.tsx";
+import { type AdminPath, pathKey, usePermissions, useRefreshCatalog } from "./panel.ts";
+import { dropPosition, findUnit, move, placeUnit, stepUnit } from "./tree.ts";
+
+type Modules = AdminPath["modules"];
+type Kind = "module" | "unit";
+type Item = { id: string; title: string };
+type Dragged = { kind: Kind; id: string } | null;
+/** Onde o item vai cair: antes ou depois de target. */
+type Over = { target: string; after: boolean } | null;
+
+const RENAME_LABELS = { module: "Novo nome do módulo", unit: "Novo nome da unidade" };
+const buttonId = (id: string, direction: -1 | 1) => `${direction === 1 ? "down" : "up"}-${id}`;
+
+/** Uma mudança por vez em cada trilha, na ordem em que foram feitas. */
+function usePathChange<T>(pathId: string, change: (input: T) => Promise<unknown>) {
+  const refresh = useRefreshCatalog();
+  return useMutation({ mutationFn: change, scope: { id: `path-${pathId}` }, onSuccess: refresh });
+}
+
+/** A tela muda na hora e a API confirma depois. Se ela recusar, vale o que está salvo. */
+function useReorder(path: AdminPath) {
+  const client = useQueryClient();
+  const refresh = useRefreshCatalog();
+  const mutationKey = ["reorder", path.id];
+  const { mutate, error } = useMutation({
+    mutationKey,
+    scope: { id: `path-${path.id}` },
+    mutationFn: (modules: Modules) =>
+      unwrap(
+        api.PUT("/admin/learning-paths/{id}/structure", {
+          params: { path: { id: path.id } },
+          body: {
+            modules: modules.map((module) => ({
+              id: module.id,
+              units: module.units.map((unit) => ({ id: unit.id, lessonIds: unit.lessons.map((lesson) => lesson.id) })),
+            })),
+          },
+        }),
+      ),
+    onSettled: async () => {
+      // Com outra mudança na fila, consultar agora desfaria na tela o que a pessoa acabou de mover.
+      if (client.isMutating({ mutationKey }) === 1) await refresh();
+    },
+  });
+  const reorder = (modules: Modules) => {
+    void client.cancelQueries({ queryKey: pathKey(path.id) });
+    client.setQueryData<AdminPath>(pathKey(path.id), (current) => current && { ...current, modules });
+    mutate(modules);
+  };
+  return { reorder, error };
+}
+
+/** Módulos e unidades. Dá para arrastar pela alça ou usar os botões, que funcionam com teclado e toque. */
+export function PathTreeEditor({ path }: { path: AdminPath }) {
+  const { canEdit } = usePermissions();
+  const { reorder, error } = useReorder(path);
+  const { modules } = path;
+  const [dragged, setDragged] = useState<Dragged>(null);
+  const [over, setOver] = useState<Over>(null);
+  const [message, setMessage] = useState("");
+  const focusNext = useRef<string | null>(null);
+
+  // Ao mudar de lugar, o botão usado pode ser recriado: o foco volta para ele.
+  useEffect(() => {
+    if (focusNext.current) document.getElementById(focusNext.current)?.focus();
+    focusNext.current = null;
+  }, [modules]);
+
+  function apply(next: Modules, item: Item, kind: Kind) {
+    reorder(next);
+    if (kind === "module") {
+      setMessage(`${item.title} agora é o módulo ${next.findIndex((module) => module.id === item.id) + 1}.`);
+      return;
+    }
+    const at = findUnit(next, item.id);
+    if (at) setMessage(`${item.title} agora é a unidade ${at.unit + 1} de ${next[at.module]!.title}.`);
+  }
+
+  function step(kind: Kind, item: Item, direction: -1 | 1) {
+    const index = modules.findIndex((module) => module.id === item.id);
+    const next = kind === "module" ? move(modules, index, index + direction) : stepUnit(modules, item.id, direction);
+    if (!next) return;
+    focusNext.current = buttonId(item.id, direction);
+    apply(next, item, kind);
+  }
+
+  function stopDragging() {
+    setDragged(null);
+    setOver(null);
+  }
+
+  function drop(event: DragEvent) {
+    event.preventDefault();
+    event.stopPropagation();
+    stopDragging();
+    if (!dragged || !over || over.target === dragged.id) return;
+
+    if (dragged.kind === "module") {
+      const ids = modules.map((module) => module.id);
+      const from = ids.indexOf(dragged.id);
+      const to = dropPosition(ids, dragged.id, over.target, over.after);
+      if (from >= 0 && from !== to) apply(move(modules, from, to), modules[from]!, "module");
+      return;
+    }
+    const from = findUnit(modules, dragged.id);
+    // Solta sobre outra unidade ou sobre um módulo, que a recebe no fim.
+    const target = findUnit(modules, over.target)?.module ?? modules.findIndex((item) => item.id === over.target);
+    if (!from || target < 0) return;
+    const ids = modules[target]!.units.map((unit) => unit.id);
+    const position = dropPosition(ids, dragged.id, over.target, over.after);
+    if (target === from.module && position === from.unit) return;
+    const unit = modules[from.module]!.units[from.unit]!;
+    apply(placeUnit(modules, unit.id, target, position), unit, "unit");
+  }
+
+  /** Um módulo só cai entre módulos: sobre uma unidade, quem responde é o módulo em volta. */
+  function dragOver(event: DragEvent<HTMLElement>, kind: Kind, id: string) {
+    if (!dragged || (kind === "unit" && dragged.kind === "module")) return;
+    event.preventDefault();
+    event.stopPropagation();
+    const box = event.currentTarget.getBoundingClientRect();
+    const after = dragged.kind !== kind || event.clientY > box.top + box.height / 2;
+    if (over?.target !== id || over.after !== after) setOver({ target: id, after });
+  }
+
+  const row = (kind: Kind, item: Item) => ({
+    kind,
+    title: item.title,
+    canEdit,
+    mark:
+      dragged && over?.target === item.id && dragged.id !== item.id
+        ? over.after
+          ? ("after" as const)
+          : ("before" as const)
+        : undefined,
+    onDragOver: (event: DragEvent<HTMLElement>) => dragOver(event, kind, item.id),
+    onDrop: drop,
+  });
+  const controls = (kind: Kind, item: Item) => ({
+    pathId: path.id,
+    kind,
+    item,
+    canEdit,
+    onStep: (direction: -1 | 1) => step(kind, item, direction),
+    onDragStart: () => setDragged({ kind, id: item.id }),
+    onDragEnd: stopDragging,
+  });
+
+  return (
+    <section aria-labelledby="tree-title" className="min-w-0 space-y-5">
+      <h2 id="tree-title" className="text-xl font-bold">
+        Módulos e unidades
+      </h2>
+      <p role="status" className="sr-only">
+        {message}
+      </p>
+      {error && <Notice tone="error">{error.message}</Notice>}
+      {modules.length === 0 && <p className="text-muted">Esta trilha ainda não tem módulos.</p>}
+      <ol className="space-y-5">
+        {modules.map((module, index) => {
+          const isFirst = index === 0;
+          const isLast = index === modules.length - 1;
+          return (
+            <Row key={module.id} {...row("module", module)}>
+              <Controls
+                {...controls("module", module)}
+                isFirst={isFirst}
+                isLast={isLast}
+                isEmpty={module.units.length === 0}
+              />
+              {module.units.length > 0 && (
+                <ol className="space-y-2">
+                  {module.units.map((unit, unitIndex) => (
+                    <Row key={unit.id} {...row("unit", unit)}>
+                      <Controls
+                        {...controls("unit", unit)}
+                        isFirst={isFirst && unitIndex === 0}
+                        isLast={isLast && unitIndex === module.units.length - 1}
+                        isEmpty={unit.lessons.length === 0}
+                      />
+                    </Row>
+                  ))}
+                </ol>
+              )}
+              {canEdit && <AddItem pathId={path.id} module={module} />}
+            </Row>
+          );
+        })}
+      </ol>
+      {canEdit && <AddItem pathId={path.id} />}
+    </section>
+  );
+}
+
+type RowProps = {
+  kind: Kind;
+  title: string;
+  canEdit: boolean;
+  mark?: "before" | "after";
+  onDragOver: (event: DragEvent<HTMLElement>) => void;
+  onDrop: (event: DragEvent) => void;
+  children: ReactNode;
+};
+
+const ROW_STYLES = { module: "space-y-4 border-field p-4", unit: "border-line p-3" };
+const MARK_STYLES = {
+  before: "shadow-[0_-4px_0_var(--color-control)]",
+  after: "shadow-[0_4px_0_var(--color-control)]",
+};
+
+function Row({ kind, title, canEdit, mark, onDragOver, onDrop, children }: RowProps) {
+  return (
+    <li
+      aria-label={title}
+      data-row
+      {...(canEdit && { onDragOver, onDrop })}
+      className={`rounded-lg border bg-page ${ROW_STYLES[kind]} ${mark ? MARK_STYLES[mark] : ""}`}
+    >
+      {children}
+    </li>
+  );
+}
+
+type ControlsProps = {
+  pathId: string;
+  kind: Kind;
+  item: Item;
+  isFirst: boolean;
+  isLast: boolean;
+  isEmpty: boolean;
+  canEdit: boolean;
+  onStep: (direction: -1 | 1) => void;
+  onDragStart: () => void;
+  onDragEnd: () => void;
+};
+
+/** O nome do item e o que dá para fazer com ele. */
+function Controls(props: ControlsProps) {
+  const { pathId, kind, item, isFirst, isLast, isEmpty, canEdit, onStep, onDragStart, onDragEnd } = props;
+  const [editing, setEditing] = useState(false);
+  const wasEditing = useRef(false);
+  const renameId = useId();
+  const params = { path: { id: item.id } };
+  const remove = usePathChange(pathId, () =>
+    unwrap(
+      kind === "module" ? api.DELETE("/admin/modules/{id}", { params }) : api.DELETE("/admin/units/{id}", { params }),
+    ),
+  );
+
+  // Ao fechar o formulário, o foco volta para o botão que o abriu.
+  useEffect(() => {
+    if (wasEditing.current && !editing) document.getElementById(renameId)?.focus();
+    wasEditing.current = editing;
+  }, [editing, renameId]);
+
+  if (editing) return <RenameForm pathId={pathId} kind={kind} item={item} onClose={() => setEditing(false)} />;
+
+  return (
+    <div className="space-y-2">
+      <div className="flex flex-wrap items-center gap-2">
+        {canEdit && (
+          // Só para o mouse: quem usa teclado ou toque tem os botões ao lado.
+          <span
+            aria-hidden="true"
+            draggable
+            title="Arraste para mudar a ordem"
+            data-handle={item.title}
+            onDragStart={(event) => {
+              event.dataTransfer.effectAllowed = "move";
+              event.dataTransfer.setData("text/plain", item.title);
+              const dragImage = event.currentTarget.closest("[data-row]");
+              if (dragImage) event.dataTransfer.setDragImage(dragImage, 0, 0);
+              onDragStart();
+            }}
+            onDragEnd={onDragEnd}
+            className="cursor-grab pointer-coarse:hidden px-1 text-xl leading-none text-muted select-none"
+          >
+            ⠿
+          </span>
+        )}
+        <span className={`min-w-40 flex-1 break-words ${kind === "module" ? "text-lg font-bold" : ""}`}>
+          {item.title}
+        </span>
+        {canEdit && (
+          // Juntos, para a linha quebrar entre o nome e os botões.
+          <div className="flex flex-wrap gap-2">
+            <SmallButton
+              id={buttonId(item.id, -1)}
+              aria-label={`Mover ${item.title} para cima`}
+              inactive={isFirst}
+              onClick={() => onStep(-1)}
+            >
+              ↑
+            </SmallButton>
+            <SmallButton
+              id={buttonId(item.id, 1)}
+              aria-label={`Mover ${item.title} para baixo`}
+              inactive={isLast}
+              onClick={() => onStep(1)}
+            >
+              ↓
+            </SmallButton>
+            <SmallButton id={renameId} aria-label={`Renomear ${item.title}`} onClick={() => setEditing(true)}>
+              Renomear
+            </SmallButton>
+            {isEmpty && (
+              <SmallButton
+                aria-label={`Apagar ${item.title}`}
+                inactive={remove.isPending}
+                onClick={() => remove.mutate(undefined)}
+              >
+                Apagar
+              </SmallButton>
+            )}
+          </div>
+        )}
+      </div>
+      {remove.error && <Notice tone="error">{remove.error.message}</Notice>}
+    </div>
+  );
+}
+
+function RenameForm({ pathId, kind, item, onClose }: { pathId: string; kind: Kind; item: Item; onClose: () => void }) {
+  const params = { path: { id: item.id } };
+  const { mutate, error, isPending } = usePathChange(pathId, (body: { title: string }) =>
+    unwrap(
+      kind === "module"
+        ? api.PATCH("/admin/modules/{id}", { params, body })
+        : api.PATCH("/admin/units/{id}", { params, body }),
+    ),
+  );
+  return (
+    <Form
+      error={error}
+      pending={isPending}
+      onSubmit={(data) => mutate({ title: String(data.get("title")) }, { onSuccess: onClose })}
+    >
+      <TextField
+        label={RENAME_LABELS[kind]}
+        name="title"
+        maxLength={160}
+        defaultValue={item.title}
+        autoFocus
+        error={fieldError(error, "title")}
+      />
+      <div className="flex flex-wrap gap-2">
+        <Button type="submit" pending={isPending}>
+          Salvar nome
+        </Button>
+        <Button variant="secondary" onClick={onClose}>
+          Cancelar
+        </Button>
+      </div>
+    </Form>
+  );
+}
+
+/** Cria uma unidade no módulo ou, sem ele, um módulo na trilha. O foco continua no campo, para criar vários. */
+function AddItem({ pathId, module }: { pathId: string; module?: Item }) {
+  const [title, setTitle] = useState("");
+  const { mutate, error, isPending } = usePathChange(pathId, (body: { title: string }) =>
+    module
+      ? unwrap(api.POST("/admin/modules/{id}/units", { params: { path: { id: module.id } }, body }))
+      : unwrap(api.POST("/admin/learning-paths/{id}/modules", { params: { path: { id: pathId } }, body })),
+  );
+  return (
+    <Form error={error} pending={isPending} onSubmit={() => mutate({ title }, { onSuccess: () => setTitle("") })}>
+      <TextField
+        label={module ? `Nova unidade em ${module.title}` : "Novo módulo"}
+        name="title"
+        maxLength={160}
+        value={title}
+        onChange={(event) => setTitle(event.target.value)}
+        error={fieldError(error, "title")}
+        addon={
+          <Button type="submit" variant="secondary" pending={isPending}>
+            Criar
+          </Button>
+        }
+      />
+    </Form>
+  );
+}
