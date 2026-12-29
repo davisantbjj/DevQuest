@@ -10,7 +10,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
 
-/** Guarda as imagens em uma pasta. Quando houver nuvem (parte 7), só esta classe muda. */
+/** Guarda as imagens em uma pasta. Quando houver nuvem, só esta classe muda. */
 @Component
 class AssetStore {
 

@@ -9,7 +9,8 @@ Já funcionam:
 - o catálogo (parte 3): trilhas e jornadas públicas, e o painel para montar áreas, trilhas, módulos e unidades;
 - o editor de lições (parte 4): blocos de texto, código, imagem e destaque, com prévia, revisão, versões e publicação;
 - as questões (parte 5): quatro formatos, com gabarito, dica, comentários, explicação e habilidades;
-- o estudo (parte 6): começar uma trilha ou jornada, ver o mapa, ler a lição, responder com correção na hora e retomar em qualquer aparelho. Concluir a lição, que libera a próxima, chega na parte 7.
+- o estudo (parte 6): começar uma trilha ou jornada, ver o mapa, ler a lição, responder com correção na hora e retomar em qualquer aparelho;
+- a conclusão (parte 7): terminar a lição libera a próxima e rende XP, com nota, total no topo e histórico.
 
 ## Rodar tudo
 
@@ -50,6 +51,8 @@ Nas cinco trilhas-piloto, use os endereços `logica`, `git`, `web`, `sql` e `jav
 ### Estudar
 
 Entre com uma conta de aluno, abra uma trilha em `/trilhas` e use **Começar a trilha**. O **Início** mostra sempre o próximo passo.
+
+Depois de acertar todas as questões, use **Concluir a lição**. Ela rende o XP definido no editor (20, se ninguém mudar), mais 10 se tudo sair certo na primeira tentativa. Refazer melhora a nota, mas não rende XP de novo. O total no topo abre o histórico.
 
 ### Ligar o login com Google
 

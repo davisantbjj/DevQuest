@@ -4,7 +4,7 @@ import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { createQueryClient } from "../query-client.ts";
 import { routes } from "../routes.tsx";
-import type { AttemptRequest, AttemptResult, LessonNode, LessonSession, StudentQuestion } from "./study.ts";
+import type { AttemptRequest, AttemptResult, CompletionResult, LessonNode, LessonSession, StudentQuestion } from "./study.ts";
 
 const USER = {
   id: "u1",
@@ -114,7 +114,36 @@ const PATH = {
   ],
 };
 
-type Handler = (body: unknown) => Response | Promise<Response>;
+const stats = (totalXp: number): CompletionResult["stats"] => ({
+  totalXp,
+  level: 1,
+  levelTitle: "Iniciante",
+  xpForCurrentLevel: 0,
+  xpForNextLevel: null,
+  currentStreak: 0,
+  longestStreak: 0,
+  studiedToday: false,
+});
+const xp = (source: "LESSON" | "LESSON_BONUS", amount: number, reason: string) => ({
+  source,
+  amount,
+  reason,
+  createdAt: "2026-12-29T12:00:00Z",
+});
+const COMPLETION: CompletionResult = {
+  score: 50,
+  firstCompletion: true,
+  xpEarned: 20,
+  xpBreakdown: [xp("LESSON", 20, "Lição concluída")],
+  stats: stats(60),
+  leveledUp: false,
+  unlockedAchievements: [],
+  completedMissions: [],
+  pathCompleted: false,
+  nextLesson: lesson("l2", "Contas", "AVAILABLE"),
+};
+
+type Handler = (body: unknown, url: URL) => Response | Promise<Response>;
 let handlers: Record<string, Handler>;
 
 function problem(status: number, code: string, detail = "Erro") {
@@ -150,6 +179,7 @@ beforeEach(() => {
   handlers = {
     "GET /me": () => Response.json(USER),
     "GET /me/enrollments": () => Response.json([]),
+    "GET /me/gamification": () => Response.json(stats(40)),
     "GET /me/journey": () => problem(404, "NO_ACTIVE_JOURNEY"),
     "POST /lessons/l1/sessions": () => Response.json(SESSION),
     "GET /learning-paths/logica": () => Response.json(PATH),
@@ -157,11 +187,12 @@ beforeEach(() => {
   vi.stubGlobal(
     "fetch",
     vi.fn(async (request: Request) => {
-      const key = `${request.method} ${new URL(request.url).pathname.replace("/api/v1", "")}`;
+      const url = new URL(request.url);
+      const key = `${request.method} ${url.pathname.replace("/api/v1", "")}`;
       const handler = handlers[key];
       if (!handler) throw new Error(`Sem resposta para ${key}`);
       const isJson = request.headers.get("Content-Type")?.includes("json");
-      return handler(isJson ? await request.json() : undefined);
+      return handler(isJson ? await request.json() : undefined, url);
     }),
   );
 });
@@ -206,7 +237,107 @@ test("lê, erra, vê a dica, acerta e chega ao fim", async () => {
   await screen.findByText("Isso aí, você acertou!");
   press("Continuar");
   expect(await screen.findByRole("heading", { name: "Você acertou todas as questões!" })).toBeVisible();
+
+  // A internet cai na hora de concluir; tentar de novo resolve.
+  handlers["POST /lesson-sessions/s1/completion"] = () => new Response(null, { status: 502 });
+  press("Concluir a lição");
+  expect(await screen.findByRole("alert")).toHaveTextContent("O DevQuest está com um problema");
+  handlers["POST /lesson-sessions/s1/completion"] = () => Response.json(COMPLETION);
+  press("Concluir a lição");
+  expect(await screen.findByRole("heading", { level: 1, name: "Lição concluída!" })).toBeVisible();
+  expect(screen.getByRole("main")).toHaveFocus();
+  expect(screen.getByText("50%")).toBeVisible();
+  expect(screen.getByRole("list", { name: "XP ganho" })).toHaveTextContent("+20 XP · Lição concluída");
+  expect(screen.getByText("60 XP")).toBeVisible();
+  expect(screen.getByRole("link", { name: "Começar a lição" })).toHaveAttribute("href", "/licoes/l2");
   expect(screen.getByRole("link", { name: "Voltar para a trilha" })).toHaveAttribute("href", "/trilhas/logica");
+});
+
+test("refazer uma lição de leitura não rende XP nem mostra nota", async () => {
+  handlers["POST /lessons/l1/sessions"] = () => Response.json({ ...SESSION, questions: [] });
+  handlers["POST /lesson-sessions/s1/completion"] = () =>
+    Response.json({ ...COMPLETION, score: 100, firstCompletion: false, xpEarned: 0, xpBreakdown: [], nextLesson: null });
+  open("/licoes/l1");
+  fireEvent.click(await screen.findByRole("button", { name: "Concluir a lição" }));
+  expect(await screen.findByRole("heading", { name: "Lição refeita!" })).toBeVisible();
+  expect(screen.getByText(/Refazer não rende XP/)).toBeVisible();
+  expect(screen.queryByText(/Nota/)).not.toBeInTheDocument();
+  expect(screen.queryByRole("list", { name: "XP ganho" })).not.toBeInTheDocument();
+});
+
+test("ao fechar a trilha, mostra o próximo passo da jornada", async () => {
+  handlers["POST /lessons/l1/sessions"] = () => Response.json({ ...SESSION, questions: [] });
+  handlers["POST /lesson-sessions/s1/completion"] = () =>
+    Response.json({ ...COMPLETION, pathCompleted: true, nextLesson: null });
+  handlers["GET /me/journey"] = () =>
+    Response.json({
+      journey: { id: "j1", slug: "do-zero", title: "Do zero", description: "", pathCount: 2, estimatedMinutes: 15 },
+      progressPercent: 50,
+      completedPaths: 1,
+      currentPath: { ...PATH.path, id: "p2", slug: "git", title: "Git" },
+      nextLesson: lesson("g1", "Commits", "AVAILABLE"),
+      startedAt: "2026-12-29T12:00:00Z",
+    });
+  open("/licoes/l1");
+  fireEvent.click(await screen.findByRole("button", { name: "Concluir a lição" }));
+  expect(await screen.findByRole("heading", { name: "Você concluiu a trilha Lógica!" })).toBeVisible();
+  expect(await screen.findByText(/, em Git/)).toHaveTextContent("Próxima lição: Commits, em Git");
+  expect(screen.getByRole("link", { name: "Começar a lição" })).toHaveAttribute("href", "/licoes/g1");
+});
+
+test("lição já concluída em outro aparelho mostra o resultado, sem abrir outra passagem", async () => {
+  answers(problem(409, "SESSION_COMPLETED", "Você já concluiu esta lição."));
+  handlers["POST /lesson-sessions/s1/completion"] = () => Response.json(COMPLETION);
+  let opened = 0;
+  handlers["POST /lessons/l1/sessions"] = () => {
+    opened++;
+    return Response.json(SESSION);
+  };
+  open("/licoes/l1");
+  fireEvent.click(await screen.findByRole("button", { name: "Ir para as questões" }));
+  choose("Um");
+  press("Responder");
+  expect(await screen.findByRole("heading", { name: "Lição concluída!" })).toBeVisible();
+  expect(opened).toBe(1);
+});
+
+test("o histórico mostra data no fuso do perfil, nota e XP, em páginas", async () => {
+  const pages: (string | null)[] = [];
+  handlers["GET /me/history"] = (_, url) => {
+    const page = url.searchParams.get("page");
+    pages.push(page);
+    return Response.json({
+      items: [
+        {
+          lessonId: "l1",
+          title: page === "0" ? "Variáveis" : "Olá",
+          pathTitle: "Lógica",
+          score: 66,
+          completedAt: "2026-12-30T01:30:00Z",
+          xpEarned: page === "0" ? 20 : 0,
+        },
+      ],
+      page: { page: Number(page), size: 20, totalItems: 21, totalPages: 2 },
+    });
+  };
+  open("/historico");
+  const list = await screen.findByRole("list", { name: "Lições concluídas" });
+  expect(list).toHaveTextContent("29/12/2026, 22:30");
+  expect(list).toHaveTextContent("Nota 66%");
+  expect(list).toHaveTextContent("+20 XP");
+  expect(await screen.findByRole("link", { name: "40 XP. Ver histórico" })).toBeVisible();
+  press("Próxima");
+  expect(await screen.findByText("Olá")).toBeVisible();
+  expect(screen.getByText("Sem XP")).toBeVisible();
+  expect(pages).toEqual(["0", "1"]);
+});
+
+test("histórico vazio convida a começar", async () => {
+  handlers["GET /me/history"] = () =>
+    Response.json({ items: [], page: { page: 0, size: 20, totalItems: 0, totalPages: 0 } });
+  open("/historico");
+  expect(await screen.findByText("Você ainda não concluiu nenhuma lição.")).toBeVisible();
+  expect(screen.getByRole("link", { name: "Ver as trilhas" })).toHaveAttribute("href", "/trilhas");
 });
 
 test("no terceiro erro mostra a resposta certa", async () => {

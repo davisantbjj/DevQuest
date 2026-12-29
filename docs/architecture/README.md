@@ -11,7 +11,7 @@ Tela, API e contrato ficam juntos, para que uma mudança que passa pelos três c
 | `identity` | Contas, sessão, perfil, papéis e consentimentos |
 | `content` | Catálogo, lições, versões, questões e habilidades |
 | `assessment` | Sessões de estudo, correção, revisão, nivelamento e desempenho |
-| `progress` | Matrícula, jornada do aluno e mapa da trilha |
+| `progress` | Matrícula, jornada do aluno, mapa da trilha e resumo de cada lição |
 | `gamification` | XP, níveis, sequência, missões e conquistas |
 | `administration` | Usuários e auditoria |
 | `dashboard` | Tela inicial do aluno, só leitura |
@@ -143,7 +143,17 @@ Cada mudança publica um `ContentChanged`, e `AuditLog` o grava em `audit_logs` 
 - **Passagem pela lição (`lesson_sessions`):** fica presa à versão que o aluno abriu, mesmo que outra seja publicada. Abrir de novo retoma a mesma passagem.
 - **O que o aluno pode ver:** só `LessonSessions.result` decide. A dica vem no primeiro erro; a explicação e a solução, no acerto ou no terceiro erro. Ver a solução não resolve a questão: é preciso responder certo.
 - **Reenvio:** cada resposta leva um código gerado no navegador (`clientAttemptId`). Repetir o código devolve o mesmo resultado, sem contar outra tentativa. A passagem fica travada durante a correção, para dois envios simultâneos não se misturarem.
-- **Concluir:** chega na parte 7. Até lá, o banco e o mapa já entendem uma lição concluída, mas nenhum endereço da API conclui.
+
+### Concluir e ganhar XP
+
+`LessonCompletions` conclui a passagem em uma transação só: nota, resumo da lição (`lesson_progress`), trilha e XP. Ou fica tudo, ou nada. O pedido não tem corpo, porque nada do que vale ponto vem do navegador.
+
+- **Nota:** percentual de acerto na primeira tentativa, arredondado para baixo, para 100 significar tudo certo. Uma lição sem questões fica com 100.
+- **XP:** o valor da lição, mais 10 com nota 100. Só na primeira conclusão, mesmo que a lição ganhe uma versão nova. Lição sem questões não leva o bônus, e a que vale 0 não paga nada.
+- **Livro-razão (`xp_transactions`):** cada ganho é uma linha que não muda. A chave (`lesson:<id>`) é única por aluno e impede pagar duas vezes. O total em `student_stats` anda junto, na mesma transação. `source_id` guarda a passagem que rendeu o XP.
+- **Repetir o pedido:** devolve o resultado gravado. O que aconteceu em cada conclusão é reconhecido pela hora exata dela, igual na passagem, no resumo da lição e na trilha.
+- **Trilha concluída:** continua concluída quando ganha uma lição nova.
+- **Nível e sequência:** `/me/gamification` já os devolve, com o valor inicial, até a parte 8. A tela só mostra o XP.
 
 ## Log sem dados pessoais
 

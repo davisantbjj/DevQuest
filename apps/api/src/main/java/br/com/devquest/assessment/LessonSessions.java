@@ -76,32 +76,30 @@ class LessonSessions {
     record Opened(LessonSession session, boolean created) {
     }
 
-    private record Session(UUID id, UUID versionId, Instant startedAt, Instant completedAt) {
+    /** @param score null enquanto está aberta */
+    record Session(UUID id, UUID versionId, Instant startedAt, Instant completedAt, Integer score) {
     }
 
-    private record Attempt(UUID questionId, UUID clientAttemptId, int number, Answer answer, boolean correct) {
+    record Attempt(UUID questionId, UUID clientAttemptId, int number, Answer answer, boolean correct) {
     }
 
     @Transactional
     public Opened start(UUID user, UUID lessonId) {
         OnAir lesson = lessons.onAir(lessonId).orElseThrow(ApiException::notFound);
-        access.require(user, lesson.pathId(), lessonId);
-        // Se já há uma aberta, inclusive por um pedido simultâneo, o índice one_open_session impede a segunda.
-        int created = jdbc.sql("""
+        access.open(user, lesson.pathId(), lessonId);
+        // O índice one_open_session impede uma segunda aberta. O DO UPDATE não muda nada: serve para esperar um pedido
+        // simultâneo, inclusive o que conclui a passagem, e devolver a que ficou aberta. Em linha nova, xmax é 0.
+        return jdbc.sql("""
                         INSERT INTO lesson_sessions (user_id, lesson_id, lesson_version_id)
                         VALUES (:user, :lesson, :version)
-                        ON CONFLICT (user_id, lesson_id) WHERE completed_at IS NULL DO NOTHING""")
+                        ON CONFLICT (user_id, lesson_id) WHERE completed_at IS NULL
+                          DO UPDATE SET user_id = excluded.user_id
+                        RETURNING *, xmax = 0 AS created""")
                 .param("user", user)
                 .param("lesson", lessonId)
                 .param("version", lesson.versionId())
-                .update();
-        Session session = jdbc.sql("""
-                        SELECT * FROM lesson_sessions
-                        WHERE user_id = :user AND lesson_id = :lesson AND completed_at IS NULL""")
-                .param("user", user)
-                .param("lesson", lessonId)
-                .query(LessonSessions::session).single();
-        return new Opened(describe(session), created > 0);
+                .query((row, number) -> new Opened(describe(session(row, number)), row.getBoolean("created")))
+                .single();
     }
 
     @Transactional(readOnly = true)
@@ -183,14 +181,14 @@ class LessonSessions {
     }
 
     /** A de outra pessoa responde como se não existisse. */
-    private Session find(UUID user, UUID id, String lock) {
+    Session find(UUID user, UUID id, String lock) {
         return jdbc.sql("SELECT * FROM lesson_sessions WHERE id = :id AND user_id = :user" + lock)
                 .param("id", id)
                 .param("user", user)
                 .query(LessonSessions::session).optional().orElseThrow(ApiException::notFound);
     }
 
-    private List<Attempt> attempts(UUID session) {
+    List<Attempt> attempts(UUID session) {
         return jdbc.sql("SELECT * FROM question_attempts WHERE session_id = :id ORDER BY attempt_number")
                 .param("id", session)
                 .query((row, number) -> new Attempt(row.getObject("question_id", UUID.class),
@@ -203,6 +201,6 @@ class LessonSessions {
         OffsetDateTime completed = row.getObject("completed_at", OffsetDateTime.class);
         return new Session(row.getObject("id", UUID.class), row.getObject("lesson_version_id", UUID.class),
                 row.getObject("started_at", OffsetDateTime.class).toInstant(),
-                completed == null ? null : completed.toInstant());
+                completed == null ? null : completed.toInstant(), row.getObject("score", Integer.class));
     }
 }

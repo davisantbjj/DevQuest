@@ -7,10 +7,12 @@ import { NotFoundPage } from "../NotFoundPage.tsx";
 import { Button, ButtonLink } from "../ui/Button.tsx";
 import { Loaded } from "../ui/Loaded.tsx";
 import { LogoMark } from "../ui/Logo.tsx";
+import { Notice } from "../ui/Notice.tsx";
 import { Page } from "../ui/Page.tsx";
 import { ProgressBar } from "../ui/ProgressBar.tsx";
+import { LessonResult } from "./LessonResult.tsx";
 import { QuestionStep } from "./QuestionStep.tsx";
-import { type LessonSession, useLesson } from "./study.ts";
+import { type LessonSession, useComplete, useLesson } from "./study.ts";
 
 /** A lição do aluno. Abrir a página já abre ou retoma a passagem. */
 export function StudyPage() {
@@ -51,8 +53,11 @@ function nextPending(questions: LessonSession["questions"], from: number): numbe
 function Study({ session }: { session: LessonSession }) {
   const { questions } = session;
   const [step, setStep] = useState(() => firstStep(session));
+  const complete = useComplete(session);
+  const result = complete.data;
   const content = useRef<HTMLElement>(null);
-  const shownStep = useRef(step);
+  const stage = result ? "result" : step;
+  const shownStage = useRef<typeof stage>(stage);
   const resolved = questions.filter((question) => question.resolved).length;
   const question = questions[step];
 
@@ -62,11 +67,11 @@ function Study({ session }: { session: LessonSession }) {
 
   // Ao trocar de etapa, o leitor de tela e a rolagem vão para o começo dela.
   useEffect(() => {
-    if (shownStep.current === step) return;
-    shownStep.current = step;
+    if (shownStage.current === stage) return;
+    shownStage.current = stage;
     content.current?.focus({ preventScroll: true });
     window.scrollTo?.(0, 0);
-  }, [step]);
+  }, [stage]);
 
   return (
     <div className="mx-auto min-h-dvh max-w-2xl px-6">
@@ -95,15 +100,20 @@ function Study({ session }: { session: LessonSession }) {
         )}
       </header>
       <main ref={content} tabIndex={-1} className="space-y-6 py-6 outline-none">
-        {step === READING && (
+        {result && <LessonResult session={session} result={result} />}
+        {stage === READING && (
           <>
             <LessonView heading="h1" lesson={session} />
-            <Button onClick={() => setStep(nextPending(questions, 0))}>
-              {questions.length === 0 ? "Terminei a leitura" : resolved > 0 ? "Voltar às questões" : "Ir para as questões"}
-            </Button>
+            {questions.length === 0 ? (
+              <Finish complete={complete} />
+            ) : (
+              <Button onClick={() => setStep(nextPending(questions, 0))}>
+                {resolved > 0 ? "Voltar às questões" : "Ir para as questões"}
+              </Button>
+            )}
           </>
         )}
-        {step !== READING && (
+        {!result && step !== READING && (
           <div className="flex flex-wrap items-center justify-between gap-3">
             <h1 className="min-w-0 text-lg font-bold break-words">{session.title}</h1>
             <Button variant="secondary" onClick={() => setStep(READING)}>
@@ -111,36 +121,45 @@ function Study({ session }: { session: LessonSession }) {
             </Button>
           </div>
         )}
-        {question && (
+        {!result && question && (
           <QuestionStep
             key={question.id}
             session={session}
             question={question}
             number={step + 1}
             onContinue={() => setStep(nextPending(questions, step + 1))}
+            onAlreadyCompleted={() => complete.mutate()}
           />
         )}
-        {step === questions.length && <End session={session} />}
+        {questions.length > 0 && stage === questions.length && <AllCorrect complete={complete} />}
       </main>
     </div>
   );
 }
 
-/** Concluir e ganhar XP chega na parte 7; até lá, a página diz o que já ficou guardado. */
-function End({ session }: { session: LessonSession }) {
+type FinishProps = { complete: ReturnType<typeof useComplete>; variant?: "primary" | "onBrand" };
+
+function Finish({ complete, variant }: FinishProps) {
+  const { mutate, error, isPending } = complete;
+  return (
+    <div className="space-y-4">
+      {error && <Notice tone="error">{error.message}</Notice>}
+      <Button variant={variant} pending={isPending} onClick={() => mutate()}>
+        {isPending ? "Concluindo…" : "Concluir a lição"}
+      </Button>
+    </div>
+  );
+}
+
+function AllCorrect({ complete }: { complete: FinishProps["complete"] }) {
   return (
     <section aria-labelledby="end-title" className="space-y-4 rounded-lg bg-brand p-6 text-on-brand">
       <LogoMark className="size-16" />
       <h2 id="end-title" className="text-2xl font-extrabold tracking-tight">
-        {session.questions.length > 0 ? "Você acertou todas as questões!" : "Leitura feita!"}
+        Você acertou todas as questões!
       </h2>
-      <p>
-        {session.questions.length > 0 && "Suas respostas estão guardadas. "}
-        Marcar a lição como concluída e liberar a próxima ainda está sendo construído.
-      </p>
-      <ButtonLink to={`/trilhas/${session.pathSlug}`} variant="onBrand">
-        Voltar para a trilha
-      </ButtonLink>
+      <p>Conclua a lição para ganhar o XP e liberar a próxima.</p>
+      <Finish complete={complete} variant="onBrand" />
     </section>
   );
 }

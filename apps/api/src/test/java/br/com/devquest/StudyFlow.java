@@ -12,7 +12,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import org.springframework.http.HttpMethod;
-import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
@@ -24,13 +23,11 @@ public class StudyFlow {
     private final MockMvc mvc;
     private final AccountFlow accounts;
     private final LessonFlow lessons;
-    private final JdbcClient jdbc;
 
-    StudyFlow(MockMvc mvc, AccountFlow accounts, LessonFlow lessons, JdbcClient jdbc) {
+    StudyFlow(MockMvc mvc, AccountFlow accounts, LessonFlow lessons) {
         this.mvc = mvc;
         this.accounts = accounts;
         this.lessons = lessons;
-        this.jdbc = jdbc;
     }
 
     /** Uma trilha no ar, com as lições em ordem. */
@@ -72,13 +69,17 @@ public class StudyFlow {
         return JsonPath.read(LessonFlow.body(open(lesson, user).andExpect(status().isCreated())), "$.id");
     }
 
-    /** Concluir chega na parte 7; até lá, os testes escrevem direto no banco. */
-    public void complete(String session) {
-        jdbc.sql("UPDATE lesson_sessions SET completed_at = now(), score = 80 WHERE id = ?")
-                .param(UUID.fromString(session)).update();
+    public ResultActions answer(String session, String question, Object answer, Cookie user) throws Exception {
+        return send(HttpMethod.POST, "/lesson-sessions/" + session + "/attempts",
+                Map.of("questionId", question, "clientAttemptId", UUID.randomUUID(), "answer", answer), user);
     }
 
-    public void study(String lesson, Cookie user) throws Exception {
-        complete(openedSession(lesson, user));
+    public ResultActions complete(String session, Cookie user) throws Exception {
+        return send(HttpMethod.POST, "/lesson-sessions/" + session + "/completion", Map.of(), user);
+    }
+
+    /** Abre e conclui uma lição sem questões. */
+    public ResultActions study(String lesson, Cookie user) throws Exception {
+        return complete(openedSession(lesson, user), user).andExpect(status().isOk());
     }
 }

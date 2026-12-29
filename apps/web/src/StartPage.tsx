@@ -4,6 +4,7 @@ import { type Profile, STAFF, useSession } from "./session/session.ts";
 import { JourneyProgress } from "./study/JourneyProgress.tsx";
 import { NextLessonLink } from "./study/NextLessonLink.tsx";
 import { useEnrollments, useMyJourney } from "./study/study.ts";
+import { XpTotal } from "./study/XpTotal.tsx";
 import { ButtonLink, TextLink } from "./ui/Button.tsx";
 import { Loaded } from "./ui/Loaded.tsx";
 import { Page } from "./ui/Page.tsx";
@@ -23,7 +24,12 @@ export function StartPage() {
   const enrollments = useEnrollments();
   if (!user) return null;
   return (
-    <Page title={`Olá, ${user.name.split(" ")[0]}!`} actions={<LogoutButton />}>
+    <Page title={`Olá, ${user.name.split(" ")[0]}!`} actions={
+        <div className="flex items-center gap-3">
+          <XpTotal />
+          <LogoutButton />
+        </div>
+      }>
       <Loaded query={journey}>
         {(mine) =>
           mine && (
@@ -73,6 +79,9 @@ export function StartPage() {
       <ButtonLink to="/trilhas" variant={enrollments.data?.length ? "secondary" : "primary"}>
         Ver as trilhas
       </ButtonLink>
+      <p>
+        <TextLink to="/historico">Ver meu histórico</TextLink>
+      </p>
       <p>
         <TextLink to="/perfil">Ver ou mudar meu perfil</TextLink>
       </p>

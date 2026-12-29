@@ -64,7 +64,7 @@ class StudyMapTest {
         study.openedSession(path.lessons().get(1), student);
 
         study.read(url, student).andExpect(jsonPath(STATES, contains("COMPLETED", "IN_PROGRESS", "LOCKED")))
-                .andExpect(jsonPath("$.modules[0].units[0].lessons[0].bestScore").value(80))
+                .andExpect(jsonPath("$.modules[0].units[0].lessons[0].bestScore").value(100))
                 .andExpect(jsonPath("$.path.enrollment.completedLessons").value(1))
                 .andExpect(jsonPath("$.path.enrollment.progressPercent").value(33));
         study.read("/me/enrollments", student)
