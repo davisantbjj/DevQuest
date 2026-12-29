@@ -314,7 +314,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Trilhas publicadas */
+        /**
+         * Trilhas publicadas
+         * @description Só entram trilhas publicadas de áreas publicadas, da mais fácil para a mais difícil.
+         */
         get: operations["listPaths"];
         put?: never;
         post?: never;
@@ -388,7 +391,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Jornadas publicadas */
+        /**
+         * Jornadas publicadas
+         * @description Só entram jornadas publicadas com ao menos uma trilha visível no catálogo.
+         */
         get: operations["listJourneys"];
         put?: never;
         post?: never;
