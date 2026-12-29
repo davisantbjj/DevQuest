@@ -1533,7 +1533,8 @@ export interface components {
              */
             state: "LOCKED" | "AVAILABLE" | "IN_PROGRESS" | "SKIPPED" | "COMPLETED";
             bestScore: number | null;
-            missingPrerequisites?: components["schemas"]["Prerequisite"][];
+            /** @description O que a lição bloqueada exige além da anterior. Pode ser de outra trilha. */
+            missingPrerequisites: components["schemas"]["Prerequisite"][];
         };
         Enrollment: {
             path: components["schemas"]["PathSummary"];
@@ -1562,7 +1563,7 @@ export interface components {
             progressPercent: number;
             completedPaths: number;
             currentPath: components["schemas"]["PathSummary"] | null;
-            /** @description Próximo passo do aluno. Nulo quando a jornada terminou. */
+            /** @description Próximo passo do aluno. Vem bloqueada se só faltam lições que exigem outra. Nulo quando a jornada terminou. */
             nextLesson: components["schemas"]["LessonNode"] | null;
             /** Format: date-time */
             startedAt: string;
@@ -1785,7 +1786,7 @@ export interface components {
             acceptedOrders: string[][];
         };
         AnswerKey: components["schemas"]["ChoiceKey"] | components["schemas"]["BlankKey"] | components["schemas"]["OrderKey"];
-        /** @description Nunca traz gabarito nem explicação. Alternativas e blocos chegam embaralhados. */
+        /** @description O gabarito e a explicação só vêm em lastAttempt, com as regras de AttemptResult. Alternativas e blocos chegam embaralhados. */
         StudentQuestion: {
             /** Format: uuid */
             id: string;
@@ -1797,6 +1798,12 @@ export interface components {
             hasHint: boolean;
             resolved: boolean;
             attempts: number;
+            lastAttempt: components["schemas"]["LastAttempt"] | null;
+        };
+        /** @description A última resposta do aluno e a correção dela, para retomar em qualquer aparelho. */
+        LastAttempt: {
+            answer: components["schemas"]["Answer"];
+            result: components["schemas"]["AttemptResult"];
         };
         LessonSession: {
             /** Format: uuid */
@@ -1804,6 +1811,8 @@ export interface components {
             /** Format: uuid */
             lessonId: string;
             lessonVersion: number;
+            pathSlug: string;
+            pathTitle: string;
             title: string;
             objective: string;
             estimatedMinutes: number;

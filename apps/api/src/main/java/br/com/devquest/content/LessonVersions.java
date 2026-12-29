@@ -8,7 +8,6 @@ import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
-import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 import java.sql.ResultSet;
 import java.sql.SQLException;
@@ -34,9 +33,9 @@ import tools.jackson.databind.json.JsonMapper;
 @Service
 class LessonVersions {
 
-    private static final TypeReference<List<ContentBlock>> BLOCKS = new TypeReference<>() {
+    static final TypeReference<List<ContentBlock>> BLOCKS = new TypeReference<>() {
     };
-    private static final TypeReference<List<Reference>> REFERENCES = new TypeReference<>() {
+    static final TypeReference<List<Reference>> REFERENCES = new TypeReference<>() {
     };
 
     private final JdbcClient jdbc;
@@ -60,22 +59,6 @@ class LessonVersions {
         this.questions = questions;
         this.properties = properties;
         this.events = events;
-    }
-
-    record Reference(
-            @NotNull(message = CatalogText.REQUIRED_TEXT)
-            @Size(max = 200, message = "Use até 200 letras.")
-            String title,
-
-            @NotNull(message = CatalogText.REQUIRED_TEXT)
-            @Pattern(regexp = "|(?i)https?://\\S+", message = "Comece com https:// e não use espaços.")
-            @Size(max = 2000, message = "O endereço é longo demais.")
-            String url) {
-
-        Reference {
-            title = CatalogText.strip(title);
-            url = CatalogText.strip(url);
-        }
     }
 
     record VersionInput(

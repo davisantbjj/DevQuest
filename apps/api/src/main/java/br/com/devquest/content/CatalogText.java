@@ -42,6 +42,6 @@ final class CatalogText {
     }
 
     static ApiException notFound() {
-        return new ApiException(HttpStatus.NOT_FOUND, "NOT_FOUND", "Este item não existe mais.");
+        return ApiException.notFound();
     }
 }

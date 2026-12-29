@@ -84,7 +84,7 @@ final class Grader {
     }
 
     /** Compara os textos, e não os códigos: trocar entre si dois blocos iguais, como dois "}", não é erro. */
-    private static boolean order(OrderBody body, OrderKey key, List<String> order) {
+    static boolean order(OrderBody body, OrderKey key, List<String> order) {
         Map<String, String> contents = body.blocks().stream()
                 .collect(Collectors.toMap(Option::id, Option::content));
         requireShape(order != null && order.size() == contents.size()
