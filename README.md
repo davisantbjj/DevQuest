@@ -13,7 +13,8 @@ Já funcionam:
 - a conclusão (parte 7): terminar a lição libera a próxima e rende XP, com nota, total no topo e histórico;
 - a gamificação (partes 8 e 9): níveis, sequência, conquistas, missões e revisão espaçada;
 - a tela inicial e o nivelamento (parte 10): próximo passo, desempenho por habilidade, descoberta do nível na entrada e teste para pular módulos;
-- o aplicativo (parte 11): instalar pelo navegador, baixar lições, estudar sem internet e enviar as respostas quando a conexão voltar.
+- o aplicativo (parte 11): instalar pelo navegador, baixar lições, estudar sem internet e enviar as respostas quando a conexão voltar;
+- os usuários e a LGPD (parte 12): papéis, bloqueio e auditoria no painel; baixar os próprios dados e excluir a conta.
 
 ## Rodar tudo
 
@@ -60,6 +61,12 @@ Depois de acertar todas as questões, use **Concluir a lição**. Ela rende o XP
 ### Descobrir o nível e pular módulos
 
 No primeiro acesso, escolha **Descobrir meu nível**, ou abra a mesma opção no **Início**. Para pular um módulo de uma trilha já começada, use o teste que aparece no mapa da trilha. Os dois precisam de lições publicadas com questões.
+
+### Cuidar das contas
+
+No **Painel**, o administrador tem **Usuários**, para dar papéis de editor, revisor ou administrador e bloquear contas, e **Auditoria**, com quem mudou o quê. Dê o papel de administrador a mais de uma pessoa: a última não pode perdê-lo.
+
+Cada pessoa baixa os próprios dados ou exclui a conta em **Perfil**. A exclusão é imediata e não tem volta.
 
 ### Instalar e estudar sem internet
 

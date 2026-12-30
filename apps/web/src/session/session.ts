@@ -12,6 +12,7 @@ export type Role = Me["roles"][number];
 export type Session = { user: Me | null; expired: boolean };
 
 export const SESSION_KEY = ["session"] as const;
+export const ADMIN: readonly Role[] = ["ADMIN"];
 export const STAFF: readonly Role[] = ["CONTENT_EDITOR", "CONTENT_REVIEWER", "ADMIN"];
 
 export function useSession() {

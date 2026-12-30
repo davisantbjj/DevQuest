@@ -271,7 +271,7 @@ test("quem entra pela primeira vez aceita os termos e responde às perguntas ant
     profile: null as object | null,
     pendingConsents: [
       { document: "TERMS", version: "0.1" },
-      { document: "PRIVACY", version: "0.3" },
+      { document: "PRIVACY", version: "0.4" },
     ],
   };
   handlers["GET /me"] = () => Response.json(user);
@@ -333,7 +333,7 @@ test("termos novos bloqueiam até o painel, mas a configuração inicial não", 
   cleanup();
 
   handlers["GET /me"] = () =>
-    Response.json({ ...editor, profile: PROFILE, pendingConsents: [{ document: "PRIVACY", version: "0.3" }] });
+    Response.json({ ...editor, profile: PROFILE, pendingConsents: [{ document: "PRIVACY", version: "0.4" }] });
   open("/painel");
   expect(await screen.findByRole("heading", { name: "Os termos mudaram" })).toBeVisible();
 });
@@ -359,4 +359,34 @@ test("o perfil mostra o que está salvo, muda o nome e sai de todos os aparelhos
   press("Sair de todos os aparelhos");
   await screen.findByRole("heading", { name: "Entrar" });
   expect(logoutAll).toHaveBeenCalledOnce();
+});
+
+test("excluir a conta mostra a senha errada no campo e, depois de excluir, não pede login", async () => {
+  handlers["GET /me"] = () => Response.json(STUDENT);
+  const remove = vi.fn<Handler>(() =>
+    problem(422, "WRONG_PASSWORD", { errors: [{ field: "password", message: "Senha incorreta." }] }),
+  );
+  handlers["DELETE /me"] = remove;
+  const { router } = open("/meus-dados");
+  const password = await screen.findByLabelText("Senha");
+  fireEvent.change(password, { target: { value: "errada" } });
+  fireEvent.change(screen.getByLabelText("Digite EXCLUIR para confirmar"), { target: { value: "EXCLUIR " } });
+  press("Excluir minha conta para sempre");
+  await waitFor(() => expect(password).toHaveFocus());
+  expect(password).toHaveAccessibleDescription("Senha incorreta.");
+  expect(remove.mock.calls[0]![0]).toEqual({ confirmation: "EXCLUIR", password: "errada" });
+
+  remove.mockImplementation(() => new Response(null, { status: 204 }));
+  press("Excluir minha conta para sempre");
+  expect(await screen.findByRole("heading", { name: "Conta excluída" })).toBeVisible();
+  expect(router.state.location.pathname).toBe("/conta-excluida");
+});
+
+test("quem só usa o Google exclui a conta sem senha, mesmo sem aceitar os termos novos", async () => {
+  handlers["GET /me"] = () =>
+    Response.json({ ...STUDENT, hasPassword: false, pendingConsents: [{ document: "TERMS", version: "0.1" }] });
+  open("/inicio");
+  fireEvent.click(await screen.findByRole("link", { name: "Baixe seus dados ou exclua sua conta" }));
+  expect(await screen.findByRole("heading", { name: "Excluir minha conta" })).toBeVisible();
+  expect(screen.queryByLabelText("Senha")).toBeNull();
 });

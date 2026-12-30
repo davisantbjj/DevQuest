@@ -15,10 +15,12 @@ type RequireSessionProps = {
   roles?: readonly Role[];
   /** A página também funciona sem internet, com o que está guardado no aparelho. */
   offline?: boolean;
+  /** Abre também para quem ainda não aceitou os termos atuais. */
+  withoutTerms?: boolean;
 };
 
 /** Protege as rotas de dentro. É só conforto: quem barra o acesso de verdade é a API. */
-export function RequireSession({ roles, offline = false }: RequireSessionProps) {
+export function RequireSession({ roles, offline = false, withoutTerms = false }: RequireSessionProps) {
   const { data: session, error, refetch } = useSession();
   const location = useLocation();
   // Uma nova consulta limpa o erro. Lembrar dele mantém na tela a lição que a pessoa está lendo sem internet.
@@ -39,11 +41,11 @@ export function RequireSession({ roles, offline = false }: RequireSessionProps) 
     const state: LoginState = { from: location.pathname + location.search, expired: session.expired };
     return <Navigate to="/entrar" replace state={state} />;
   }
-  if (session.user.pendingConsents.length > 0) return <AcceptTermsPage user={session.user} />;
+  if (session.user.pendingConsents.length > 0 && !withoutTerms) return <AcceptTermsPage user={session.user} />;
   if (roles && !session.user.roles.some((role) => roles.includes(role))) {
     return (
       <Page title="Você não tem acesso a esta página">
-        <p className="text-muted">Ela é só para quem cuida do conteúdo do DevQuest.</p>
+        <p className="text-muted">Ela é só para quem cuida do DevQuest.</p>
         <TextLink to="/inicio">Voltar ao início</TextLink>
       </Page>
     );

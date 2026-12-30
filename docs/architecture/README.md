@@ -13,9 +13,9 @@ Tela, API e contrato ficam juntos, para que uma mudança que passa pelos três c
 | `assessment` | Sessões de estudo, correção, revisão, nivelamento e desempenho |
 | `progress` | Matrícula, jornada do aluno, mapa da trilha e resumo de cada lição |
 | `gamification` | XP, níveis, sequência, missões e conquistas |
-| `administration` | Usuários e auditoria |
+| `administration` | Busca de usuários e auditoria |
 | `dashboard` | Tela inicial do aluno, só leitura |
-| `shared` | Erros e log; não depende de nenhum módulo |
+| `shared` | Erros, log e busca; não depende de nenhum módulo |
 
 As setas permitidas estão no [diagrama de pacotes](../uml/antes-mvp/24-pacotes.svg). `ModuleDependenciesTest` falha se dois módulos dependerem um do outro em círculo.
 
@@ -35,7 +35,7 @@ Todo erro sai como `application/problem+json` (RFC 9457), com um `code` estável
 
 A sessão fica no PostgreSQL (Spring Session) e o navegador guarda só o código dela, em um cookie `HttpOnly` e `SameSite=Lax`, por 30 dias. Não usamos JWT: assim dá para encerrar uma sessão na hora. O atributo `Secure` entra quando o pedido chega por HTTPS, o que depende de o proxy enviar `X-Forwarded-Proto`.
 
-A sessão guarda os papéis do usuário. Quem mudar um papel ou bloquear uma conta precisa encerrar as sessões dela.
+A sessão guarda os papéis do usuário. Quem mudar um papel ou bloquear uma conta precisa encerrar as sessões dela, como faz `UserAdministration`.
 
 Todo pedido que altera dados devolve o cookie `XSRF-TOKEN` no cabeçalho `X-XSRF-TOKEN`. O cliente TypeScript faz isso sozinho.
 
@@ -74,6 +74,7 @@ Depois do login, a tela pede o aceite dos termos, se houver versão nova, e a co
 | Login, por e-mail e rede | 5 erros |
 | Login, por e-mail | 50 erros |
 | Login, por rede | 100 erros |
+| Senha ao excluir a conta | 5 erros |
 | E-mails enviados, por endereço | 5 |
 | E-mails enviados, por rede | 100 |
 
@@ -132,7 +133,32 @@ PNG, JPEG ou WebP de até 2 MB, reconhecidos pelos primeiros bytes do arquivo. F
 
 ### Auditoria
 
-Cada mudança publica um `ContentChanged`, e `AuditLog` o grava em `audit_logs` na mesma transação: ou ficam a mudança e o registro, ou nenhum dos dois. Fora de uma transação, a mudança falha. Assim, `content` não depende de `administration`. A tela de consulta chega na parte 12.
+Cada mudança publica um `ContentChanged`, e `AuditLog` o grava em `audit_logs` na mesma transação: ou ficam a mudança e o registro, ou nenhum dos dois. Fora de uma transação, a mudança falha. Assim, `content` não depende de `administration`. As contas fazem o mesmo com `AccountChanged`.
+
+## Usuários
+
+Só o administrador vê as contas e a auditoria. As mudanças ficam em `identity` (`UserAdministration`), porque mexem com papéis e sessões; a consulta fica em `administration`.
+
+- **Sessões:** mudar papéis ou bloquear encerra todas as sessões da pessoa, depois que a transação termina. Encerrar antes deixaria um login simultâneo entrar com os papéis antigos.
+- **Último administrador:** a única conta de administrador ativa não perde o papel, não é bloqueada nem se exclui (`LAST_ADMIN`). Essas mudanças acontecem uma por vez, para dois administradores não tirarem o papel um do outro ao mesmo tempo.
+- **E-mail não confirmado:** a conta não ganha papel nem é bloqueada, porque o cadastro pode ter sido feito por outra pessoa.
+- **Bloqueio:** exige um motivo, guardado na auditoria. A pessoa bloqueada não entra e, por isso, não consegue baixar os dados nem excluir a conta sozinha: o pedido dela precisa chegar por um contato, que entra na parte 13.
+- **Nomes na auditoria:** `metadata` nunca leva nome ou e-mail de alguém. O nome vem de `users` na hora de mostrar e some quando a conta é excluída.
+
+## Dados pessoais (LGPD)
+
+Cada módulo que guarda algo de uma pessoa implementa `PersonalData`, com duas operações: `export` monta a parte dele no arquivo que a pessoa baixa, e `erase` apaga o que a identifica. `OwnData` junta todos. `OwnDataTest` lista as tabelas ligadas a `users` e falha se aparecer uma nova sem destino definido.
+
+| Na exclusão | O quê |
+|---|---|
+| Apagado | Nome, e-mail, senha, ligação com o Google, perfil, aceites, papéis, links de e-mail, XP, sequência, dias, conquistas, missões, jornada e revisões marcadas |
+| Esvaziado | O texto de cada resposta, que pode ter algo digitado pela pessoa, e o motivo de um bloqueio |
+| Mantido | Matrículas, passagens, notas, acertos e datas, ligados a um código sem dono; o conteúdo escrito e os registros da auditoria, em nome de "Conta excluída" |
+
+- **Confirmação:** a palavra EXCLUIR e a senha, se houver, com limite de 5 tentativas. Tudo acontece na hora, em uma transação, e um e-mail avisa. Não há prazo para voltar atrás.
+- **Arquivo:** os campos têm nomes em português. As respostas trazem o texto que o aluno viu, nunca o gabarito, e um teste ainda aberto não mostra a correção.
+- **Termos novos:** `/meus-dados` abre mesmo para quem não os aceitou.
+- **Cópias de segurança:** quando houver backup, uma conta excluída precisa ser excluída de novo depois de uma restauração.
 
 ## Estudo
 

@@ -38,6 +38,7 @@ export function usePermissions() {
     canEdit: isAdmin || roles.includes("CONTENT_EDITOR"),
     canReview: isAdmin || roles.includes("CONTENT_REVIEWER"),
     canPublish: isAdmin,
+    canManageUsers: isAdmin,
   };
 }
 
