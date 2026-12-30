@@ -55,10 +55,29 @@ class OwnData {
             User current = users.lockById(user.id())
                     .filter(found -> found.status() == AccountStatus.ACTIVE).orElseThrow(ApiException::notFound);
             users.requireAnotherAdmin(current.id());
-            events.publishEvent(new AccountChanged(current.id(), "USER_DELETED", current.id(), Map.of()));
             events.publishEvent(mailer.accountDeleted(current.id(), current.email()));
-            parts.forEach(part -> part.erase(current.id()));
+            erase(current.id());
         });
+    }
+
+    /**
+     * Refaz uma exclusão que a restauração de uma cópia de segurança desfez. A pessoa já confirmou e já foi avisada na
+     * primeira vez. Devolve falso se não há o que apagar.
+     */
+    boolean eraseAgain(UUID id) {
+        return Boolean.TRUE.equals(transaction.execute(status -> {
+            users.lockAdmins();
+            boolean present = users.lockById(id).filter(user -> user.status() != AccountStatus.DELETED).isPresent();
+            if (present) {
+                erase(id);
+            }
+            return present;
+        }));
+    }
+
+    private void erase(UUID id) {
+        events.publishEvent(new AccountChanged(id, "USER_DELETED", id, Map.of()));
+        parts.forEach(part -> part.erase(id));
     }
 
     /** Quem achar o aparelho aberto não apaga a conta sem a senha, nem a descobre por tentativas. */

@@ -158,7 +158,7 @@ Cada módulo que guarda algo de uma pessoa implementa `PersonalData`, com duas o
 - **Confirmação:** a palavra EXCLUIR e a senha, se houver, com limite de 5 tentativas. Tudo acontece na hora, em uma transação, e um e-mail avisa. Não há prazo para voltar atrás.
 - **Arquivo:** os campos têm nomes em português. As respostas trazem o texto que o aluno viu, nunca o gabarito, e um teste ainda aberto não mostra a correção.
 - **Termos novos:** `/meus-dados` abre mesmo para quem não os aceitou.
-- **Cópias de segurança:** quando houver backup, uma conta excluída precisa ser excluída de novo depois de uma restauração.
+- **Cópias de segurança:** restaurar uma cópia traz de volta quem excluiu a conta depois dela. `restaurar.sh` descobre quem são, e `RestoredAccounts` refaz a exclusão ao subir a API.
 
 ## Estudo
 
@@ -251,6 +251,17 @@ O site é um PWA: instala pelo navegador e abre sem conexão. O código fica em 
 - **Data da resposta:** é a do envio. O XP e a sequência só contam ao concluir a lição, que exige conexão.
 - **Aberto sem internet:** não há como confirmar quem está conectado, e nenhum dado da conta fica guardado. `RequireSession` mostra as lições baixadas no lugar das outras páginas.
 - **Versão nova do site:** vale na próxima página aberta, sem recarregar a que está em uso.
+
+## Produção
+
+Uma máquina só, com Docker Compose. O [passo a passo](../../infra/producao/README.md) fica junto dos arquivos.
+
+- **Entrada:** o Caddy cuida do HTTPS e manda `/api` direto para a API e o resto para o nginx da tela. Passar a API também pelo nginx trocaria o IP da pessoa pelo do Caddy e tiraria o `Secure` do cookie. O banco e a API não têm porta aberta.
+- **Regras do navegador (CSP):** ficam no `Caddyfile`. Só carrega código do próprio site; um recurso de fora precisa ser liberado ali.
+- **Imagens:** publicadas à mão no GitHub, para ARM e AMD. O jar e a tela são compilados uma vez; só a base muda.
+- **Memória:** a API usa metade do limite do contêiner para objetos. Com 75%, um limite de 512 MB estourava sob carga.
+- **Cópias:** um arquivo diário com o banco e, depois dele, as imagens das lições. Nessa ordem, nenhuma imagem falta.
+- **Avisos:** `vigiar.py` lê o log e a situação dos serviços. Quem fecha a página antes da resposta não vira erro no log, para não gerar aviso falso.
 
 ## Log sem dados pessoais
 

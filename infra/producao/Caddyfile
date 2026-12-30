@@ -1,0 +1,40 @@
+{
+	# Um erro registra o pedido. Endereço, IP e cabeçalhos ficam de fora: podem levar dados pessoais ou códigos.
+	log {
+		# A verificação de saúde consulta a administração a cada 10 segundos.
+		exclude admin.api
+		format filter {
+			wrap json
+			fields {
+				request>uri delete
+				request>remote_ip delete
+				request>client_ip delete
+				request>headers delete
+			}
+		}
+	}
+}
+
+{$DOMAIN} {
+	encode zstd gzip
+
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options nosniff
+		Referrer-Policy strict-origin-when-cross-origin
+		Content-Security-Policy "default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+		-Server
+	}
+
+	# Direto para a API, sem passar pelo nginx: assim ela recebe o IP de quem pediu e sabe que foi por HTTPS.
+	handle /api/* {
+		request_body {
+			max_size 4MB
+		}
+		reverse_proxy api:8080
+	}
+
+	handle {
+		reverse_proxy web:80
+	}
+}

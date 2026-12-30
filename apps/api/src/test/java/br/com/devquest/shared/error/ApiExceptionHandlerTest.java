@@ -13,6 +13,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import br.com.devquest.shared.web.RequestLogFilter;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
+import java.io.IOException;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -25,6 +26,7 @@ import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
+import org.springframework.http.converter.HttpMessageNotWritableException;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -79,6 +81,13 @@ class ApiExceptionHandlerTest {
                 .andExpect(jsonPath("$.code").value("NOT_FOUND"));
     }
 
+    /** Virar erro no log dispararia um aviso a cada pessoa que troca de página depressa. */
+    @Test
+    void quemSaiAntesDaRespostaNaoViraErroNoLog(CapturedOutput output) throws Exception {
+        mvc.perform(get("/sample/gone"));
+        assertThat(output).doesNotContain("Erro não tratado");
+    }
+
     @Test
     void erroInesperadoNaoRevelaACausa() throws Exception {
         mvc.perform(get("/sample/bug"))
@@ -105,6 +114,11 @@ class ApiExceptionHandlerTest {
         @GetMapping("/sample/rule")
         void rule() {
             throw new ApiException(HttpStatus.CONFLICT, "NOT_EMPTY", "O módulo ainda tem lições.");
+        }
+
+        @GetMapping("/sample/gone")
+        String gone() {
+            throw new HttpMessageNotWritableException("Could not write JSON", new IOException("Broken pipe"));
         }
 
         @GetMapping("/sample/bug")
