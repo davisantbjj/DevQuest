@@ -1,9 +1,9 @@
 import { useMutation } from "@tanstack/react-query";
 import { useNavigate } from "react-router";
 import { api, unwrap } from "../api.ts";
-import { LogoutButton } from "../session/LogoutButton.tsx";
 import { type Me, useForgetSession, useSession } from "../session/session.ts";
-import { Button, ButtonLink, TextLink } from "../ui/Button.tsx";
+import { Button, ButtonLink } from "../ui/Button.tsx";
+import { CARD } from "../ui/Card.tsx";
 import { PasswordField, TextField } from "../ui/fields.tsx";
 import { fieldError, Form } from "../ui/Form.tsx";
 import { Notice } from "../ui/Notice.tsx";
@@ -14,10 +14,11 @@ export function OwnDataPage() {
   const user = useSession().data?.user;
   if (!user) return null;
   return (
-    <Page title="Seus dados" actions={<LogoutButton />}>
-      <p>
-        <TextLink to={user.pendingConsents.length > 0 ? "/inicio" : "/perfil"}>Voltar</TextLink>
-      </p>
+    <Page
+      title="Seus dados"
+      back={{ to: user.pendingConsents.length > 0 ? "/inicio" : "/perfil", label: "Voltar" }}
+      narrow
+    >
       <DownloadSection />
       <DeleteSection user={user} />
     </Page>
@@ -30,8 +31,8 @@ function DownloadSection() {
     onSuccess: (file) => save(file as unknown as Blob, "devquest-meus-dados.json"),
   });
   return (
-    <section aria-labelledby="download-title" className="space-y-5 border-t border-line pt-6">
-      <h2 id="download-title" className="text-xl font-semibold">
+    <section aria-labelledby="download-title" className={`space-y-5 p-5 sm:p-6 ${CARD}`}>
+      <h2 id="download-title" className="text-xl font-bold">
         Baixar meus dados
       </h2>
       <p>
@@ -68,8 +69,8 @@ function DeleteSection({ user }: { user: Me }) {
     },
   });
   return (
-    <section aria-labelledby="delete-title" className="space-y-5 border-t border-line pt-6">
-      <h2 id="delete-title" className="text-xl font-semibold">
+    <section aria-labelledby="delete-title" className={`space-y-5 p-5 sm:p-6 ${CARD}`}>
+      <h2 id="delete-title" className="text-xl font-bold">
         Excluir minha conta
       </h2>
       <p>
@@ -119,8 +120,10 @@ function DeleteSection({ user }: { user: Me }) {
 
 export function AccountDeletedPage() {
   return (
-    <Page title="Conta excluída">
-      <p>Seus dados pessoais foram apagados, e enviamos um e-mail confirmando. Se quiser voltar, crie uma conta nova.</p>
+    <Page narrow title="Conta excluída">
+      <p>
+        Seus dados pessoais foram apagados, e enviamos um e-mail confirmando. Se quiser voltar, crie uma conta nova.
+      </p>
       <ButtonLink to="/">Ir para a página inicial</ButtonLink>
     </Page>
   );

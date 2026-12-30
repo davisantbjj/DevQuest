@@ -5,7 +5,7 @@ import { CURRENT_CONSENTS } from "../legal/versions.ts";
 import { Button, TextLink } from "../ui/Button.tsx";
 import { Checkbox, PasswordField, TextField } from "../ui/fields.tsx";
 import { fieldError, Form } from "../ui/Form.tsx";
-import { Page } from "../ui/Page.tsx";
+import { AuthPage } from "./AuthPage.tsx";
 import { GoogleButton } from "./GoogleButton.tsx";
 import { ResendButton } from "./ResendConfirmation.tsx";
 
@@ -25,29 +25,23 @@ export function RegisterPage() {
   if (isSuccess) {
     const email = String(variables.get("email")).trim();
     return (
-      <Page title="Confira seu e-mail">
+      <AuthPage title="Confira seu e-mail">
         <p>
           Enviamos uma mensagem para <strong className="break-words">{email}</strong>. Abra o link dela para ativar sua
           conta. Ele vale por 24 horas.
         </p>
         <p className="text-muted">Não chegou? Veja a caixa de spam ou peça outro link.</p>
         <ResendButton email={email} />
-      </Page>
+      </AuthPage>
     );
   }
 
   return (
-    <Page title="Criar conta">
+    <AuthPage title="Criar conta">
       <GoogleButton />
       <Form error={error} pending={isPending} onSubmit={mutate}>
         <TextField label="Nome" name="name" autoComplete="name" error={fieldError(error, "name")} />
-        <TextField
-          label="E-mail"
-          name="email"
-          type="email"
-          autoComplete="email"
-          error={fieldError(error, "email")}
-        />
+        <TextField label="E-mail" name="email" type="email" autoComplete="email" error={fieldError(error, "email")} />
         <PasswordField
           label="Senha"
           name="password"
@@ -66,6 +60,6 @@ export function RegisterPage() {
       <p>
         Já tem conta? <TextLink to="/entrar">Entrar</TextLink>
       </p>
-    </Page>
+    </AuthPage>
   );
 }

@@ -1,7 +1,7 @@
 import { expect, type Page, test } from "@playwright/test";
 import { randomUUID } from "node:crypto";
 import { expectNoSidewaysScroll } from "./panel.ts";
-import { newestLink, PASSWORD } from "./student.ts";
+import { newestLink, PASSWORD, fromMenu } from "./student.ts";
 
 test("do cadastro à saída", async ({ page, context }) => {
   const email = `aluno-${randomUUID()}@exemplo.com`;
@@ -42,7 +42,7 @@ test("do cadastro à saída", async ({ page, context }) => {
   await page.getByRole("button", { name: "Começar" }).click();
   await expect(page.getByRole("heading", { name: "Descobrir meu nível" })).toBeVisible();
   await expectNoSidewaysScroll(page);
-  await page.getByRole("link", { name: "Voltar ao início" }).click();
+  await fromMenu(page, "Início");
   await expect(page.getByRole("heading", { name: "Descubra seu nível" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Olá, Ana!" })).toBeVisible();
 
@@ -55,7 +55,7 @@ test("do cadastro à saída", async ({ page, context }) => {
   await expect(page.getByRole("heading", { name: "Você não tem acesso a esta página" })).toBeVisible();
 
   await page.goto("/inicio");
-  await page.getByRole("button", { name: "Sair" }).click();
+  await fromMenu(page, "Sair", "button");
   await expect(page.getByRole("heading", { name: "Entrar" })).toBeVisible();
   await page.goto("/inicio");
   await expect(page.getByRole("heading", { name: "Entrar" })).toBeVisible();
@@ -111,7 +111,7 @@ test("recuperar a senha derruba o outro aparelho", async ({ page, browser }) => 
 
   await signIn(page, newPassword);
   await expect(page.getByRole("heading", { name: "Olá, Ana!" })).toBeVisible();
-  await page.getByRole("link", { name: "Ver ou mudar meu perfil" }).click();
+  await fromMenu(page, "Perfil");
   await expect(page.getByRole("radio", { name: "Do zero" })).toBeChecked();
   await expectNoSidewaysScroll(page);
 });

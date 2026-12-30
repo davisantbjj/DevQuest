@@ -3,7 +3,8 @@ import { usePaths } from "../catalog/catalog.ts";
 import { type Answer, emptyAnswer } from "../lesson/answers.ts";
 import { QuestionView } from "../lesson/QuestionView.tsx";
 import { useSession } from "../session/session.ts";
-import { Button, TextLink } from "../ui/Button.tsx";
+import { Button } from "../ui/Button.tsx";
+import { CARD } from "../ui/Card.tsx";
 import { ConfirmButton } from "../ui/ConfirmButton.tsx";
 import { CheckboxGroup } from "../ui/fields.tsx";
 import { Form } from "../ui/Form.tsx";
@@ -27,15 +28,14 @@ export function AssessmentPage() {
   const assessment = useAssessment();
   const [again, setAgain] = useState(false);
   return (
-    <Page title="Descobrir meu nível">
-      <p>
-        <TextLink to="/inicio">Voltar ao início</TextLink>
-      </p>
+    <Page title="Descobrir meu nível" narrow>
       <Loaded query={assessment}>
         {(state) => {
           if (state?.nextQuestion) return <Questions state={state} question={state.nextQuestion} />;
           if (state?.result && !again) {
-            return <AssessmentResultView key={state.id} id={state.id} result={state.result} onAgain={() => setAgain(true)} />;
+            return (
+              <AssessmentResultView key={state.id} id={state.id} result={state.result} onAgain={() => setAgain(true)} />
+            );
           }
           return <ChoosePaths onStarted={() => setAgain(false)} />;
         }}
@@ -58,31 +58,33 @@ function ChoosePaths({ onStarted }: { onStarted: () => void }) {
         return (
           <>
             <p>
-              Um teste curto, que se ajusta às suas respostas, mostra seu nível em cada trilha e por onde começar. Dá para
-              parar e continuar depois.
+              Um teste curto, que se ajusta às suas respostas, mostra seu nível em cada trilha e por onde começar. Dá
+              para parar e continuar depois.
             </p>
-            <Form
-              error={error}
-              pending={isPending}
-              onSubmit={(data) => {
-                const marked = data.getAll("paths");
-                mutate(
-                  { paths: options.map(({ id }) => ({ pathId: id, hasExperience: marked.includes(id) })) },
-                  { onSuccess: onStarted },
-                );
-              }}
-            >
-              <CheckboxGroup
-                legend="Quais trilhas você já estudou?"
-                hint="As que você não marcar ficam como iniciante, sem perguntas."
-                name="paths"
-                options={options.map(({ id, title }) => ({ value: id, label: title }))}
-                defaultValues={options.filter(({ slug }) => known?.includes(slug)).map(({ id }) => id)}
-              />
-              <Button type="submit" pending={isPending}>
-                {isPending ? "Preparando…" : "Começar o nivelamento"}
-              </Button>
-            </Form>
+            <div className={`p-5 sm:p-6 ${CARD}`}>
+              <Form
+                error={error}
+                pending={isPending}
+                onSubmit={(data) => {
+                  const marked = data.getAll("paths");
+                  mutate(
+                    { paths: options.map(({ id }) => ({ pathId: id, hasExperience: marked.includes(id) })) },
+                    { onSuccess: onStarted },
+                  );
+                }}
+              >
+                <CheckboxGroup
+                  legend="Quais trilhas você já estudou?"
+                  hint="As que você não marcar ficam como iniciante, sem perguntas."
+                  name="paths"
+                  options={options.map(({ id, title }) => ({ value: id, label: title }))}
+                  defaultValues={options.filter(({ slug }) => known?.includes(slug)).map(({ id }) => id)}
+                />
+                <Button type="submit" pending={isPending}>
+                  {isPending ? "Preparando…" : "Começar o nivelamento"}
+                </Button>
+              </Form>
+            </div>
           </>
         );
       }}
@@ -161,7 +163,11 @@ function QuestionForm({ assessmentId, question }: { assessmentId: string; questi
         <Button type="submit" pending={isPending}>
           {isPending ? "Enviando…" : "Responder"}
         </Button>
-        <Button variant="secondary" pending={isPending} onClick={() => mutate({ questionId: question.id, answer: null })}>
+        <Button
+          variant="secondary"
+          pending={isPending}
+          onClick={() => mutate({ questionId: question.id, answer: null })}
+        >
           Não sei
         </Button>
       </div>

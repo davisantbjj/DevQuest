@@ -1,9 +1,9 @@
 import { useMutation } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import { api, unwrap } from "../api.ts";
-import { LogoutButton } from "../session/LogoutButton.tsx";
 import { type Me, useLogout, useSession, useUpdateUser } from "../session/session.ts";
 import { Button, TextLink } from "../ui/Button.tsx";
+import { CARD } from "../ui/Card.tsx";
 import { TextField } from "../ui/fields.tsx";
 import { fieldError, Form } from "../ui/Form.tsx";
 import { Notice } from "../ui/Notice.tsx";
@@ -15,27 +15,28 @@ export function ProfilePage() {
   const user = useSession().data?.user;
   if (!user) return null;
   return (
-    <Page title="Seu perfil" actions={<LogoutButton />}>
-      <p>
-        <TextLink to="/inicio">Voltar ao início</TextLink>
-      </p>
-      <NameSection user={user} />
-      <StudySection user={user} />
-      <AccessSection user={user} />
-      <Section title="Seus dados">
-        <p>
-          Veja tudo o que guardamos sobre você ou encerre sua conta.{" "}
-          <TextLink to="/meus-dados">Baixar meus dados ou excluir a conta</TextLink>
-        </p>
-      </Section>
+    <Page title="Seu perfil">
+      <div className="grid items-start gap-6 lg:grid-cols-2 lg:gap-8">
+        <StudySection user={user} />
+        <div className="min-w-0 space-y-6 max-lg:order-first lg:space-y-8">
+          <NameSection user={user} />
+          <AccessSection user={user} />
+          <Section title="Seus dados">
+            <p>
+              Veja tudo o que guardamos sobre você ou encerre sua conta.{" "}
+              <TextLink to="/meus-dados">Baixar meus dados ou excluir a conta</TextLink>
+            </p>
+          </Section>
+        </div>
+      </div>
     </Page>
   );
 }
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <section className="space-y-5 border-t border-line pt-6">
-      <h2 className="text-xl font-semibold">{title}</h2>
+    <section className={`min-w-0 space-y-5 p-5 sm:p-6 ${CARD}`}>
+      <h2 className="text-xl font-bold">{title}</h2>
       {children}
     </section>
   );

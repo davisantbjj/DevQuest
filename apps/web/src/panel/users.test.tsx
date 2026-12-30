@@ -1,5 +1,5 @@
 import { QueryClientProvider } from "@tanstack/react-query";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { createQueryClient } from "../query-client.ts";
@@ -115,7 +115,13 @@ test("na própria conta não aparece o bloqueio, e o último administrador receb
 });
 
 test("a auditoria conta em português o que mudou", async () => {
-  const entry = { actorId: "admin1", actorName: "Bia Lima", targetType: "USER", targetId: "ana1", createdAt: ANA.createdAt };
+  const entry = {
+    actorId: "admin1",
+    actorName: "Bia Lima",
+    targetType: "USER",
+    targetId: "ana1",
+    createdAt: ANA.createdAt,
+  };
   const list = vi.fn<Handler>(() =>
     Response.json(
       page([
@@ -134,6 +140,8 @@ test("a auditoria conta em português o que mudou", async () => {
   open("/painel/auditoria?conta=ana1");
   expect(await screen.findByText("De Aluno para Editor e Revisor")).toBeVisible();
   expect(screen.getByText("Motivo: Spam")).toBeVisible();
-  expect(screen.getAllByRole("listitem")[0]).toHaveTextContent("Bia Lima mudou os papéis de Ana Souza");
+  expect(within(screen.getByRole("list", { name: "Registros" })).getAllByRole("listitem")[0]).toHaveTextContent(
+    "Bia Lima mudou os papéis de Ana Souza",
+  );
   await waitFor(() => expect(list.mock.calls[0]![1].searchParams.get("targetId")).toBe("ana1"));
 });

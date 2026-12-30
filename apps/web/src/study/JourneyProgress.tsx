@@ -1,4 +1,5 @@
 import { count } from "../catalog/catalog.ts";
+import { CARD } from "../ui/Card.tsx";
 import { ProgressBar } from "../ui/ProgressBar.tsx";
 import { NextLessonLink } from "./NextLessonLink.tsx";
 import type { MyJourney } from "./study.ts";
@@ -24,7 +25,7 @@ export function JourneyBar({ journey: { journey, progressPercent, completedPaths
 export function JourneyProgress({ journey }: { journey: MyJourney }) {
   const { currentPath, nextLesson } = journey;
   return (
-    <div className="space-y-4 rounded-lg bg-surface p-5">
+    <div className={`space-y-5 p-5 sm:p-6 ${CARD}`}>
       <JourneyBar journey={journey} />
       {currentPath && nextLesson ? (
         <>

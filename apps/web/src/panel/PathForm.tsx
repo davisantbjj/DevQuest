@@ -19,7 +19,7 @@ export function PathForm({ path, areas, paths, onSaved }: PathFormProps) {
   const { mutate, error, isPending, isSuccess } = useSavePath(path?.id);
   const others = paths.filter((other) => other.id !== path?.id);
   return (
-    <div className="max-w-xl">
+    <div className="min-w-0">
       <Form
         error={error}
         pending={isPending}

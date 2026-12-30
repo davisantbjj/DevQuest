@@ -28,7 +28,9 @@ export function LessonView({ lesson, heading: Heading = "h2", children }: Lesson
   return (
     <article className="min-w-0 space-y-6">
       <header className="space-y-2">
-        <Heading className="text-2xl font-extrabold tracking-tight text-balance break-words">{lesson.title}</Heading>
+        <Heading className="text-2xl font-extrabold tracking-tight text-balance break-words lg:text-3xl">
+          {lesson.title}
+        </Heading>
         <p className="text-sm text-muted">{duration(lesson.estimatedMinutes)}</p>
         {lesson.objective && <p className="text-lg break-words">{lesson.objective}</p>}
       </header>
@@ -89,7 +91,7 @@ function Block({ block }: { block: ContentBlock }) {
     case "CALLOUT": {
       const tone = TONES[block.tone];
       return (
-        <aside aria-label={tone.label} className={`space-y-2 rounded-lg border p-4 ${tone.style}`}>
+        <aside aria-label={tone.label} className={`space-y-2 rounded-xl border p-4 sm:p-5 ${tone.style}`}>
           <p className="flex items-center gap-2 font-bold">
             <Icon name={tone.icon} className="size-5" />
             {tone.label}

@@ -3,7 +3,7 @@ import { LogoutButton } from "../session/LogoutButton.tsx";
 import { useSession } from "../session/session.ts";
 import { Button } from "../ui/Button.tsx";
 import { Form } from "../ui/Form.tsx";
-import { Page } from "../ui/Page.tsx";
+import { AuthPage } from "../account/AuthPage.tsx";
 import { StudyFields } from "./StudyFields.tsx";
 import { useSaveProfile } from "./useSaveProfile.ts";
 
@@ -19,7 +19,7 @@ function OnboardingPage({ name }: { name: string }) {
     if (startingPoint === "LEVEL_ASSESSMENT") void navigate("/nivelamento", { replace: true });
   });
   return (
-    <Page title={`Boas-vindas, ${name.split(" ")[0]}!`} actions={<LogoutButton />}>
+    <AuthPage title={`Boas-vindas, ${name.split(" ")[0]}!`} actions={<LogoutButton />}>
       <p>Conte um pouco sobre você para o DevQuest saber por onde começar. Dá para mudar tudo depois, no perfil.</p>
       <Form error={error} pending={isPending} onSubmit={mutate}>
         <StudyFields profile={null} error={error} />
@@ -27,6 +27,6 @@ function OnboardingPage({ name }: { name: string }) {
           {isPending ? "Salvando…" : "Começar"}
         </Button>
       </Form>
-    </Page>
+    </AuthPage>
   );
 }

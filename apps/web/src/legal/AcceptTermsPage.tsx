@@ -4,7 +4,7 @@ import { LogoutButton } from "../session/LogoutButton.tsx";
 import { type Me, SESSION_KEY } from "../session/session.ts";
 import { Button, TextLink } from "../ui/Button.tsx";
 import { Form } from "../ui/Form.tsx";
-import { Page } from "../ui/Page.tsx";
+import { AuthPage } from "../account/AuthPage.tsx";
 import { LegalLink } from "./LegalLink.tsx";
 import { CURRENT_CONSENTS } from "./versions.ts";
 
@@ -19,12 +19,11 @@ export function AcceptTermsPage({ user }: { user: Me }) {
   const firstTime = user.pendingConsents.length === CURRENT_CONSENTS.length && !user.profile;
 
   return (
-    <Page title={firstTime ? "Antes de começar" : "Os termos mudaram"} actions={<LogoutButton />}>
+    <AuthPage title={firstTime ? "Antes de começar" : "Os termos mudaram"} actions={<LogoutButton />}>
       <p>
-        {firstTime ? "Leia" : "Publicamos uma nova versão. Leia"} os{" "}
-        <LegalLink to="/termos">termos de uso</LegalLink> e a{" "}
-        <LegalLink to="/privacidade">política de privacidade</LegalLink>. Para usar o DevQuest, você precisa aceitar os
-        dois.
+        {firstTime ? "Leia" : "Publicamos uma nova versão. Leia"} os <LegalLink to="/termos">termos de uso</LegalLink> e
+        a <LegalLink to="/privacidade">política de privacidade</LegalLink>. Para usar o DevQuest, você precisa aceitar
+        os dois.
       </p>
       <Form error={error} pending={isPending} onSubmit={() => mutate()}>
         <Button type="submit" pending={isPending}>
@@ -34,6 +33,6 @@ export function AcceptTermsPage({ user }: { user: Me }) {
       <p>
         Não quer aceitar? <TextLink to="/meus-dados">Baixe seus dados ou exclua sua conta</TextLink>.
       </p>
-    </Page>
+    </AuthPage>
   );
 }

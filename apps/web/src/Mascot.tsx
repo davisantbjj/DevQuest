@@ -1,14 +1,17 @@
+type MascotProps = { className?: string; /** Quando só acompanha um texto que já diz tudo. */ decorative?: boolean };
+
 /** Chavinha, a personagem do DevQuest, de corpo inteiro. Feita para a faixa amarela da marca. */
-export function Mascot() {
+export function Mascot({ className = "mx-auto w-full max-w-md", decorative = false }: MascotProps) {
   return (
     <svg
-      role="img"
-      aria-label="Chavinha, a personagem do DevQuest, acenando"
+      {...(decorative
+        ? { "aria-hidden": true }
+        : { role: "img", "aria-label": "Chavinha, a personagem do DevQuest, acenando" })}
       viewBox="60 50 580 540"
       fill="none"
       strokeLinecap="round"
       strokeLinejoin="round"
-      className="mx-auto w-full max-w-md"
+      className={className}
     >
       <ellipse cx="320" cy="560" rx="210" ry="18" className="fill-brand-shade" />
       <g className="stroke-on-brand">

@@ -2,9 +2,11 @@ import { useState } from "react";
 import { useNavigate, useParams } from "react-router";
 import { count } from "../catalog/catalog.ts";
 import { NotFoundPage } from "../NotFoundPage.tsx";
-import { Button, ButtonLink, TextLink } from "../ui/Button.tsx";
+import { Button, ButtonLink } from "../ui/Button.tsx";
+import { CARD } from "../ui/Card.tsx";
 import { SelectField } from "../ui/fields.tsx";
 import { fieldError, Form } from "../ui/Form.tsx";
+import { Empty } from "../ui/Empty.tsx";
 import { Loaded } from "../ui/Loaded.tsx";
 import { SmallButton } from "../ui/SmallButton.tsx";
 import {
@@ -18,7 +20,7 @@ import {
   usePermissions,
   useSaveJourney,
 } from "./panel.ts";
-import { ItemRow, PanelFrame } from "./PanelFrame.tsx";
+import { ItemList, ItemRow, PanelFrame } from "./PanelFrame.tsx";
 import { titleValues } from "./slug.ts";
 import { TitleFields } from "./TitleFields.tsx";
 import { move } from "../move.ts";
@@ -27,15 +29,17 @@ export function JourneysPage() {
   const { canEdit } = usePermissions();
   const query = useAdminJourneys();
   return (
-    <PanelFrame title="Jornadas">
-      <p>Uma jornada põe trilhas em ordem, para quem quer um caminho pronto. Uma trilha pode estar em várias.</p>
-      {canEdit && <ButtonLink to="/painel/jornadas/nova">Nova jornada</ButtonLink>}
+    <PanelFrame
+      title="Jornadas"
+      lead="Uma jornada põe trilhas em ordem, para quem quer um caminho pronto. Uma trilha pode estar em várias."
+      actions={canEdit && <ButtonLink to="/painel/jornadas/nova">Nova jornada</ButtonLink>}
+    >
       <Loaded query={query}>
         {(journeys) =>
           journeys.length === 0 ? (
-            <p>Ainda não há jornadas.</p>
+            <Empty>Ainda não há jornadas.</Empty>
           ) : (
-            <ul className="divide-y divide-line">
+            <ItemList>
               {journeys.map((journey) => (
                 <ItemRow
                   key={journey.id}
@@ -45,7 +49,7 @@ export function JourneysPage() {
                   detail={count(journey.pathIds.length, "trilha", "trilhas")}
                 />
               ))}
-            </ul>
+            </ItemList>
           )
         }
       </Loaded>
@@ -60,10 +64,10 @@ export function JourneyFormPage() {
   const journey = journeys.data?.find((item) => item.id === id);
   if (id && journeys.data && !journey) return <NotFoundPage />;
   return (
-    <PanelFrame title={id ? (journey?.title ?? "Jornada") : "Nova jornada"}>
-      <p>
-        <TextLink to="/painel/jornadas">Voltar às jornadas</TextLink>
-      </p>
+    <PanelFrame
+      title={id ? (journey?.title ?? "Jornada") : "Nova jornada"}
+      back={{ to: "/painel/jornadas", label: "Voltar às jornadas" }}
+    >
       <Loaded query={journeys}>
         {() => <Loaded query={paths}>{(all) => <JourneyForm journey={journey} paths={all} />}</Loaded>}
       </Loaded>
@@ -77,7 +81,7 @@ function JourneyForm({ journey, paths }: { journey?: AdminJourney; paths: AdminP
   const [pathIds, setPathIds] = useState(journey?.pathIds ?? []);
   const { mutate, error, isPending } = useSaveJourney(journey?.id);
   return (
-    <div className="max-w-xl">
+    <div className={`max-w-2xl p-5 sm:p-6 ${CARD}`}>
       <Form
         error={error}
         pending={isPending}
@@ -137,7 +141,9 @@ function PathOrder({ paths, pathIds, onChange, canEdit, error }: PathOrderProps)
               <span className="min-w-40 flex-1 break-words">
                 {index + 1}. {title}
                 {path && path.status !== "PUBLISHED" && (
-                  <span className="block text-sm text-muted">{STATUS_NAMES[path.status]}, não aparece para o aluno</span>
+                  <span className="block text-sm text-muted">
+                    {STATUS_NAMES[path.status]}, não aparece para o aluno
+                  </span>
                 )}
               </span>
               {canEdit && (

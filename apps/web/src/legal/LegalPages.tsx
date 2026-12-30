@@ -15,7 +15,7 @@ function Draft({ version }: { version: string }) {
 
 export function TermsPage() {
   return (
-    <Page title="Termos de uso">
+    <Page narrow title="Termos de uso">
       <Draft version={currentVersion("TERMS")} />
       <p>O DevQuest é uma plataforma de estudo em fase de testes. Recursos podem mudar ou ficar fora do ar.</p>
       <p>Use um e-mail seu, não compartilhe sua senha e não tente acessar a conta de outra pessoa.</p>
@@ -25,7 +25,7 @@ export function TermsPage() {
 
 export function PrivacyPage() {
   return (
-    <Page title="Política de privacidade">
+    <Page narrow title="Política de privacidade">
       <Draft version={currentVersion("PRIVACY")} />
       <p>Para criar sua conta, guardamos:</p>
       <ul className="list-disc space-y-2 pl-6">

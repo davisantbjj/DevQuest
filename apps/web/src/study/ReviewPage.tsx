@@ -4,7 +4,8 @@ import { count } from "../catalog/catalog.ts";
 import { type Answer, emptyAnswer } from "../lesson/answers.ts";
 import { QuestionView } from "../lesson/QuestionView.tsx";
 import { useSession } from "../session/session.ts";
-import { Button, ButtonLink, TextLink } from "../ui/Button.tsx";
+import { Button, ButtonLink } from "../ui/Button.tsx";
+import { Empty } from "../ui/Empty.tsx";
 import { Loaded } from "../ui/Loaded.tsx";
 import { LogoMark } from "../ui/Logo.tsx";
 import { Notice } from "../ui/Notice.tsx";
@@ -21,16 +22,12 @@ import {
   useReviewRound,
 } from "./study.ts";
 import { Verdict } from "./Verdict.tsx";
-import { XpTotal } from "./XpTotal.tsx";
 
 /** As questões que o aluno errou de primeira e que voltam hoje. Cada uma tem uma resposta por vez que volta. */
 export function ReviewPage() {
   const round = useReviewRound();
   return (
-    <Page title="Revisão do dia" actions={<XpTotal />}>
-      <p>
-        <TextLink to="/inicio">Voltar ao início</TextLink>
-      </p>
+    <Page title="Revisão do dia" narrow>
       <Loaded query={round}>
         {(queue) =>
           queue.questions.length === 0 ? (
@@ -47,10 +44,9 @@ export function ReviewPage() {
 
 function NothingDue() {
   return (
-    <>
+    <Empty action={<ButtonLink to="/inicio">Continuar estudando</ButtonLink>}>
       <p>Nada para revisar hoje. Quando você errar uma questão de primeira, ela volta aqui no dia seguinte.</p>
-      <ButtonLink to="/inicio">Continuar estudando</ButtonLink>
-    </>
+    </Empty>
   );
 }
 
@@ -140,7 +136,12 @@ function ReviewStep({ question, onAnswered, onContinue }: ReviewStepProps) {
         locked={done || isPending}
       />
       {result && (
-        <div ref={verdict} tabIndex={-1} role="status" className="rounded-lg focus-visible:outline-2 focus-visible:outline-focus">
+        <div
+          ref={verdict}
+          tabIndex={-1}
+          role="status"
+          className="rounded-lg focus-visible:outline-2 focus-visible:outline-focus"
+        >
           <Verdict body={question.body} result={result} wrongTitle="Ainda não foi desta vez.">
             <NextTime result={result} />
             <CompletedMissions missions={result.completedMissions} />
@@ -186,7 +187,7 @@ function RoundEnd({ results, remaining, onMore }: { results: ReviewResult[]; rem
   const firstName = useSession().data?.user?.name.split(" ")[0];
   const correct = results.filter((result) => result.correct).length;
   return (
-    <section aria-labelledby="round-title" className="space-y-4 rounded-lg bg-brand p-6 text-on-brand">
+    <section aria-labelledby="round-title" className="space-y-4 rounded-3xl bg-brand p-6 text-on-brand sm:p-8">
       <LogoMark className="size-16" />
       <h2 id="round-title" className="text-2xl font-extrabold tracking-tight break-words">
         {remaining > 0 ? "Boa rodada" : "Revisão em dia"}, {firstName}!

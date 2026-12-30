@@ -23,6 +23,15 @@ export async function signIn(page: Page, email: string) {
   await page.getByRole("button", { name: "Entrar" }).click();
 }
 
+/** Usa um item do menu. No celular, alguns ficam atrás do botão "Mais". */
+export async function fromMenu(page: Page, name: string, role: "link" | "button" = "link") {
+  const item = page.getByRole("navigation").getByRole(role, { name, exact: true });
+  const more = page.getByRole("button", { name: "Mais", exact: true });
+  await expect(item.or(more).first()).toBeVisible();
+  if (!(await item.isVisible())) await more.click();
+  await item.click();
+}
+
 /** Conta nova e confirmada, ainda sem a configuração inicial. */
 export async function createStudent(page: Page): Promise<string> {
   const email = `aluno-${randomUUID()}@exemplo.com`;

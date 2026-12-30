@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 import { randomUUID } from "node:crypto";
 import { EMAIL, expectNoSidewaysScroll, NEEDS_ADMIN, signInAsAdmin } from "./panel.ts";
 import { seedJourney } from "./seed.ts";
-import { createStudent, signIn } from "./student.ts";
+import { createStudent, signIn, fromMenu } from "./student.ts";
 
 /** Precisa do site montado (Docker ou vite preview): o npm run dev não tem service worker. */
 test("baixa uma lição, estuda sem internet e conclui quando a conexão volta", async ({ page, browser, context }) => {
@@ -92,7 +92,7 @@ test("baixa uma lição, estuda sem internet e conclui quando a conexão volta",
   await expect(page.getByText("Você já concluiu esta lição.")).toBeVisible();
   await context.setOffline(false);
   await page.goto("/inicio");
-  await page.getByRole("button", { name: "Sair" }).click();
+  await fromMenu(page, "Sair", "button");
   await expect(page.getByRole("heading", { name: "Entrar" })).toBeVisible();
   await context.setOffline(true);
   await page.goto("/baixadas");

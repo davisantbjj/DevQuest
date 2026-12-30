@@ -81,7 +81,7 @@ export function FillBlanks({ body, value, onChange }: FillBlanksProps) {
             value={written}
             onChange={(event) => onChange({ ...value, [part]: event.target.value })}
             style={{ width: `${Math.min(Math.max(written.length, 6), 40) + 3}ch` }}
-            className="mx-0.5 my-1 min-h-9 max-w-full rounded border border-field bg-page px-2 font-mono text-base focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+            className="mx-0.5 my-1 min-h-9 max-w-full rounded border border-field bg-page px-2 font-mono text-base text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
           />
         );
       })}
@@ -106,7 +106,7 @@ export function OrderBlocks({ body, value, onChange, label }: OrderBlocksProps) 
           const content = body.blocks.find((block) => block.id === id)?.content ?? "";
           const name = content.trim() || `bloco ${index + 1}`;
           return (
-            <li key={id} className="flex items-center gap-2 rounded-lg border border-field p-2">
+            <li key={id} className="flex items-center gap-2 rounded-xl border-2 border-line bg-page p-2">
               <span className="w-6 shrink-0 text-center text-sm font-semibold text-muted">{index + 1}</span>
               <span
                 className={`min-w-0 flex-1 break-words whitespace-pre-wrap ${code ? "font-mono text-[0.95rem]" : ""}`}

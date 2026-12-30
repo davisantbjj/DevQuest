@@ -4,39 +4,61 @@ import type { LoginState } from "../session/RequireSession.tsx";
 import { useSession } from "../session/session.ts";
 import { JourneyProgress } from "../study/JourneyProgress.tsx";
 import { useChooseJourney, useLeaveJourney, useMyJourney } from "../study/study.ts";
-import { Button, ButtonLink, TextLink } from "../ui/Button.tsx";
+import { Button, ButtonLink } from "../ui/Button.tsx";
 import { Loaded } from "../ui/Loaded.tsx";
 import { Notice } from "../ui/Notice.tsx";
+import { Page } from "../ui/Page.tsx";
 import { isNotFound, useJourney } from "./catalog.ts";
-import { CatalogFrame } from "./CatalogFrame.tsx";
-import { PathCard } from "./PathCard.tsx";
+import { PathRow } from "./PathCard.tsx";
 
 export function JourneyPage() {
   const { slug = "" } = useParams();
   const query = useJourney(slug);
   if (isNotFound(query.error)) return <NotFoundPage />;
   return (
-    <CatalogFrame title={query.data?.journey.title ?? "Jornada"}>
-      <p>
-        <TextLink to="/trilhas">Ver todas as trilhas</TextLink>
-      </p>
+    <Page
+      title={query.data?.journey.title ?? "Jornada"}
+      lead={
+        query.data?.journey.description && <span className="whitespace-pre-line">{query.data.journey.description}</span>
+      }
+      back={{ to: "/trilhas", label: "Todas as trilhas" }}
+    >
       <Loaded query={query}>
         {({ journey, paths }) => (
-          <>
-            {journey.description && <p className="break-words whitespace-pre-line">{journey.description}</p>}
-            <Follow journeyId={journey.id} />
-            <h2 className="text-xl font-bold">Trilhas, na ordem de estudo</h2>
-            <ol className="space-y-4">
-              {paths.map((path) => (
-                <li key={path.id}>
-                  <PathCard path={path} />
-                </li>
-              ))}
-            </ol>
-          </>
+          <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_21rem] xl:gap-8">
+            <div className="xl:sticky xl:top-6 xl:order-2">
+              <Follow journeyId={journey.id} />
+            </div>
+            <section aria-labelledby="order-title" className="min-w-0 space-y-4">
+              <h2 id="order-title" className="text-xl font-bold">
+                Trilhas, na ordem de estudo
+              </h2>
+              <ol className="space-y-4">
+                {paths.map((path, index) => (
+                  <li key={path.id} className="relative flex items-center gap-3 sm:gap-4">
+                    {index < paths.length - 1 && (
+                      <span
+                        aria-hidden="true"
+                        className="absolute top-1/2 left-4 h-[calc(100%+1rem)] w-0.5 bg-line sm:left-5"
+                      />
+                    )}
+                    <span
+                      aria-hidden="true"
+                      className="relative inline-flex size-8 shrink-0 items-center justify-center rounded-full border-2 border-line bg-page font-bold sm:size-10"
+                    >
+                      {index + 1}
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      <PathRow path={path} />
+                    </div>
+                  </li>
+                ))}
+              </ol>
+            </section>
+          </div>
         )}
       </Loaded>
-    </CatalogFrame>
+    </Page>
   );
 }
 

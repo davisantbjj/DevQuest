@@ -1,23 +1,23 @@
+import { Empty } from "../ui/Empty.tsx";
 import { Loaded } from "../ui/Loaded.tsx";
 import { useReviewQueue } from "./lessons.ts";
-import { ItemRow, PanelFrame } from "./PanelFrame.tsx";
+import { ItemList, ItemRow, PanelFrame } from "./PanelFrame.tsx";
 
 const DATE = new Intl.DateTimeFormat("pt-BR", { dateStyle: "short", timeStyle: "short" });
 
 export function ReviewQueuePage() {
   const query = useReviewQueue();
   return (
-    <PanelFrame title="Revisão">
-      <p>
-        Cada lição passa por duas revisões: a técnica confere se está certa, e a pedagógica, se ensina bem. Depois de
-        aprovada, um administrador a publica.
-      </p>
+    <PanelFrame
+      title="Revisão"
+      lead="Cada lição passa por duas revisões: a técnica confere se está certa, e a pedagógica, se ensina bem. Depois de aprovada, um administrador a publica."
+    >
       <Loaded query={query}>
         {(items) =>
           items.length === 0 ? (
-            <p>Nenhuma lição espera revisão ou publicação.</p>
+            <Empty>Nenhuma lição espera revisão ou publicação.</Empty>
           ) : (
-            <ul className="divide-y divide-line">
+            <ItemList>
               {items.map((item) => (
                 <ItemRow
                   key={item.id}
@@ -27,7 +27,7 @@ export function ReviewQueuePage() {
                   detail={`${item.pathTitle} · versão ${item.version}, de ${item.authorName} · desde ${DATE.format(new Date(item.updatedAt))}`}
                 />
               ))}
-            </ul>
+            </ItemList>
           )
         }
       </Loaded>

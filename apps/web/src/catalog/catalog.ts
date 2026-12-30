@@ -30,6 +30,20 @@ export function pathIcon(slug: string): IconName {
   return PATH_ICONS[slug] ?? "trail";
 }
 
+/** A cor de cada trilha-piloto. O Tailwind só gera as classes que aparecem inteiras no código. */
+const PATH_COLORS: Partial<Record<string, string>> = {
+  logica: "bg-trail-logic",
+  git: "bg-trail-git",
+  web: "bg-trail-web",
+  sql: "bg-trail-sql",
+  java: "bg-trail-java",
+};
+
+/** Fundo e texto da trilha: o texto é sempre escuro, porque as cores são claras nos dois temas. */
+export function pathColor(slug: string): string {
+  return `${PATH_COLORS[slug] ?? "bg-trail-other"} text-on-brand`;
+}
+
 export function useAreas() {
   return useQuery({
     queryKey: [CATALOG_KEY, "areas"],

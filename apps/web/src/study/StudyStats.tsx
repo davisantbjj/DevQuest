@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { count } from "../catalog/catalog.ts";
+import { CARD } from "../ui/Card.tsx";
 import { Icon, type IconName } from "../ui/Icon.tsx";
 import { ProgressBar } from "../ui/ProgressBar.tsx";
 import { missingXp } from "./level.ts";
@@ -8,29 +9,44 @@ import type { Stats } from "./study.ts";
 /** Nível e dias seguidos do aluno. */
 export function StudyStats({ stats }: { stats: Stats }) {
   return (
-        <section aria-label="Seu progresso" className="grid gap-4 sm:grid-cols-2">
-          <Card icon="level" title={`Nível ${stats.level} · ${stats.levelTitle}`}>
-            <LevelBar stats={stats} />
-            <p className="text-sm">{missingXp(stats)}</p>
-          </Card>
-          <Card icon="streak" title={count(stats.currentStreak, "dia seguido", "dias seguidos")}>
-            <p className="text-sm">{streakTip(stats)}</p>
-            {stats.longestStreak > stats.currentStreak && (
-              <p className="text-sm text-muted">Seu recorde: {count(stats.longestStreak, "dia", "dias")}</p>
-            )}
-          </Card>
-        </section>
+    <section aria-label="Seu progresso" className={`divide-y divide-line ${CARD}`}>
+      <Stat icon="level" title={`Nível ${stats.level} · ${stats.levelTitle}`}>
+        <LevelBar stats={stats} />
+        <p className="text-sm text-muted">{missingXp(stats)}</p>
+      </Stat>
+      <Stat icon="streak" lit={stats.studiedToday} title={count(stats.currentStreak, "dia seguido", "dias seguidos")}>
+        <p className="text-sm text-muted">{streakTip(stats)}</p>
+        {stats.longestStreak > stats.currentStreak && (
+          <p className="text-sm text-muted">Seu recorde: {count(stats.longestStreak, "dia", "dias")}</p>
+        )}
+      </Stat>
+    </section>
   );
 }
 
-function Card({ icon, title, children }: { icon: IconName; title: string; children: ReactNode }) {
+/** lit acende o ícone: a sequência de hoje já está garantida. */
+function Stat({
+  icon,
+  title,
+  lit = true,
+  children,
+}: {
+  icon: IconName;
+  title: string;
+  lit?: boolean;
+  children: ReactNode;
+}) {
   return (
-    <div className="min-w-0 space-y-3 rounded-lg border border-line p-5">
-      <h2 className="flex items-center gap-3 text-lg font-bold">
+    <div className="flex gap-4 p-5">
+      <span
+        className={`inline-flex size-12 shrink-0 items-center justify-center rounded-xl ${lit ? "bg-brand text-on-brand" : "bg-surface text-muted"}`}
+      >
         <Icon name={icon} />
-        {title}
-      </h2>
-      {children}
+      </span>
+      <div className="min-w-0 flex-1 space-y-2">
+        <h2 className="text-lg leading-snug font-bold">{title}</h2>
+        {children}
+      </div>
     </div>
   );
 }

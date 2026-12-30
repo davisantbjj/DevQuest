@@ -6,6 +6,7 @@ import { type Answer, emptyAnswer } from "../lesson/answers.ts";
 import { QuestionView } from "../lesson/QuestionView.tsx";
 import { NotFoundPage } from "../NotFoundPage.tsx";
 import { Button, ButtonLink, TextLink } from "../ui/Button.tsx";
+import { CARD } from "../ui/Card.tsx";
 import { Loaded } from "../ui/Loaded.tsx";
 import { LogoMark } from "../ui/Logo.tsx";
 import { Notice } from "../ui/Notice.tsx";
@@ -24,14 +25,14 @@ export function ModuleTestPage() {
   if (isNotFound(query.error)) return <NotFoundPage />;
   if (query.error instanceof ApiError && REFUSED.includes(query.error.code)) {
     return (
-      <Page title="Este teste não está disponível agora">
+      <Page narrow title="Este teste não está disponível agora">
         <p>{query.error.message}</p>
         <ButtonLink to="/inicio">Voltar ao início</ButtonLink>
       </Page>
     );
   }
   return (
-    <Page title="Teste do módulo">
+    <Page narrow title="Teste do módulo">
       <Loaded query={query}>{() => null}</Loaded>
     </Page>
   );
@@ -40,10 +41,11 @@ export function ModuleTestPage() {
 function ModuleTest({ test }: { test: PlacementTest }) {
   const submit = useSubmitTest(test.id);
   return (
-    <Page title={`Teste do módulo ${test.moduleTitle}`}>
-      <p>
-        <TextLink to={`/trilhas/${test.pathSlug}`}>Voltar para a trilha</TextLink>
-      </p>
+    <Page
+      title={`Teste do módulo ${test.moduleTitle}`}
+      back={{ to: `/trilhas/${test.pathSlug}`, label: "Voltar para a trilha" }}
+      narrow
+    >
       {submit.data ? <Result test={test} result={submit.data} /> : <Questions test={test} submit={submit} />}
     </Page>
   );
@@ -73,8 +75,8 @@ function Questions({ test, submit }: { test: PlacementTest; submit: ReturnType<t
   return (
     <form noValidate className="space-y-6" onSubmit={send}>
       <p>
-        O teste tem {count(questions.length, "questão", "questões")}, sem dica e com uma tentativa. Acertando {passingScore}% ou
-        mais, você fica dispensado das lições deste módulo.
+        O teste tem {count(questions.length, "questão", "questões")}, sem dica e com uma tentativa. Acertando{" "}
+        {passingScore}% ou mais, você fica dispensado das lições deste módulo.
       </p>
       {questions.map((question) => (
         <QuestionView
@@ -115,7 +117,7 @@ function Result({ test, result }: { test: PlacementTest; result: PlacementResult
 
   return (
     <>
-      <section aria-labelledby="test-title" className="space-y-4 rounded-lg bg-brand p-6 text-on-brand">
+      <section aria-labelledby="test-title" className="space-y-4 rounded-3xl bg-brand p-6 text-on-brand sm:p-8">
         <LogoMark className="size-16" />
         <h2 id="test-title" ref={title} tabIndex={-1} className="text-2xl font-extrabold tracking-tight outline-none">
           {passed ? "Módulo dispensado!" : "Ainda não foi desta vez."}
@@ -147,8 +149,12 @@ function Result({ test, result }: { test: PlacementTest; result: PlacementResult
           </h2>
           <ul aria-labelledby="study-title" className="space-y-2">
             {lessonsToStudy.map((lesson) => (
-              <li key={lesson.id} className="rounded-lg border border-line p-4 font-semibold break-words">
-                {lesson.state === "LOCKED" ? lesson.title : <TextLink to={`/licoes/${lesson.id}`}>{lesson.title}</TextLink>}
+              <li key={lesson.id} className={`p-4 font-semibold break-words ${CARD}`}>
+                {lesson.state === "LOCKED" ? (
+                  lesson.title
+                ) : (
+                  <TextLink to={`/licoes/${lesson.id}`}>{lesson.title}</TextLink>
+                )}
               </li>
             ))}
           </ul>

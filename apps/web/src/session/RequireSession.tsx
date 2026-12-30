@@ -31,7 +31,7 @@ export function RequireSession({ roles, offline = false, withoutTerms = false }:
     if (unreachable && !roles) return offline ? <Outlet /> : <DownloadsPage />;
     if (!error) return <p className="p-6 text-muted">Carregando…</p>;
     return (
-      <Page title="Não foi possível abrir">
+      <Page narrow title="Não foi possível abrir">
         <Notice tone="error">{error.message}</Notice>
         <Button onClick={() => void refetch()}>Tentar de novo</Button>
       </Page>
@@ -44,7 +44,7 @@ export function RequireSession({ roles, offline = false, withoutTerms = false }:
   if (session.user.pendingConsents.length > 0 && !withoutTerms) return <AcceptTermsPage user={session.user} />;
   if (roles && !session.user.roles.some((role) => roles.includes(role))) {
     return (
-      <Page title="Você não tem acesso a esta página">
+      <Page narrow title="Você não tem acesso a esta página">
         <p className="text-muted">Ela é só para quem cuida do DevQuest.</p>
         <TextLink to="/inicio">Voltar ao início</TextLink>
       </Page>

@@ -1,6 +1,8 @@
 import { count } from "../catalog/catalog.ts";
 import { ButtonLink, TextLink } from "../ui/Button.tsx";
+import { CARD } from "../ui/Card.tsx";
 import { ConfirmButton } from "../ui/ConfirmButton.tsx";
+import { Empty } from "../ui/Empty.tsx";
 import { Loaded } from "../ui/Loaded.tsx";
 import { Notice } from "../ui/Notice.tsx";
 import { Page } from "../ui/Page.tsx";
@@ -16,19 +18,18 @@ export function DownloadsPage() {
       <Loaded query={downloads}>
         {(lessons) =>
           lessons.length === 0 ? (
-            <>
+            <Empty action={online && <ButtonLink to="/trilhas">Ver as trilhas</ButtonLink>}>
               <p>
                 Nenhuma lição baixada neste aparelho. Com internet, abra uma lição e use{" "}
                 <strong>Baixar para estudar sem internet</strong>.
               </p>
-              {online && <ButtonLink to="/trilhas">Ver as trilhas</ButtonLink>}
-            </>
+            </Empty>
           ) : (
             <>
               <p>Elas abrem sem internet, só neste aparelho. Sair da conta apaga todas.</p>
-              <ul aria-label="Lições baixadas" className="space-y-3">
+              <ul aria-label="Lições baixadas" className="grid gap-4 md:grid-cols-2">
                 {lessons.map((lesson) => (
-                  <li key={lesson.lessonId} className="space-y-3 rounded-lg border border-line p-4">
+                  <li key={lesson.lessonId} className={`space-y-4 p-5 ${CARD}`}>
                     <div>
                       <h2 className="font-bold break-words">
                         <TextLink to={`/licoes/${lesson.lessonId}`}>{lesson.title}</TextLink>
@@ -46,11 +47,6 @@ export function DownloadsPage() {
           )
         }
       </Loaded>
-      {online && (
-        <p>
-          <TextLink to="/inicio">Voltar ao início</TextLink>
-        </p>
-      )}
     </Page>
   );
 }

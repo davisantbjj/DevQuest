@@ -1,32 +1,38 @@
 import { useNavigate } from "react-router";
 import { count, LEVEL_NAMES } from "../catalog/catalog.ts";
+import { PathTile } from "../catalog/PathCard.tsx";
 import { ButtonLink, TextLink } from "../ui/Button.tsx";
+import { CARD } from "../ui/Card.tsx";
+import { Empty } from "../ui/Empty.tsx";
 import { Loaded } from "../ui/Loaded.tsx";
 import { Notice } from "../ui/Notice.tsx";
 import { useAdminAreas, useAdminPaths, usePermissions } from "./panel.ts";
-import { ItemRow, PanelFrame } from "./PanelFrame.tsx";
+import { ItemList, ItemRow, PanelFrame } from "./PanelFrame.tsx";
 import { PathForm } from "./PathForm.tsx";
 
-/** Entrada do painel. O editor de lições chega na parte 4. */
+/** Entrada do painel. */
 export function PathsPage() {
   const { canEdit } = usePermissions();
   const { data: areas } = useAdminAreas();
   const query = useAdminPaths();
   return (
-    <PanelFrame title="Painel">
-      <h2 className="text-xl font-bold">Trilhas</h2>
-      {canEdit && <ButtonLink to="/painel/trilhas/nova">Nova trilha</ButtonLink>}
+    <PanelFrame
+      title="Painel"
+      lead="As trilhas do DevQuest, no ar ou em preparo."
+      actions={canEdit && <ButtonLink to="/painel/trilhas/nova">Nova trilha</ButtonLink>}
+    >
       <Loaded query={query}>
         {(paths) =>
           paths.length === 0 ? (
-            <p>Ainda não há trilhas.</p>
+            <Empty>Ainda não há trilhas.</Empty>
           ) : (
-            <ul className="divide-y divide-line">
+            <ItemList>
               {paths.map((path) => (
                 <ItemRow
                   key={path.id}
                   to={`/painel/trilhas/${path.id}`}
                   title={path.title}
+                  leading={<PathTile slug={path.slug} className="size-12 rounded-xl max-sm:hidden" />}
                   status={path.status}
                   detail={[
                     areas?.find((area) => area.id === path.areaId)?.title,
@@ -37,7 +43,7 @@ export function PathsPage() {
                     .join(" · ")}
                 />
               ))}
-            </ul>
+            </ItemList>
           )
         }
       </Loaded>
@@ -50,10 +56,7 @@ export function NewPathPage() {
   const areas = useAdminAreas();
   const paths = useAdminPaths();
   return (
-    <PanelFrame title="Nova trilha">
-      <p>
-        <TextLink to="/painel">Voltar às trilhas</TextLink>
-      </p>
+    <PanelFrame title="Nova trilha" back={{ to: "/painel", label: "Voltar às trilhas" }}>
       <Loaded query={areas}>
         {(allAreas) =>
           allAreas.length === 0 ? (
@@ -65,11 +68,13 @@ export function NewPathPage() {
           ) : (
             <Loaded query={paths}>
               {(allPaths) => (
-                <PathForm
-                  areas={allAreas}
-                  paths={allPaths}
-                  onSaved={(path) => void navigate(`/painel/trilhas/${path.id}`)}
-                />
+                <div className={`max-w-2xl p-5 sm:p-6 ${CARD}`}>
+                  <PathForm
+                    areas={allAreas}
+                    paths={allPaths}
+                    onSaved={(path) => void navigate(`/painel/trilhas/${path.id}`)}
+                  />
+                </div>
               )}
             </Loaded>
           )
