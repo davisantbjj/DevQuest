@@ -2,7 +2,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { api, unwrap } from "../api.ts";
 import { LogoutButton } from "../session/LogoutButton.tsx";
 import { type Me, SESSION_KEY } from "../session/session.ts";
-import { Button } from "../ui/Button.tsx";
+import { Button, TextLink } from "../ui/Button.tsx";
 import { Form } from "../ui/Form.tsx";
 import { Page } from "../ui/Page.tsx";
 import { LegalLink } from "./LegalLink.tsx";
@@ -31,6 +31,9 @@ export function AcceptTermsPage({ user }: { user: Me }) {
           {isPending ? "Salvando…" : "Li e aceito"}
         </Button>
       </Form>
+      <p>
+        Não quer aceitar? <TextLink to="/meus-dados">Baixe seus dados ou exclua sua conta</TextLink>.
+      </p>
     </Page>
   );
 }

@@ -1,6 +1,7 @@
 package br.com.devquest.content;
 
 import br.com.devquest.content.PathTree.AdminPath;
+import br.com.devquest.shared.SearchText;
 import java.util.Collection;
 import java.util.Comparator;
 import java.util.HashMap;
@@ -23,11 +24,8 @@ public class Catalog {
     private static final String VISIBLE = """
             FROM learning_paths p JOIN learning_areas a ON a.id = p.area_id AND a.status = 'PUBLISHED'
             """;
-    /** Tira os acentos, como faz CatalogText.searchPattern com o que a pessoa digitou. */
-    private static final String SEARCH = """
-             AND translate(lower(p.title || ' ' || p.description), 'áàâãäéèêëíìîïóòôõöúùûüçñ',
-               'aaaaaeeeeiiiiooooouuuucn') LIKE :q
-            """;
+    private static final String SEARCH =
+            " AND " + SearchText.plain("p.title || ' ' || p.description") + " LIKE :q";
     /** Só conta a lição que está no ar. */
     private static final String SIZE = """
              LEFT JOIN LATERAL (
@@ -319,7 +317,7 @@ public class Catalog {
             filtered = filtered.param("difficulty", difficulty.name());
         }
         if (q != null && !q.isBlank()) {
-            filtered = filtered.param("q", CatalogText.searchPattern(q));
+            filtered = filtered.param("q", SearchText.pattern(q));
         }
         return filtered;
     }

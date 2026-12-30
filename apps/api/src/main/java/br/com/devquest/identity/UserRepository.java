@@ -1,9 +1,11 @@
 package br.com.devquest.identity;
 
+import br.com.devquest.shared.error.ApiException;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 
@@ -70,6 +72,10 @@ class UserRepository {
                 .query(User.class).optional();
     }
 
+    Optional<User> lockById(UUID id) {
+        return jdbc.sql(COLUMNS + "WHERE id = :id FOR UPDATE").param("id", id).query(User.class).optional();
+    }
+
     Optional<UUID> findIdByGoogle(String subject) {
         return jdbc.sql("SELECT user_id FROM user_identities WHERE provider = 'GOOGLE' AND provider_subject = :subject")
                 .param("subject", subject).query(UUID.class).optional();
@@ -125,6 +131,35 @@ class UserRepository {
                 .param("id", id)
                 .param("role", role.name())
                 .update();
+    }
+
+    void replaceRoles(UUID id, Collection<Role> roles) {
+        jdbc.sql("DELETE FROM user_roles WHERE user_id = :id").param("id", id).update();
+        roles.forEach(role -> addRole(id, role));
+    }
+
+    void changeStatus(UUID id, AccountStatus status) {
+        jdbc.sql("UPDATE users SET status = :status, updated_at = now() WHERE id = :id")
+                .param("status", status.name())
+                .param("id", id)
+                .update();
+    }
+
+    /** Uma mudança por vez: dois administradores tirando o papel um do outro deixariam o painel sem ninguém. */
+    void lockAdmins() {
+        jdbc.sql("SELECT pg_advisory_xact_lock(hashtext('devquest.admins'))").query().listOfRows();
+    }
+
+    /** Recusa se esta conta for a única de administrador ativa. Quem não é administrador passa direto. */
+    void requireAnotherAdmin(UUID id) {
+        boolean last = jdbc.sql("""
+                        SELECT count(*) = 1 AND bool_and(u.id = :id) FROM user_roles r JOIN users u ON u.id = r.user_id
+                        WHERE r.role = 'ADMIN' AND u.status = 'ACTIVE'""")
+                .param("id", id).query(Boolean.class).single();
+        if (last) {
+            throw new ApiException(HttpStatus.UNPROCESSABLE_CONTENT, "LAST_ADMIN",
+                    "Esta é a única conta de administrador. Dê o papel a outra pessoa antes.");
+        }
     }
 
     boolean hasAnyAdmin() {

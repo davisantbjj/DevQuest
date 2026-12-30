@@ -1,8 +1,6 @@
 package br.com.devquest.content;
 
 import br.com.devquest.shared.error.ApiException;
-import java.text.Normalizer;
-import java.util.Locale;
 import org.springframework.http.HttpStatus;
 
 /** Regras dos textos do catálogo, iguais para áreas, trilhas, jornadas, módulos e unidades. */
@@ -28,13 +26,6 @@ final class CatalogText {
 
     static String stripToEmpty(String text) {
         return text == null ? "" : text.strip();
-    }
-
-    /** Tira maiúsculas e acentos, para "logica" achar "Lógica", e neutraliza os curingas do LIKE. */
-    static String searchPattern(String text) {
-        String plain = Normalizer.normalize(text.strip(), Normalizer.Form.NFD).replaceAll("\\p{M}", "")
-                .toLowerCase(Locale.ROOT);
-        return "%" + plain.replaceAll("([\\\\%_])", "\\\\$1") + "%";
     }
 
     static ApiException slugTaken() {

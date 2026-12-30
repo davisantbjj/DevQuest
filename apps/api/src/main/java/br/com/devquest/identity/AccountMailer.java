@@ -116,6 +116,17 @@ class AccountMailer {
                 """);
     }
 
+    Message accountDeleted(UUID userId, String email) {
+        return new Message(userId, email, "Sua conta no DevQuest foi excluída", """
+                Olá!
+
+                Sua conta no DevQuest foi excluída, como pedido, e seus dados pessoais foram apagados. Isso \
+                não pode ser desfeito.
+
+                Se quiser voltar um dia, é só criar uma conta nova.
+                """);
+    }
+
     /** O token vai depois do #, parte do endereço que o navegador não envia a nenhum servidor. */
     private String confirmationLink(String token) {
         return properties.webUrl() + "/confirmar-email#" + token;

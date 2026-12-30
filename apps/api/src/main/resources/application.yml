@@ -75,7 +75,7 @@ devquest:
   consents:
     # Ao mudar uma versão, mude também em apps/web/src/legal/versions.ts.
     terms-version: "0.1"
-    privacy-version: "0.3"
+    privacy-version: "0.4"
   content:
     # Pasta das imagens das lições.
     assets-dir: ${ASSETS_DIR:./data/assets}

@@ -1,2 +1,2 @@
-/** Infraestrutura comum: erros e log. Não depende de nenhum módulo. */
+/** Infraestrutura comum: erros, log e busca. Não depende de nenhum módulo. */
 package br.com.devquest.shared;

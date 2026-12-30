@@ -231,7 +231,10 @@ export interface paths {
         get: operations["getMe"];
         put?: never;
         post?: never;
-        /** Exclui a conta por anonimização */
+        /**
+         * Exclui a conta por anonimização
+         * @description Apaga os dados pessoais na hora e encerra todas as sessões. Ficam acertos e notas, sem dizer de quem são.
+         */
         delete: operations["deleteMe"];
         options?: never;
         head?: never;
@@ -280,7 +283,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Baixa os dados do titular em JSON */
+        /**
+         * Baixa os dados do titular em JSON
+         * @description Os nomes dos campos são em português, porque o arquivo é para a pessoa ler.
+         */
         get: operations["exportMyData"];
         put?: never;
         post?: never;
@@ -1325,8 +1331,28 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Busca usuários */
+        /**
+         * Busca usuários
+         * @description Procura no nome e no e-mail, sem diferenciar acentos. A equipe vem primeiro e, depois, os alunos, em ordem alfabética. Contas excluídas não aparecem.
+         */
         get: operations["adminListUsers"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/users/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Uma conta */
+        get: operations["adminGetUser"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1343,7 +1369,10 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        /** Define os papéis */
+        /**
+         * Define os papéis e encerra as sessões
+         * @description O papel de aluno fica sempre, mesmo que não venha na lista.
+         */
         put: operations["adminSetRoles"];
         post?: never;
         delete?: never;
@@ -2220,16 +2249,21 @@ export interface components {
         };
         BlockRequest: {
             blocked: boolean;
+            /** @description Obrigatório ao bloquear; pode vir vazio ao desbloquear. */
             reason: string;
         };
         AuditLog: {
             /** Format: uuid */
             id: string;
+            /** Format: uuid */
+            actorId: string | null;
             actorName: string | null;
             action: string;
             targetType: string;
             /** Format: uuid */
             targetId: string | null;
+            /** @description O título que o conteúdo tinha, ou o nome atual da pessoa. */
+            targetName: string | null;
             metadata: {
                 [key: string]: unknown;
             };
@@ -2647,6 +2681,7 @@ export interface operations {
             401: components["responses"]["E401"];
             403: components["responses"]["E403"];
             422: components["responses"]["E422"];
+            429: components["responses"]["E429"];
         };
     };
     updateMe: {
@@ -4532,6 +4567,31 @@ export interface operations {
             };
             401: components["responses"]["E401"];
             403: components["responses"]["E403"];
+        };
+    };
+    adminGetUser: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Sucesso */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminUser"];
+                };
+            };
+            401: components["responses"]["E401"];
+            403: components["responses"]["E403"];
+            404: components["responses"]["E404"];
         };
     };
     adminSetRoles: {

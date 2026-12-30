@@ -22,6 +22,12 @@ export function ProfilePage() {
       <NameSection user={user} />
       <StudySection user={user} />
       <AccessSection user={user} />
+      <Section title="Seus dados">
+        <p>
+          Veja tudo o que guardamos sobre você ou encerre sua conta.{" "}
+          <TextLink to="/meus-dados">Baixar meus dados ou excluir a conta</TextLink>
+        </p>
+      </Section>
     </Page>
   );
 }
@@ -42,7 +48,7 @@ function NameSection({ user }: { user: Me }) {
     onSuccess: updateUser,
   });
   return (
-    <Section title="Seus dados">
+    <Section title="Nome e e-mail">
       <p>
         E-mail: <strong className="break-words">{user.email}</strong>
       </p>

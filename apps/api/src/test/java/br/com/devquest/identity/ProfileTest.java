@@ -137,7 +137,7 @@ class ProfileTest {
 
     private static Map<String, Object> consents(String termsVersion) {
         return Map.of("consents", List.of(Map.of("document", "TERMS", "version", termsVersion),
-                Map.of("document", "PRIVACY", "version", "0.3")));
+                Map.of("document", "PRIVACY", "version", "0.4")));
     }
 
     private static Map<String, Object> profile() {

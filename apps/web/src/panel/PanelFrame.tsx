@@ -3,7 +3,7 @@ import { NavLink } from "react-router";
 import { LogoutButton } from "../session/LogoutButton.tsx";
 import { TextLink } from "../ui/Button.tsx";
 import { Page } from "../ui/Page.tsx";
-import { VERSION_STATUS_NAMES, type VersionStatus } from "./panel.ts";
+import { usePermissions, VERSION_STATUS_NAMES, type VersionStatus } from "./panel.ts";
 
 const MENU = [
   { to: "/painel", label: "Trilhas", end: true },
@@ -13,11 +13,18 @@ const MENU = [
   { to: "/painel/jornadas", label: "Jornadas" },
 ];
 
+const ADMIN_MENU = [
+  { to: "/painel/usuarios", label: "Usuários" },
+  { to: "/painel/auditoria", label: "Auditoria" },
+];
+
 export function PanelFrame({ title, children }: { title: string; children: ReactNode }) {
+  const { canManageUsers } = usePermissions();
+  const menu: { to: string; label: string; end?: boolean }[] = canManageUsers ? [...MENU, ...ADMIN_MENU] : MENU;
   return (
     <Page title={title} wide actions={<LogoutButton />}>
       <nav aria-label="Painel" className="flex flex-wrap items-center gap-2 border-b border-line pb-4">
-        {MENU.map((item) => (
+        {menu.map((item) => (
           <NavLink
             key={item.to}
             to={item.to}

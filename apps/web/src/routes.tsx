@@ -4,6 +4,7 @@ import { ConfirmEmailPage } from "./account/ConfirmEmailPage.tsx";
 import { ForgotPasswordPage } from "./account/ForgotPasswordPage.tsx";
 import { LoginPage } from "./account/LoginPage.tsx";
 import { NewPasswordPage } from "./account/NewPasswordPage.tsx";
+import { AccountDeletedPage, OwnDataPage } from "./account/OwnDataPage.tsx";
 import { RegisterPage } from "./account/RegisterPage.tsx";
 import { AppFrame } from "./AppFrame.tsx";
 import { CatalogPage } from "./catalog/CatalogPage.tsx";
@@ -14,15 +15,17 @@ import { PrivacyPage, TermsPage } from "./legal/LegalPages.tsx";
 import { NotFoundPage } from "./NotFoundPage.tsx";
 import { DownloadsPage } from "./offline/DownloadsPage.tsx";
 import { AreaPage, AreasPage } from "./panel/AreasPage.tsx";
+import { AuditPage } from "./panel/AuditPage.tsx";
 import { JourneyFormPage, JourneysPage } from "./panel/JourneysPage.tsx";
 import { PathEditorPage } from "./panel/PathEditorPage.tsx";
 import { NewPathPage, PathsPage } from "./panel/PathsPage.tsx";
 import { ReviewQueuePage } from "./panel/ReviewQueuePage.tsx";
 import { SkillPage, SkillsPage } from "./panel/SkillsPage.tsx";
+import { UserPage, UsersPage } from "./panel/UsersPage.tsx";
 import { RequireProfile } from "./profile/OnboardingPage.tsx";
 import { ProfilePage } from "./profile/ProfilePage.tsx";
 import { RequireSession } from "./session/RequireSession.tsx";
-import { STAFF } from "./session/session.ts";
+import { ADMIN, STAFF } from "./session/session.ts";
 import { StartPage } from "./StartPage.tsx";
 import { AchievementsPage } from "./study/AchievementsPage.tsx";
 import { HistoryPage } from "./study/HistoryPage.tsx";
@@ -44,6 +47,7 @@ const pages: RouteObject[] = [
   { path: "/entrar", element: <LoginPage /> },
   { path: "/recuperar-senha", element: <ForgotPasswordPage /> },
   { path: "/nova-senha", element: <NewPasswordPage /> },
+  { path: "/conta-excluida", element: <AccountDeletedPage /> },
   { path: "/termos", element: <TermsPage /> },
   { path: "/privacidade", element: <PrivacyPage /> },
   { path: "/trilhas", element: <CatalogPage /> },
@@ -61,6 +65,7 @@ const pages: RouteObject[] = [
       },
     ],
   },
+  { element: <RequireSession withoutTerms />, children: [{ path: "/meus-dados", element: <OwnDataPage /> }] },
   {
     element: <RequireSession />,
     children: [
@@ -96,6 +101,14 @@ const pages: RouteObject[] = [
       { path: "/painel/jornadas", element: <JourneysPage /> },
       { path: "/painel/jornadas/nova", element: <JourneyFormPage key="nova" /> },
       { path: "/painel/jornadas/:id", element: <JourneyFormPage /> },
+    ],
+  },
+  {
+    element: <RequireSession roles={ADMIN} />,
+    children: [
+      { path: "/painel/usuarios", element: <UsersPage /> },
+      { path: "/painel/usuarios/:id", element: <UserPage /> },
+      { path: "/painel/auditoria", element: <AuditPage /> },
     ],
   },
   { path: "*", element: <NotFoundPage /> },

@@ -319,6 +319,7 @@ paths:
       - Conta e perfil
       summary: Exclui a conta por anonimização
       x-part: 12
+      description: Apaga os dados pessoais na hora e encerra todas as sessões. Ficam acertos e notas, sem dizer de quem são.
       requestBody:
         required: true
         content:
@@ -339,6 +340,8 @@ paths:
           $ref: '#/components/responses/E403'
         '422':
           $ref: '#/components/responses/E422'
+        '429':
+          $ref: '#/components/responses/E429'
   /me/profile:
     put:
       operationId: saveProfile
@@ -396,6 +399,7 @@ paths:
       - Conta e perfil
       summary: Baixa os dados do titular em JSON
       x-part: 12
+      description: Os nomes dos campos são em português, porque o arquivo é para a pessoa ler.
       responses:
         '200':
           description: Sucesso
@@ -2544,6 +2548,9 @@ paths:
       - 'Painel: usuários e auditoria'
       summary: Busca usuários
       x-part: 12
+      description: >-
+        Procura no nome e no e-mail, sem diferenciar acentos. A equipe vem primeiro e, depois, os alunos, em ordem
+        alfabética. Contas excluídas não aparecem.
       x-roles:
       - ADMIN
       parameters:
@@ -2578,13 +2585,43 @@ paths:
           $ref: '#/components/responses/E401'
         '403':
           $ref: '#/components/responses/E403'
+  /admin/users/{id}:
+    get:
+      operationId: adminGetUser
+      tags:
+      - 'Painel: usuários e auditoria'
+      summary: Uma conta
+      x-part: 12
+      x-roles:
+      - ADMIN
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Sucesso
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminUser'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
   /admin/users/{id}/roles:
     put:
       operationId: adminSetRoles
       tags:
       - 'Painel: usuários e auditoria'
-      summary: Define os papéis
+      summary: Define os papéis e encerra as sessões
       x-part: 12
+      description: O papel de aluno fica sempre, mesmo que não venha na lista.
       x-roles:
       - ADMIN
       parameters:
@@ -2602,6 +2639,7 @@ paths:
               $ref: '#/components/schemas/RolesRequest'
       x-error-codes:
       - LAST_ADMIN
+      - EMAIL_NOT_VERIFIED
       responses:
         '200':
           description: Sucesso
@@ -2643,6 +2681,7 @@ paths:
               $ref: '#/components/schemas/BlockRequest'
       x-error-codes:
       - LAST_ADMIN
+      - EMAIL_NOT_VERIFIED
       responses:
         '200':
           description: Sucesso
@@ -4987,6 +5026,8 @@ components:
           type: boolean
         reason:
           type: string
+          maxLength: 500
+          description: Obrigatório ao bloquear; pode vir vazio ao desbloquear.
       required:
       - blocked
       - reason
@@ -4995,6 +5036,11 @@ components:
       properties:
         id:
           type: string
+          format: uuid
+        actorId:
+          type:
+          - string
+          - 'null'
           format: uuid
         actorName:
           type:
@@ -5009,6 +5055,11 @@ components:
           - string
           - 'null'
           format: uuid
+        targetName:
+          type:
+          - string
+          - 'null'
+          description: O título que o conteúdo tinha, ou o nome atual da pessoa.
         metadata:
           type: object
           additionalProperties: true
@@ -5017,10 +5068,12 @@ components:
           format: date-time
       required:
       - id
+      - actorId
       - actorName
       - action
       - targetType
       - targetId
+      - targetName
       - metadata
       - createdAt
     AuditPage:

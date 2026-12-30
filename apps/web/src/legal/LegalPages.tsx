@@ -36,6 +36,7 @@ export function PrivacyPage() {
           o que você responde sobre seus estudos: curso, experiência, objetivos, tempo por dia e fuso horário. O curso é
           opcional.
         </li>
+        <li>o que você estuda: lições, respostas, notas, XP e conquistas.</li>
       </ul>
       <p>
         Se você entra com o Google, recebemos dele seu nome, seu e-mail e o código da sua conta, e guardamos os três.
@@ -48,6 +49,15 @@ export function PrivacyPage() {
       <p>
         Quando você baixa uma lição, ela e as respostas que ainda não foram enviadas ficam guardadas só no seu aparelho.
         Sair da conta apaga tudo.
+      </p>
+      <p>
+        No seu perfil, você pode baixar tudo o que guardamos sobre você e excluir sua conta quando quiser. A exclusão
+        apaga na hora seus dados pessoais, seu XP, suas conquistas e o texto das suas respostas. Ficam só acertos, notas
+        e datas de estudo, sem nada que diga de quem eram, para melhorarmos as lições.
+      </p>
+      <p>
+        Quem administra o DevQuest vê seu nome, seu e-mail e a situação da sua conta. Se ela for bloqueada, guardamos o
+        motivo.
       </p>
     </Page>
   );
