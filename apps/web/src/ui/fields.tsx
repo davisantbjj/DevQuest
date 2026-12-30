@@ -30,7 +30,7 @@ export function TextField({ label, hint, error, addon, ...input }: FieldProps) {
           id={id}
           aria-invalid={error ? true : undefined}
           aria-describedby={described || undefined}
-          className={`min-h-11 w-full min-w-0 rounded-lg border border-field bg-page px-3 text-base aria-invalid:border-danger ${FOCUS}`}
+          className={`min-h-12 w-full min-w-0 rounded-xl border border-field bg-page px-3 text-base aria-invalid:border-danger ${FOCUS}`}
         />
         {addon}
       </div>
@@ -53,7 +53,7 @@ export function PasswordField(props: Omit<FieldProps, "type" | "addon">) {
           aria-pressed={visible}
           aria-label="Mostrar senha"
           onClick={() => setVisible(!visible)}
-          className={`min-h-11 w-24 shrink-0 rounded-lg border border-field text-sm font-semibold hover:bg-surface ${FOCUS}`}
+          className={`min-h-12 w-24 shrink-0 rounded-xl border border-field text-sm font-semibold hover:bg-surface ${FOCUS}`}
         >
           {visible ? "Ocultar" : "Mostrar"}
         </button>
@@ -89,7 +89,7 @@ export function SelectField({ label, hint, error, options, ...select }: SelectPr
         id={id}
         aria-invalid={error ? true : undefined}
         aria-describedby={described || undefined}
-        className={`min-h-11 w-full rounded-lg border border-field bg-page px-3 text-base aria-invalid:border-danger ${FOCUS}`}
+        className={`min-h-12 w-full rounded-xl border border-field bg-page px-3 text-base aria-invalid:border-danger ${FOCUS}`}
       >
         {options.map((option) => (
           <option key={option.value} value={option.value}>
@@ -172,7 +172,7 @@ type OptionBoxProps = ComponentProps<"input"> & { option: { value: string; label
 export function OptionBox({ option, ...input }: OptionBoxProps) {
   const id = useId();
   return (
-    <label className="flex min-h-11 cursor-pointer items-start gap-3 rounded-lg border border-field px-3 py-2.5 hover:bg-surface has-checked:border-control has-checked:bg-surface">
+    <label className="flex min-h-12 cursor-pointer items-start gap-3 rounded-xl border-2 border-line bg-page px-4 py-3 transition-colors duration-100 hover:border-field hover:bg-surface has-checked:border-control has-checked:bg-success-soft has-disabled:cursor-default">
       <input
         {...input}
         value={option.value}

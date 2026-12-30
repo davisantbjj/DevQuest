@@ -33,7 +33,7 @@ export function BlockEditor(props: BlockEditorProps) {
   const name = `bloco ${index + 1}`;
   return (
     <li>
-      <fieldset className="min-w-0 space-y-4 rounded-lg border border-field p-4">
+      <fieldset className="min-w-0 space-y-4 rounded-xl border border-line bg-canvas p-4">
         <legend className="px-1 font-bold">
           Bloco {index + 1}: {BLOCK_NAMES[block.type]}
         </legend>
@@ -193,7 +193,8 @@ function ImageUpload({ lessonId, autoFocus, missing, onUpload }: ImageUploadProp
       className="space-y-4"
       onKeyDown={(event) => {
         // Enter em um destes campos envia a imagem, e não a lição.
-        if (event.key !== "Enter" || !(event.target instanceof HTMLInputElement) || event.target.type === "file") return;
+        if (event.key !== "Enter" || !(event.target instanceof HTMLInputElement) || event.target.type === "file")
+          return;
         event.preventDefault();
         if (!isPending) upload();
       }}

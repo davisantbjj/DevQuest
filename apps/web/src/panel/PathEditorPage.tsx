@@ -2,6 +2,7 @@ import { useParams } from "react-router";
 import { isNotFound } from "../catalog/catalog.ts";
 import { NotFoundPage } from "../NotFoundPage.tsx";
 import { Button, TextLink } from "../ui/Button.tsx";
+import { CARD } from "../ui/Card.tsx";
 import { Loaded } from "../ui/Loaded.tsx";
 import { Notice } from "../ui/Notice.tsx";
 import {
@@ -25,19 +26,16 @@ export function PathEditorPage() {
   const paths = useAdminPaths();
   if (isNotFound(path.error)) return <NotFoundPage />;
   return (
-    <PanelFrame title={path.data?.title ?? "Trilha"}>
-      <p>
-        <TextLink to="/painel">Voltar às trilhas</TextLink>
-      </p>
+    <PanelFrame title={path.data?.title ?? "Trilha"} back={{ to: "/painel", label: "Voltar às trilhas" }}>
       <Loaded query={path}>
         {(data) => (
           <Loaded query={areas}>
             {(allAreas) => (
               <>
                 <PathStatus path={data} area={allAreas.find((area) => area.id === data.areaId)} />
-                <div className="grid items-start gap-10 lg:grid-cols-[3fr_2fr]">
+                <div className="grid items-start gap-6 xl:grid-cols-[3fr_2fr] xl:gap-8">
                   <PathTreeEditor path={data} />
-                  <section aria-labelledby="details-title" className="min-w-0 space-y-5">
+                  <section aria-labelledby="details-title" className={`min-w-0 space-y-5 p-5 sm:p-6 ${CARD}`}>
                     <h2 id="details-title" className="text-xl font-bold">
                       Dados da trilha
                     </h2>

@@ -15,10 +15,15 @@ export const SESSION_KEY = ["session"] as const;
 export const ADMIN: readonly Role[] = ["ADMIN"];
 export const STAFF: readonly Role[] = ["CONTENT_EDITOR", "CONTENT_REVIEWER", "ADMIN"];
 
-export function useSession() {
+/**
+ * retryOnMount: false só lê o que já se sabe. É para a moldura das páginas, que também aparece em volta do erro da
+ * própria sessão: consultar de novo ali apagaria o erro, tiraria a moldura da tela e recomeçaria sem parar.
+ */
+export function useSession({ retryOnMount = true }: { retryOnMount?: boolean } = {}) {
   const client = useQueryClient();
   return useQuery<Session>({
     queryKey: SESSION_KEY,
+    retryOnMount,
     // O aparelho pode ter rede e a API não responder: nenhum evento avisa quando ela volta.
     refetchInterval: ({ state }) => (isOffline(state.error) ? 30_000 : false),
     queryFn: async ({ signal }) => {

@@ -1,10 +1,12 @@
 import { useSearchParams } from "react-router";
 import type { Role } from "../session/session.ts";
 import { Button, TextLink } from "../ui/Button.tsx";
+import { CARD } from "../ui/Card.tsx";
+import { Empty } from "../ui/Empty.tsx";
 import { SelectField } from "../ui/fields.tsx";
 import { Loaded } from "../ui/Loaded.tsx";
 import { pageFrom, Pages } from "../ui/Pages.tsx";
-import { PanelFrame } from "./PanelFrame.tsx";
+import { ItemList, PanelFrame } from "./PanelFrame.tsx";
 import { type AuditEntry, roleList, useAuditLogs } from "./users.ts";
 
 const DATE = new Intl.DateTimeFormat("pt-BR", { dateStyle: "short", timeStyle: "short" });
@@ -67,19 +69,17 @@ export function AuditPage() {
     page,
   );
   return (
-    <PanelFrame title="Auditoria">
-      {actorId || targetId ? (
+    <PanelFrame title="Auditoria" lead="Quem mudou o quê no painel, do mais novo para o mais antigo.">
+      {(actorId || targetId) && (
         <p>
           {actorId ? "Só o que uma pessoa fez." : "Só as mudanças em uma conta."}{" "}
           <TextLink to="/painel/auditoria">Ver tudo</TextLink>
         </p>
-      ) : (
-        <p>Quem mudou o quê no painel, do mais novo para o mais antigo.</p>
       )}
       {!targetId && (
         <form
           key={type}
-          className="grid items-end gap-4 md:max-w-xl md:grid-cols-[1fr_auto]"
+          className={`grid items-end gap-4 p-5 sm:grid-cols-[1fr_auto] ${CARD}`}
           onSubmit={(event) => {
             event.preventDefault();
             const chosen = String(new FormData(event.currentTarget).get("tipo"));
@@ -101,12 +101,14 @@ export function AuditPage() {
       <Loaded query={logs}>
         {({ items, page: info }) => (
           <>
-            {info.totalItems === 0 && <p>Nenhum registro.</p>}
-            <ul aria-label="Registros" className="divide-y divide-line">
-              {items.map((entry) => (
-                <Entry key={entry.id} entry={entry} />
-              ))}
-            </ul>
+            {info.totalItems === 0 && <Empty>Nenhum registro.</Empty>}
+            {items.length > 0 && (
+              <ItemList label="Registros">
+                {items.map((entry) => (
+                  <Entry key={entry.id} entry={entry} />
+                ))}
+              </ItemList>
+            )}
             <Pages
               page={page}
               totalPages={info.totalPages}
@@ -126,18 +128,20 @@ export function AuditPage() {
 function Entry({ entry }: { entry: AuditEntry }) {
   const detail = details(entry);
   return (
-    <li className="space-y-1 py-4 break-words">
-      <p>
-        <strong>{entry.actorName ?? "Sistema"}</strong> {ACTION_NAMES[entry.action] ?? entry.action}
-        {entry.targetName && entry.action !== "USER_DELETED" && (
-          <>
-            {" "}
-            <strong>{entry.targetName}</strong>
-          </>
-        )}
-      </p>
-      {detail && <p className="text-sm">{detail}</p>}
-      <p className="text-sm text-muted">
+    <li className="flex flex-wrap justify-between gap-x-6 gap-y-1 px-4 py-4 break-words sm:px-6">
+      <div className="min-w-0 space-y-1">
+        <p>
+          <strong>{entry.actorName ?? "Sistema"}</strong> {ACTION_NAMES[entry.action] ?? entry.action}
+          {entry.targetName && entry.action !== "USER_DELETED" && (
+            <>
+              {" "}
+              <strong>{entry.targetName}</strong>
+            </>
+          )}
+        </p>
+        {detail && <p className="text-sm">{detail}</p>}
+      </div>
+      <p className="shrink-0 text-sm text-muted tabular-nums">
         <time dateTime={entry.createdAt}>{DATE.format(new Date(entry.createdAt))}</time>
       </p>
     </li>

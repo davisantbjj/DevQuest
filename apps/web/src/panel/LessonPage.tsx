@@ -6,6 +6,7 @@ import { isNotFound } from "../catalog/catalog.ts";
 import { LessonView } from "../lesson/LessonView.tsx";
 import { NotFoundPage } from "../NotFoundPage.tsx";
 import { Button, TextLink } from "../ui/Button.tsx";
+import { CARD } from "../ui/Card.tsx";
 import { SelectField } from "../ui/fields.tsx";
 import { fieldError, Form } from "../ui/Form.tsx";
 import { Loaded } from "../ui/Loaded.tsx";
@@ -42,11 +43,12 @@ export function LessonPage() {
   const query = useVersion(id);
   if (isNotFound(query.error)) return <NotFoundPage />;
   return (
-    <PanelFrame title={query.data?.title ?? "Lição"}>
+    <PanelFrame
+      title={query.data?.title ?? "Lição"}
+      back={query.data && { to: `/painel/trilhas/${query.data.pathId}`, label: `Voltar para ${query.data.pathTitle}` }}
+    >
       <Loaded query={query}>
-        {(version) => (
-          <Version key={version.id} version={version} reload={async () => (await query.refetch()).data} />
-        )}
+        {(version) => <Version key={version.id} version={version} reload={async () => (await query.refetch()).data} />}
       </Loaded>
     </PanelFrame>
   );
@@ -63,9 +65,6 @@ function Version({ version, reload }: { version: AdminVersion; reload: () => Pro
 
   return (
     <>
-      <p>
-        <TextLink to={`/painel/trilhas/${version.pathId}`}>Voltar para {version.pathTitle}</TextLink>
-      </p>
       <div className="flex flex-wrap items-center gap-3">
         <StatusBadge status={version.status} />
         <span className="text-muted">
@@ -97,14 +96,14 @@ function Version({ version, reload }: { version: AdminVersion; reload: () => Pro
       ) : (
         <>
           <NextStep version={version} />
-          <div className="max-w-2xl rounded-lg border border-line p-5">
+          <div className={`max-w-3xl p-5 sm:p-8 ${CARD}`}>
             <LessonView lesson={version}>
               <QuestionsPreview questions={version.questions} />
             </LessonView>
           </div>
         </>
       )}
-      <div className="grid items-start gap-10 border-t border-line pt-8 lg:grid-cols-2">
+      <div className="grid items-start gap-6 xl:grid-cols-2 xl:gap-8">
         <Prerequisites version={version} />
         <History version={version} />
       </div>
@@ -158,7 +157,7 @@ function ReviewForm({ version, title, question }: { version: AdminVersion; title
     reviewVersion(version.id, { decision: approved ? "APPROVED" : "CHANGES_REQUESTED", comment }),
   );
   return (
-    <section aria-labelledby="review-title" className="max-w-2xl space-y-4 rounded-lg bg-surface p-5">
+    <section aria-labelledby="review-title" className="max-w-3xl space-y-4 rounded-2xl bg-surface p-5 sm:p-6">
       <h2 id="review-title" className="text-xl font-bold">
         {title}
       </h2>
@@ -200,7 +199,7 @@ function Publication({ version }: { version: AdminVersion }) {
   const pending = publish.isPending || giveBack.isPending;
   const replaces = version.lesson.versions.some((other) => other.status === "PUBLISHED");
   return (
-    <section aria-labelledby="publication-title" className="max-w-2xl space-y-4 rounded-lg bg-surface p-5">
+    <section aria-labelledby="publication-title" className="max-w-3xl space-y-4 rounded-2xl bg-surface p-5 sm:p-6">
       <h2 id="publication-title" className="text-xl font-bold">
         Pronta para publicar
       </h2>
@@ -267,12 +266,13 @@ function Prerequisites({ version }: { version: AdminVersion }) {
   const { id, prerequisiteLessonIds: chosen } = version.lesson;
   const { mutate, error, isPending } = useLessonChange((ids: string[]) => setPrerequisites(id, ids));
   return (
-    <section aria-labelledby="prerequisites-title" className="min-w-0 space-y-4">
+    <section aria-labelledby="prerequisites-title" className={`min-w-0 space-y-4 p-5 sm:p-6 ${CARD}`}>
       <h2 id="prerequisites-title" className="text-xl font-bold">
         Lições exigidas antes desta
       </h2>
       <p className="text-sm text-muted">
-        A lição anterior da trilha já é exigida. Acrescente aqui só as que vêm de outro lugar. Vale na hora, sem revisão.
+        A lição anterior da trilha já é exigida. Acrescente aqui só as que vêm de outro lugar. Vale na hora, sem
+        revisão.
       </p>
       {error && <Notice tone="error">{error.message}</Notice>}
       <Loaded query={paths}>
@@ -331,7 +331,7 @@ function Prerequisites({ version }: { version: AdminVersion }) {
 
 function History({ version }: { version: AdminVersion }) {
   return (
-    <section aria-labelledby="history-title" className="min-w-0 space-y-4">
+    <section aria-labelledby="history-title" className={`min-w-0 space-y-4 p-5 sm:p-6 ${CARD}`}>
       <h2 id="history-title" className="text-xl font-bold">
         Histórico
       </h2>
@@ -391,7 +391,7 @@ function Removal({ version }: { version: AdminVersion }) {
   if (neverLeft ? !canEdit : !canPublish || archived) return null;
   const error = remove.error ?? archive.error;
   return (
-    <section aria-label="Tirar a lição" className="max-w-xl space-y-4 border-t border-line pt-8">
+    <section aria-label="Tirar a lição" className="max-w-xl space-y-4">
       {error && <Notice tone="error">{error.message}</Notice>}
       {neverLeft ? (
         <ConfirmButton

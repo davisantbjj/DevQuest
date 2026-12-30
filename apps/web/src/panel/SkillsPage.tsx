@@ -2,11 +2,13 @@ import { useState } from "react";
 import { useNavigate, useParams } from "react-router";
 import { NotFoundPage } from "../NotFoundPage.tsx";
 import { Button, ButtonLink, TextLink } from "../ui/Button.tsx";
+import { CARD } from "../ui/Card.tsx";
 import { SelectField, TextField } from "../ui/fields.tsx";
 import { fieldError, Form } from "../ui/Form.tsx";
+import { Empty } from "../ui/Empty.tsx";
 import { Loaded } from "../ui/Loaded.tsx";
 import { type AdminArea, type Skill, useAdminAreas, usePermissions, useSaveSkill, useSkills } from "./panel.ts";
-import { ItemRow, PanelFrame } from "./PanelFrame.tsx";
+import { ItemList, ItemRow, PanelFrame } from "./PanelFrame.tsx";
 import { toSlug } from "./slug.ts";
 
 export function SkillsPage() {
@@ -14,18 +16,17 @@ export function SkillsPage() {
   const query = useSkills();
   const areas = useAdminAreas().data ?? [];
   return (
-    <PanelFrame title="Habilidades">
-      <p>
-        Uma habilidade é algo que o aluno aprende a fazer, como “Usar laços de repetição”. Ligadas às questões, elas
-        mostram em que ele vai bem e o que precisa treinar.
-      </p>
-      {canEdit && <ButtonLink to="/painel/habilidades/nova">Nova habilidade</ButtonLink>}
+    <PanelFrame
+      title="Habilidades"
+      lead="Uma habilidade é algo que o aluno aprende a fazer, como “Usar laços de repetição”. Ligadas às questões, elas mostram em que ele vai bem e o que precisa treinar."
+      actions={canEdit && <ButtonLink to="/painel/habilidades/nova">Nova habilidade</ButtonLink>}
+    >
       <Loaded query={query}>
         {(skills) =>
           skills.length === 0 ? (
-            <p>Ainda não há habilidades.</p>
+            <Empty>Ainda não há habilidades.</Empty>
           ) : (
-            <ul className="divide-y divide-line">
+            <ItemList>
               {skills.map((skill) => (
                 <ItemRow
                   key={skill.id}
@@ -34,7 +35,7 @@ export function SkillsPage() {
                   detail={areas.find((area) => area.id === skill.areaId)?.title ?? skill.code}
                 />
               ))}
-            </ul>
+            </ItemList>
           )
         }
       </Loaded>
@@ -49,10 +50,10 @@ export function SkillPage() {
   const skill = skills.data?.find((item) => item.id === id);
   if (id && skills.data && !skill) return <NotFoundPage />;
   return (
-    <PanelFrame title={id ? (skill?.name ?? "Habilidade") : "Nova habilidade"}>
-      <p>
-        <TextLink to="/painel/habilidades">Voltar às habilidades</TextLink>
-      </p>
+    <PanelFrame
+      title={id ? (skill?.name ?? "Habilidade") : "Nova habilidade"}
+      back={{ to: "/painel/habilidades", label: "Voltar às habilidades" }}
+    >
       <Loaded query={areas}>
         {(all) => {
           if (all.length === 0) {
@@ -81,7 +82,7 @@ function SkillForm({ skill, areas }: { skill?: Skill; areas: AdminArea[] }) {
   const [follows, setFollows] = useState(!skill);
   const { mutate, error, isPending } = useSaveSkill(skill?.id);
   return (
-    <div className="max-w-xl">
+    <div className={`max-w-2xl p-5 sm:p-6 ${CARD}`}>
       <Form
         error={error}
         pending={isPending}

@@ -23,12 +23,15 @@ export function LogoMark({ className = "size-10" }: { className?: string }) {
   );
 }
 
-export function Logo() {
+/** compact deixa só o rosto em telas estreitas, onde o nome disputa espaço. */
+export function Logo({ compact = false }: { compact?: boolean }) {
   return (
     <span className="inline-flex items-center gap-2.5 text-2xl font-extrabold tracking-tight">
       <LogoMark />
       {/* A marca é escrita em minúsculas; o leitor de tela lê o nome do produto. */}
-      <span aria-hidden="true">devquest</span>
+      <span aria-hidden="true" className={compact ? "max-sm:hidden" : ""}>
+        devquest
+      </span>
       <span className="sr-only">DevQuest</span>
     </span>
   );

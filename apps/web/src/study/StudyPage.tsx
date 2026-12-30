@@ -7,6 +7,7 @@ import { NotFoundPage } from "../NotFoundPage.tsx";
 import { useKeepDownload } from "../offline/downloads.ts";
 import { DownloadLesson } from "../offline/DownloadLesson.tsx";
 import { Button, ButtonLink } from "../ui/Button.tsx";
+import { CARD } from "../ui/Card.tsx";
 import { Icon } from "../ui/Icon.tsx";
 import { Loaded } from "../ui/Loaded.tsx";
 import { LogoMark } from "../ui/Logo.tsx";
@@ -26,14 +27,14 @@ export function StudyPage() {
   const code = query.error instanceof ApiError ? query.error.code : "";
   if (code === "LESSON_LOCKED" || code === "NOT_ENROLLED") {
     return (
-      <Page title={code === "LESSON_LOCKED" ? "Esta lição está bloqueada" : "Comece a trilha primeiro"}>
+      <Page narrow title={code === "LESSON_LOCKED" ? "Esta lição está bloqueada" : "Comece a trilha primeiro"}>
         <p>{query.error?.message}</p>
         <ButtonLink to="/trilhas">Ver as trilhas</ButtonLink>
       </Page>
     );
   }
   return (
-    <Page title="Lição">
+    <Page narrow title="Lição">
       <Loaded query={query}>{() => null}</Loaded>
     </Page>
   );
@@ -81,46 +82,63 @@ function Study({ session }: { session: OpenLesson }) {
   }, [stage]);
 
   return (
-    <div className="mx-auto min-h-dvh max-w-2xl px-6">
-      <header className="flex min-h-16 items-center gap-4 py-3">
-        <Link
-          to={`/trilhas/${session.pathSlug}`}
-          aria-label={`Sair da lição e voltar para ${session.pathTitle}`}
-          className="-ml-3 inline-flex size-11 shrink-0 items-center justify-center rounded-lg hover:bg-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
-        >
-          <svg aria-hidden="true" viewBox="0 0 24 24" className="size-6" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round">
-            <path d="M5 5l14 14M19 5L5 19" />
-          </svg>
-        </Link>
-        {questions.length > 0 && (
-          <>
-            <ProgressBar
-              label="Progresso da lição"
-              value={resolved}
-              max={questions.length}
-              text={`${resolved} de ${count(questions.length, "questão resolvida", "questões resolvidas")}`}
-            />
-            <span aria-hidden="true" className="font-bold">
-              {resolved} de {questions.length}
-            </span>
-          </>
-        )}
+    <div className="min-h-dvh pb-12">
+      <header className="sticky top-0 z-10 border-b border-line bg-page">
+        <div className="mx-auto flex min-h-16 max-w-5xl items-center gap-4 px-5 py-2 sm:px-8">
+          <Link
+            to={`/trilhas/${session.pathSlug}`}
+            aria-label={`Sair da lição e voltar para ${session.pathTitle}`}
+            className="-ml-2 inline-flex size-11 shrink-0 items-center justify-center rounded-lg hover:bg-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+          >
+            <svg
+              aria-hidden="true"
+              viewBox="0 0 24 24"
+              className="size-6"
+              stroke="currentColor"
+              strokeWidth="2.6"
+              strokeLinecap="round"
+            >
+              <path d="M5 5l14 14M19 5L5 19" />
+            </svg>
+          </Link>
+          {questions.length > 0 && (
+            <>
+              <ProgressBar
+                label="Progresso da lição"
+                value={resolved}
+                max={questions.length}
+                text={`${resolved} de ${count(questions.length, "questão resolvida", "questões resolvidas")}`}
+              />
+              <span aria-hidden="true" className="font-bold">
+                {resolved} de {questions.length}
+              </span>
+            </>
+          )}
+        </div>
       </header>
-      <main ref={content} tabIndex={-1} className="space-y-6 py-6 outline-none">
+      <main
+        ref={content}
+        tabIndex={-1}
+        className="mx-auto max-w-3xl scroll-mt-20 space-y-6 px-4 py-6 outline-none sm:px-8 lg:py-10"
+      >
         {result && <LessonResult session={session} result={result} />}
         {stage === READING && (
           <>
-            <LessonView heading="h1" lesson={session} />
-            {session.completedAt ? (
-              <Notice>Você já concluiu esta lição. Para refazer, abra com internet.</Notice>
-            ) : questions.length === 0 ? (
-              <Finish complete={complete} />
-            ) : (
-              <Button onClick={() => setStep(nextPending(session, 0))}>
-                {resolved > 0 ? "Voltar às questões" : "Ir para as questões"}
-              </Button>
-            )}
-            <DownloadLesson session={session} />
+            <div className={`p-5 sm:p-8 lg:p-10 ${CARD}`}>
+              <LessonView heading="h1" lesson={session} />
+            </div>
+            <div className="flex flex-wrap items-start justify-between gap-4">
+              {session.completedAt ? (
+                <Notice>Você já concluiu esta lição. Para refazer, abra com internet.</Notice>
+              ) : questions.length === 0 ? (
+                <Finish complete={complete} />
+              ) : (
+                <Button onClick={() => setStep(nextPending(session, 0))}>
+                  {resolved > 0 ? "Voltar às questões" : "Ir para as questões"}
+                </Button>
+              )}
+              <DownloadLesson session={session} />
+            </div>
           </>
         )}
         {!result && step !== READING && (
@@ -165,18 +183,26 @@ function Finish({ complete, variant }: FinishProps) {
 }
 
 /** O fim das questões. Quem respondeu sem internet espera a correção aqui e volta ao que errou. */
-function End({ session, complete, onRetry }: { session: OpenLesson; complete: FinishProps["complete"]; onRetry: () => void }) {
+function End({
+  session,
+  complete,
+  onRetry,
+}: {
+  session: OpenLesson;
+  complete: FinishProps["complete"];
+  onRetry: () => void;
+}) {
   const { questions, pending } = session;
   if (pending.length > 0) {
     return (
-      <section aria-labelledby="end-title" className="space-y-4 rounded-lg border border-line bg-surface p-6">
+      <section aria-labelledby="end-title" className={`space-y-4 p-6 sm:p-8 ${CARD}`}>
         <Icon name="offline" className="size-10" />
         <h2 id="end-title" className="text-2xl font-extrabold tracking-tight">
           Você respondeu tudo!
         </h2>
         <p role="status">
-          {count(pending.length, "resposta está guardada", "respostas estão guardadas")} neste aparelho. Quando a conexão
-          voltar, elas são corrigidas e você pode concluir a lição.
+          {count(pending.length, "resposta está guardada", "respostas estão guardadas")} neste aparelho. Quando a
+          conexão voltar, elas são corrigidas e você pode concluir a lição.
         </p>
       </section>
     );
@@ -184,7 +210,7 @@ function End({ session, complete, onRetry }: { session: OpenLesson; complete: Fi
   const wrong = questions.filter((question) => !question.resolved).length;
   if (wrong > 0) {
     return (
-      <section aria-labelledby="end-title" className="space-y-4 rounded-lg border border-line bg-surface p-6">
+      <section aria-labelledby="end-title" className={`space-y-4 p-6 sm:p-8 ${CARD}`}>
         <h2 id="end-title" className="text-2xl font-extrabold tracking-tight">
           Suas respostas foram corrigidas
         </h2>
@@ -201,7 +227,7 @@ function End({ session, complete, onRetry }: { session: OpenLesson; complete: Fi
 
 function AllCorrect({ complete }: { complete: FinishProps["complete"] }) {
   return (
-    <section aria-labelledby="end-title" className="space-y-4 rounded-lg bg-brand p-6 text-on-brand">
+    <section aria-labelledby="end-title" className="space-y-4 rounded-3xl bg-brand p-6 text-on-brand sm:p-8">
       <LogoMark className="size-16" />
       <h2 id="end-title" className="text-2xl font-extrabold tracking-tight">
         Você acertou todas as questões!

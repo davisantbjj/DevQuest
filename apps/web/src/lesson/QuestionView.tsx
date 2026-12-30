@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { AnswerField } from "./AnswerField.tsx";
 import { type Answer, INSTRUCTIONS, type QuestionBody, type QuestionType } from "./answers.ts";
 import { Markdown } from "./Markdown.tsx";
+import { CARD } from "../ui/Card.tsx";
 
 type QuestionViewProps = {
   number: number;
@@ -26,7 +27,10 @@ export function QuestionView({
   children,
 }: QuestionViewProps) {
   return (
-    <section aria-label={`Questão ${number}`} className="min-w-0 space-y-4 rounded-lg border border-line p-4">
+    <section
+      aria-label={`Questão ${number}`}
+      className={`min-w-0 space-y-5 p-5 ${Heading === "h2" ? "sm:p-8" : ""} ${CARD}`}
+    >
       <Heading className="text-lg font-bold">Questão {number}</Heading>
       <Markdown>{question.prompt}</Markdown>
       <p className="text-sm text-muted">{INSTRUCTIONS[question.type]}</p>

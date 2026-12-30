@@ -6,7 +6,7 @@ import { Button, TextLink } from "../ui/Button.tsx";
 import { PasswordField, TextField } from "../ui/fields.tsx";
 import { fieldError, Form } from "../ui/Form.tsx";
 import { Notice } from "../ui/Notice.tsx";
-import { Page } from "../ui/Page.tsx";
+import { AuthPage } from "./AuthPage.tsx";
 import { GoogleButton, googleFailure } from "./GoogleButton.tsx";
 import { ResendButton } from "./ResendConfirmation.tsx";
 
@@ -20,7 +20,7 @@ export function LoginPage() {
 
   const unverified = error instanceof ApiError && error.code === "EMAIL_NOT_VERIFIED";
   return (
-    <Page title="Entrar">
+    <AuthPage title="Entrar">
       {state?.expired && !error && <Notice>Sua sessão terminou. Entre de novo para continuar.</Notice>}
       {googleError && !error && <Notice tone="error">{googleError}</Notice>}
       <GoogleButton />
@@ -53,6 +53,6 @@ export function LoginPage() {
       <p>
         Ainda não tem conta? <TextLink to="/cadastro">Criar conta</TextLink>
       </p>
-    </Page>
+    </AuthPage>
   );
 }

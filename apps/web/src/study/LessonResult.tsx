@@ -14,9 +14,9 @@ export function LessonResult({ session, result }: LessonResultProps) {
   const { completedMissions, firstCompletion, leveledUp, pathCompleted, nextLesson, score, stats } = result;
   const { unlockedAchievements, xpBreakdown } = result;
   return (
-    <section aria-labelledby="result-title" className="space-y-5 rounded-lg bg-brand p-6 text-on-brand">
+    <section aria-labelledby="result-title" className="rise space-y-5 rounded-3xl bg-brand p-6 text-on-brand sm:p-8">
       <LogoMark className="size-16" />
-      <h1 id="result-title" className="text-2xl font-extrabold tracking-tight break-words">
+      <h1 id="result-title" className="text-3xl font-extrabold tracking-tight break-words">
         {pathCompleted
           ? `Você concluiu a trilha ${session.pathTitle}!`
           : firstCompletion

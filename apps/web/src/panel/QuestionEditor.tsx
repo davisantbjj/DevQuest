@@ -50,7 +50,7 @@ export function QuestionEditor(props: QuestionEditorProps) {
   const name = `questão ${index + 1}`;
   return (
     <li>
-      <fieldset className="min-w-0 space-y-4 rounded-lg border border-field p-4">
+      <fieldset className="min-w-0 space-y-4 rounded-xl border border-line bg-canvas p-4">
         <legend className="px-1 font-bold">
           Questão {index + 1}: {QUESTION_NAMES[question.type]}
         </legend>
@@ -134,7 +134,7 @@ function ChoiceFields({ question, onChange, error }: FieldsProps<ChoiceDraft>) {
       {options.map((option, index) => {
         const name = `alternativa ${index + 1}`;
         return (
-          <div key={option.id} className="space-y-3 rounded-lg border border-line p-3">
+          <div key={option.id} className="space-y-3 rounded-xl border border-line bg-page p-3">
             <label className="inline-flex min-h-11 cursor-pointer items-center gap-3 font-semibold">
               <input
                 type={single ? "radio" : "checkbox"}
@@ -239,7 +239,7 @@ function BlankFields({ question, onChange, error }: FieldsProps<BlankDraft>) {
         const field = `answerKey.blanks[${id}].accepted`;
         const lineError = blank.accepted.split("\n").map((_, line) => error(`${field}[${line}]`));
         return (
-          <div key={id} className="space-y-3 rounded-lg border border-line p-3">
+          <div key={id} className="space-y-3 rounded-xl border border-line bg-page p-3">
             <TextArea
               label={`Respostas aceitas na lacuna ${id}`}
               hint="Uma por linha. Espaços sobrando não contam."
@@ -281,7 +281,7 @@ function OrderFields({ question, onChange, error }: FieldsProps<OrderDraft>) {
           const name = `bloco de ordenar ${index + 1}`;
           const step = (by: -1 | 1) => onChange({ ...question, blocks: move(blocks, index, index + by) }, true);
           return (
-            <li key={block.id} className="space-y-3 rounded-lg border border-line p-3">
+            <li key={block.id} className="space-y-3 rounded-xl border border-line bg-page p-3">
               <TextArea
                 label={`Bloco de ordenar ${index + 1}`}
                 code={language !== "text"}
@@ -346,7 +346,12 @@ function OrderFields({ question, onChange, error }: FieldsProps<OrderDraft>) {
       {otherOrders.map((order, index) => {
         const label = `Outra ordem aceita ${index + 1}`;
         return (
-          <div key={index} role="group" aria-label={label} className="space-y-3 rounded-lg border border-line p-3">
+          <div
+            key={index}
+            role="group"
+            aria-label={label}
+            className="space-y-3 rounded-xl border border-line bg-page p-3"
+          >
             <p className="font-semibold">{label}</p>
             <OrderBlocks
               body={body}

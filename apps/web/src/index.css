@@ -12,6 +12,8 @@
   --color-brand-shade: #dba900;
   --color-on-brand: #1d1b16;
 
+  /* Fundo do site. Cartões, menu e campos ficam sobre ele, em page. */
+  --color-canvas: #fbf8ee;
   --color-page: #ffffff;
   --color-surface: #fff3c4;
   --color-ink: #1d1b16;
@@ -31,6 +33,24 @@
   --color-success-soft: #d9f3ef;
   --color-danger: #b3261e;
   --color-danger-soft: #fdecea;
+  /* A borda de baixo dos botões, que dá a sensação de apertar. */
+  --color-primary-lip: #1d1b16;
+  --color-lip: #d8d4c8;
+
+  /* Uma cor por trilha-piloto: iguais nos dois temas, só como fundo e sempre com on-brand em cima. */
+  --color-trail-logic: #ffd12b;
+  --color-trail-git: #ff9d66;
+  --color-trail-web: #5fd6cb;
+  --color-trail-sql: #93baff;
+  --color-trail-java: #f7a1c4;
+  --color-trail-other: #d3cdb9;
+
+  /* Blocos de código: escuros nos dois temas. */
+  --color-code: #1d1b16;
+  --color-on-code: #fff9e5;
+
+  --shadow-card: 0 1px 2px rgb(29 27 22 / 0.05), 0 6px 20px -8px rgb(29 27 22 / 0.1);
+  --shadow-lift: 0 2px 4px rgb(29 27 22 / 0.06), 0 16px 32px -12px rgb(29 27 22 / 0.22);
 }
 
 :root {
@@ -39,7 +59,8 @@
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --color-page: #1c1b18;
+    --color-canvas: #161511;
+    --color-page: #211f1b;
     --color-surface: #33302a;
     --color-ink: #fff9e5;
     --color-muted: #c9c3b2;
@@ -55,10 +76,59 @@
     --color-success-soft: #143b37;
     --color-danger: #ff9d94;
     --color-danger-soft: #43201f;
+    --color-code: #100f0c;
+    --color-primary-lip: #a67f00;
+    --color-lip: #4d493e;
+    --shadow-card: none;
+    --shadow-lift: 0 12px 28px -8px rgb(0 0 0 / 0.6);
   }
 }
 
 body {
-  background: var(--color-page);
+  background: var(--color-canvas);
   color: var(--color-ink);
+}
+
+@layer base {
+  html {
+    -webkit-font-smoothing: antialiased;
+    /* O menu do celular cobre a parte de baixo: quem navega pelo teclado precisa ver o item em foco. */
+    scroll-padding-block: 5rem;
+  }
+
+  /* Quem está aprendendo precisa ver <= e != como se digita, e não juntos em um símbolo só. */
+  pre,
+  code,
+  input,
+  textarea,
+  .font-mono {
+    font-variant-ligatures: none;
+  }
+
+  p,
+  li {
+    text-wrap: pretty;
+  }
+}
+
+/* Entrada curta dos blocos de uma página. Só para quem não pediu menos movimento. */
+@media (prefers-reduced-motion: no-preference) {
+  .rise > * {
+    animation: rise 0.32s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  }
+
+  .rise > :nth-child(2) {
+    animation-delay: 50ms;
+  }
+
+  .rise > :nth-child(n + 3) {
+    animation-delay: 100ms;
+  }
+
+  @keyframes rise {
+    from {
+      opacity: 0;
+      transform: translateY(8px);
+    }
+  }
 }

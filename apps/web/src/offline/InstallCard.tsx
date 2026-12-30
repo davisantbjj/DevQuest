@@ -1,4 +1,5 @@
 import { Button } from "../ui/Button.tsx";
+import { CARD } from "../ui/Card.tsx";
 import { installsFromMenu, useInstall } from "./install.ts";
 
 /** Só aparece em um aparelho que pode instalar o DevQuest e ainda não instalou. */
@@ -6,7 +7,7 @@ export function InstallCard() {
   const install = useInstall();
   if (!install && !installsFromMenu) return null;
   return (
-    <section aria-labelledby="install-title" className="space-y-3 rounded-lg border border-line p-5">
+    <section aria-labelledby="install-title" className={`space-y-3 p-5 sm:p-6 ${CARD}`}>
       <h2 id="install-title" className="text-xl font-bold">
         Instale o DevQuest
       </h2>

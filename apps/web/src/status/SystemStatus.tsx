@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { Button } from "../ui/Button.tsx";
+import { CARD } from "../ui/Card.tsx";
 import { fetchHealth } from "./health.ts";
 
 type State = "ok" | "down" | "unknown";
@@ -35,7 +36,7 @@ export function SystemStatus() {
   });
 
   return (
-    <section aria-labelledby="status-title" className="rounded-2xl border border-line p-6">
+    <section aria-labelledby="status-title" className={`p-6 ${CARD}`}>
       <h2 id="status-title" className="text-lg font-semibold">
         Situação do sistema
       </h2>

@@ -42,7 +42,7 @@ const COMPONENTS: Components = {
 };
 
 export const CODE_BOX =
-  "overflow-x-auto rounded-lg bg-surface p-4 font-mono text-[0.95rem] leading-relaxed focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus";
+  "overflow-x-auto rounded-xl bg-code p-4 text-on-code sm:p-5 font-mono text-[0.95rem] leading-relaxed focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus";
 
 /** HTML aparece como texto, nunca como página, e imagem só entra por bloco próprio. */
 export function Markdown({ children }: { children: string }) {

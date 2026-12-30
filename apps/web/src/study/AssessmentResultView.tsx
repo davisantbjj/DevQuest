@@ -2,6 +2,7 @@ import { useEffect, useRef } from "react";
 import { count, LEVEL_NAMES } from "../catalog/catalog.ts";
 import { useSession } from "../session/session.ts";
 import { Button, ButtonLink } from "../ui/Button.tsx";
+import { CARD } from "../ui/Card.tsx";
 import { RadioGroup, SelectField } from "../ui/fields.tsx";
 import { Form } from "../ui/Form.tsx";
 import { LogoMark } from "../ui/Logo.tsx";
@@ -22,14 +23,9 @@ export function AssessmentResultView({ id, result, onAgain }: ResultProps) {
 
   return (
     <>
-      <section aria-labelledby="level-title" className="space-y-4 rounded-lg bg-brand p-6 text-on-brand">
+      <section aria-labelledby="level-title" className="space-y-4 rounded-3xl bg-brand p-6 text-on-brand sm:p-8">
         <LogoMark className="size-16" />
-        <h2
-          id="level-title"
-          ref={title}
-          tabIndex={-1}
-          className="text-2xl font-extrabold tracking-tight outline-none"
-        >
+        <h2 id="level-title" ref={title} tabIndex={-1} className="text-2xl font-extrabold tracking-tight outline-none">
           Seu nível geral: {LEVEL_NAMES[result.overallLevel]}
         </h2>
         {accepted ? (
@@ -55,7 +51,7 @@ export function AssessmentResultView({ id, result, onAgain }: ResultProps) {
       {accepted ? (
         <ul aria-label="Seu nível em cada trilha" className="space-y-3">
           {result.paths.map((path) => (
-            <li key={path.pathId} className="rounded-lg border border-line p-4">
+            <li key={path.pathId} className={`p-5 ${CARD}`}>
               <PathSummary path={path} />
             </li>
           ))}
@@ -101,7 +97,7 @@ function StartPoints({ result: { paths, suggestedJourney }, accept: { mutate, er
     >
       <ul aria-label="Seu nível em cada trilha" className="space-y-3">
         {paths.map((path) => (
-          <li key={path.pathId} className="space-y-3 rounded-lg border border-line p-4">
+          <li key={path.pathId} className={`space-y-4 p-5 ${CARD}`}>
             <PathSummary path={path} />
             <StartPoint path={path} />
           </li>
@@ -162,8 +158,8 @@ function Retry({ availableAt, onAgain }: { availableAt: string; onAgain: () => v
   const date = new Intl.DateTimeFormat("pt-BR", { day: "numeric", month: "long", timeZone });
   return (
     <p className="text-sm text-muted">
-      Dá para refazer a partir de <time dateTime={availableAt}>{date.format(available)}</time>. Antes disso, use o teste do
-      módulo para avançar em uma trilha.
+      Dá para refazer a partir de <time dateTime={availableAt}>{date.format(available)}</time>. Antes disso, use o teste
+      do módulo para avançar em uma trilha.
     </p>
   );
 }

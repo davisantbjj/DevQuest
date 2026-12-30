@@ -257,7 +257,11 @@ type RowProps = {
   children: ReactNode;
 };
 
-const ROW_STYLES = { module: "space-y-4 border-field p-4", unit: "space-y-3 border-line p-3", lesson: "border-line p-2" };
+const ROW_STYLES = {
+  module: "space-y-4 rounded-2xl border-line p-4 shadow-card sm:p-5",
+  unit: "space-y-3 rounded-xl border-line bg-canvas p-3",
+  lesson: "rounded-lg border-line p-2",
+};
 const MARK_STYLES = {
   before: "shadow-[0_-4px_0_var(--color-control)]",
   after: "shadow-[0_4px_0_var(--color-control)]",
@@ -269,7 +273,7 @@ function Row({ kind, title, canEdit, mark, onDragOver, onDrop, children }: RowPr
       aria-label={title}
       data-row
       {...(canEdit && { onDragOver, onDrop })}
-      className={`rounded-lg border bg-page ${ROW_STYLES[kind]} ${mark ? MARK_STYLES[mark] : ""}`}
+      className={`border ${kind === "unit" ? "" : "bg-page"} ${ROW_STYLES[kind]} ${mark ? MARK_STYLES[mark] : ""}`}
     >
       {children}
     </li>
@@ -309,7 +313,8 @@ function Controls(props: ControlsProps) {
     wasEditing.current = editing;
   }, [editing, renameId]);
 
-  if (editing && kind !== "lesson") return <RenameForm pathId={pathId} kind={kind} item={item} onClose={() => setEditing(false)} />;
+  if (editing && kind !== "lesson")
+    return <RenameForm pathId={pathId} kind={kind} item={item} onClose={() => setEditing(false)} />;
 
   return (
     <div className="space-y-2">

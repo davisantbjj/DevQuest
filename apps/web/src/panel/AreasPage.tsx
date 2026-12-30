@@ -1,11 +1,13 @@
 import { useNavigate, useParams } from "react-router";
 import { NotFoundPage } from "../NotFoundPage.tsx";
-import { Button, ButtonLink, TextLink } from "../ui/Button.tsx";
+import { Button, ButtonLink } from "../ui/Button.tsx";
+import { CARD } from "../ui/Card.tsx";
 import { SelectField } from "../ui/fields.tsx";
 import { fieldError, Form } from "../ui/Form.tsx";
+import { Empty } from "../ui/Empty.tsx";
 import { Loaded } from "../ui/Loaded.tsx";
 import { type AdminArea, type Status, STATUS_OPTIONS, useAdminAreas, usePermissions, useSaveArea } from "./panel.ts";
-import { ItemRow, PanelFrame } from "./PanelFrame.tsx";
+import { ItemList, ItemRow, PanelFrame } from "./PanelFrame.tsx";
 import { titleValues } from "./slug.ts";
 import { TitleFields } from "./TitleFields.tsx";
 
@@ -13,15 +15,17 @@ export function AreasPage() {
   const { canEdit } = usePermissions();
   const query = useAdminAreas();
   return (
-    <PanelFrame title="Áreas">
-      <p>Uma área agrupa trilhas do mesmo assunto. As trilhas só aparecem no catálogo se a área estiver publicada.</p>
-      {canEdit && <ButtonLink to="/painel/areas/nova">Nova área</ButtonLink>}
+    <PanelFrame
+      title="Áreas"
+      lead="Uma área agrupa trilhas do mesmo assunto. As trilhas só aparecem no catálogo se a área estiver publicada."
+      actions={canEdit && <ButtonLink to="/painel/areas/nova">Nova área</ButtonLink>}
+    >
       <Loaded query={query}>
         {(areas) =>
           areas.length === 0 ? (
-            <p>Ainda não há áreas.</p>
+            <Empty>Ainda não há áreas.</Empty>
           ) : (
-            <ul className="divide-y divide-line">
+            <ItemList>
               {areas.map((area) => (
                 <ItemRow
                   key={area.id}
@@ -31,7 +35,7 @@ export function AreasPage() {
                   detail={area.slug}
                 />
               ))}
-            </ul>
+            </ItemList>
           )
         }
       </Loaded>
@@ -45,10 +49,10 @@ export function AreaPage() {
   const area = areas.data?.find((item) => item.id === id);
   if (id && areas.data && !area) return <NotFoundPage />;
   return (
-    <PanelFrame title={id ? (area?.title ?? "Área") : "Nova área"}>
-      <p>
-        <TextLink to="/painel/areas">Voltar às áreas</TextLink>
-      </p>
+    <PanelFrame
+      title={id ? (area?.title ?? "Área") : "Nova área"}
+      back={{ to: "/painel/areas", label: "Voltar às áreas" }}
+    >
       {id ? <Loaded query={areas}>{() => <AreaForm area={area} />}</Loaded> : <AreaForm />}
     </PanelFrame>
   );
@@ -59,7 +63,7 @@ function AreaForm({ area }: { area?: AdminArea }) {
   const navigate = useNavigate();
   const { mutate, error, isPending } = useSaveArea(area?.id);
   return (
-    <div className="max-w-xl">
+    <div className={`max-w-2xl p-5 sm:p-6 ${CARD}`}>
       <Form
         error={error}
         pending={isPending}

@@ -25,7 +25,7 @@ export function Verdict({ body, result, wrongTitle, afterSolution, children }: V
   const { correct, feedback, hint, explanation, solution } = result;
   return (
     <div
-      className={`space-y-3 rounded-lg border-2 p-4 ${correct ? "border-success bg-success-soft" : "border-danger bg-danger-soft"}`}
+      className={`space-y-3 rounded-2xl border-2 p-5 ${correct ? "border-success bg-success-soft" : "border-danger bg-danger-soft"}`}
     >
       <p className="flex items-center gap-3 text-xl font-extrabold">
         {correct ? <LogoMark className="size-12" /> : <Icon name="wrong" className="size-8 text-danger" />}

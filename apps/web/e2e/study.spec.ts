@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 import { randomUUID } from "node:crypto";
 import { EMAIL, expectNoSidewaysScroll, NEEDS_ADMIN, signInAsAdmin } from "./panel.ts";
 import { seedJourney } from "./seed.ts";
-import { createStudent, signIn } from "./student.ts";
+import { createStudent, signIn, fromMenu } from "./student.ts";
 
 test("segue a jornada, retoma em outro aparelho, conclui a lição e ganha XP", async ({ page, browser }) => {
   test.skip(!EMAIL, NEEDS_ADMIN);
@@ -101,7 +101,7 @@ test("segue a jornada, retoma em outro aparelho, conclui a lição e ganha XP", 
   await expect(history).toContainText("+20 XP");
   await expectNoSidewaysScroll(other);
 
-  await other.getByRole("link", { name: "Voltar ao início" }).click();
+  await fromMenu(other, "Início");
   const progress = other.getByRole("region", { name: "Seu progresso" });
   await expect(progress).toContainText("Faltam 25 XP para o nível 2.");
   await expect(progress).toContainText("Você já estudou hoje.");
@@ -115,8 +115,7 @@ test("segue a jornada, retoma em outro aparelho, conclui a lição e ganha XP", 
   await other.goto("/revisao");
   await expect(other.getByText(/Nada para revisar hoje/)).toBeVisible();
   await expectNoSidewaysScroll(other);
-  await other.getByRole("link", { name: "Voltar ao início" }).click();
-  await other.getByRole("link", { name: "Ver minhas conquistas" }).click();
+  await fromMenu(other, "Conquistas");
   await expect(other.getByText("1 de 6 desbloqueadas")).toBeVisible();
   await expect(other.getByRole("progressbar", { name: "Progresso de Pegou o ritmo" })).toHaveAttribute(
     "aria-valuetext",

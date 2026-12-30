@@ -11,7 +11,7 @@ export function Notice({ tone = "info", children }: { tone?: keyof typeof TONES;
   return (
     <div
       role={tone === "error" ? "alert" : "status"}
-      className={`space-y-3 rounded-lg border p-4 text-ink ${TONES[tone]}`}
+      className={`space-y-3 rounded-xl border p-4 text-ink ${TONES[tone]}`}
     >
       {children}
     </div>

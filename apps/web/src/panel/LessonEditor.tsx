@@ -3,6 +3,7 @@ import { useBlocker } from "react-router";
 import { ApiError } from "../api.ts";
 import { LessonView } from "../lesson/LessonView.tsx";
 import { Button } from "../ui/Button.tsx";
+import { CARD } from "../ui/Card.tsx";
 import { TextField } from "../ui/fields.tsx";
 import { fieldError } from "../ui/Form.tsx";
 import { Notice } from "../ui/Notice.tsx";
@@ -72,7 +73,7 @@ export function LessonEditor({ version, onDirty, onReload }: LessonEditorProps) 
   return (
     <div className="space-y-6">
       <LeaveGuard dirty={dirty} />
-      <div role="group" aria-label="O que mostrar" className="flex gap-2 lg:hidden">
+      <div role="group" aria-label="O que mostrar" className="flex gap-2 xl:hidden">
         <SmallButton aria-pressed={!showPreview} onClick={() => setShowPreview(false)}>
           Escrever
         </SmallButton>
@@ -80,13 +81,13 @@ export function LessonEditor({ version, onDirty, onReload }: LessonEditorProps) 
           Ver prévia
         </SmallButton>
       </div>
-      <div className="grid items-start gap-10 lg:grid-cols-2">
+      <div className="grid items-start gap-6 xl:grid-cols-2 xl:gap-8">
         <form
           ref={form}
           noValidate
           aria-label="Lição"
           // scroll-mb: o campo que recebe o foco não fica escondido atrás da barra de salvar.
-          className={`min-w-0 space-y-5 [&_:is(input,select,textarea,button)]:scroll-mb-40 ${showPreview ? "max-lg:hidden" : ""}`}
+          className={`min-w-0 space-y-6 p-5 sm:p-6 ${CARD} [&_:is(input,select,textarea,button)]:scroll-mb-40 ${showPreview ? "max-xl:hidden" : ""}`}
           onSubmit={(event) => {
             event.preventDefault();
             save(false);
@@ -257,12 +258,12 @@ export function LessonEditor({ version, onDirty, onReload }: LessonEditorProps) 
 
         <section
           aria-labelledby="preview-title"
-          className={`min-w-0 space-y-4 lg:sticky lg:top-4 lg:max-h-[calc(100dvh-8rem)] lg:overflow-y-auto ${showPreview ? "" : "max-lg:hidden"}`}
+          className={`min-w-0 space-y-4 xl:sticky xl:top-4 xl:max-h-[calc(100dvh-8rem)] xl:overflow-y-auto ${showPreview ? "" : "max-xl:hidden"}`}
         >
           <h2 id="preview-title" className="text-sm font-semibold text-muted">
             Prévia: é assim que o aluno vai ver
           </h2>
-          <div className="rounded-lg border border-line p-5">
+          <div className={`p-5 sm:p-6 ${CARD}`}>
             <LessonView lesson={{ ...preview, title: preview.title || "Sem título" }}>
               <QuestionsPreview questions={preview.questions} />
             </LessonView>
@@ -270,7 +271,7 @@ export function LessonEditor({ version, onDirty, onReload }: LessonEditorProps) 
         </section>
       </div>
 
-      <div className="sticky bottom-0 -mx-6 space-y-3 border-t border-line bg-page px-6 py-4">
+      <div className="sticky bottom-[calc(4.0625rem+env(safe-area-inset-bottom))] z-10 -mx-5 space-y-3 border-t border-line bg-page px-5 py-4 shadow-lift sm:-mx-8 sm:px-8 lg:bottom-0 lg:mx-0 lg:rounded-t-2xl lg:border-x">
         {error && (
           <Notice tone="error">
             <p>{code === "VALIDATION_FAILED" ? "Nada foi salvo. Corrija os campos marcados." : error.message}</p>
@@ -300,7 +301,7 @@ export function LessonEditor({ version, onDirty, onReload }: LessonEditorProps) 
 /** Segura a saída da página enquanto houver mudanças não salvas. */
 function LeaveGuard({ dirty }: { dirty: boolean }) {
   const blocker = useBlocker(
-    ({ currentLocation, nextLocation }) => 
+    ({ currentLocation, nextLocation }) =>
       dirty && currentLocation.pathname !== nextLocation.pathname && nextLocation.state !== DISCARD,
   );
 
@@ -314,7 +315,7 @@ function LeaveGuard({ dirty }: { dirty: boolean }) {
   if (blocker.state !== "blocked") return null;
   return (
     // Fixo na tela: o link clicado pode estar longe daqui.
-    <div className="fixed inset-x-0 top-0 z-10 border-b border-field bg-page p-4 shadow-lg">
+    <div className="fixed inset-x-0 top-0 z-30 border-b border-field bg-page p-4 shadow-lg">
       <div role="alertdialog" aria-label="Mudanças não salvas" className="mx-auto max-w-xl space-y-3">
         <p className="font-semibold">Você tem mudanças não salvas nesta lição.</p>
         <div className="flex flex-wrap gap-2">
