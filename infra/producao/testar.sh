@@ -1,12 +1,16 @@
 #!/usr/bin/env bash
 # Sobe a produção em localhost, faz uma cópia, estraga tudo e restaura. O CI roda isto em cada pull request.
-# Usa volumes próprios (projeto devquest-teste) e as portas 80 e 443.
+# Usa volumes próprios (projeto devquest-teste) e as portas 18080 e 18443, para não disputar a 80 e a 443.
 set -euo pipefail
 cd "$(dirname "$0")"
 trabalho="$(mktemp -d)"
+# Uma variável do terminal vale mais que o arquivo do teste.
+unset ADMIN_EMAIL ADMIN_PASSWORD DOMAIN POSTGRES_PASSWORD
 export COMPOSE_PROJECT_NAME=devquest-teste COMPOSE_ENV_FILES="$trabalho/teste.env"
 cat > "$COMPOSE_ENV_FILES" <<EOF
 DOMAIN=localhost
+HTTP_PORT=18080
+HTTPS_PORT=18443
 POSTGRES_PASSWORD=so-para-o-teste
 ADMIN_EMAIL=admin@exemplo.com
 ADMIN_PASSWORD='senha do \$administrador'
@@ -23,6 +27,9 @@ trap limpar EXIT
 falhar() { echo "FALHOU: $*" >&2; exit 1; }
 sql() { docker compose exec -T db psql -U devquest -d devquest -v ON_ERROR_STOP=1 -qAtc "$1"; }
 no_api() { docker compose exec -T api sh -c "$1"; }
+
+# O endereço continua http(s)://localhost; só a conexão vai para as portas do teste.
+curl() { command curl --noproxy localhost --connect-to localhost:80:127.0.0.1:18080 --connect-to localhost:443:127.0.0.1:18443 "$@"; }
 
 docker compose up -d --wait
 

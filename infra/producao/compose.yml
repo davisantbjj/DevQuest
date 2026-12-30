@@ -17,9 +17,10 @@ services:
     environment:
       DOMAIN: ${DOMAIN:?preencha DOMAIN no .env}
     ports:
-      - "80:80"
-      - "443:443"
-      - "443:443/udp"
+      # Só o teste troca estas portas: o certificado e o HTTPS dependem da 80 e da 443.
+      - "${HTTP_PORT:-80}:80"
+      - "${HTTPS_PORT:-443}:443"
+      - "${HTTPS_PORT:-443}:443/udp"
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
       # Guarda o certificado: sem este volume, cada recriação pediria outro.
