@@ -1,5 +1,5 @@
 # O contexto do build é a raiz do repositório, por causa dos pacotes compartilhados.
-FROM node:24-alpine AS build
+FROM --platform=$BUILDPLATFORM node:24-alpine AS build
 WORKDIR /src
 COPY package.json package-lock.json tsconfig.base.json ./
 COPY apps/web/package.json apps/web/

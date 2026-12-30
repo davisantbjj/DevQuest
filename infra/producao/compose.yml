@@ -1,0 +1,103 @@
+# Produção em uma máquina só. O passo a passo está no README.md desta pasta.
+name: devquest
+
+x-common: &common
+  restart: unless-stopped
+  logging:
+    driver: json-file
+    options:
+      max-size: 10m
+      max-file: "5"
+
+services:
+  # A única porta de entrada. Cuida do certificado HTTPS sozinho.
+  proxy:
+    <<: *common
+    image: caddy:2-alpine
+    environment:
+      DOMAIN: ${DOMAIN:?preencha DOMAIN no .env}
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      # Guarda o certificado: sem este volume, cada recriação pediria outro.
+      - proxy-data:/data
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:2019/config/"]
+      interval: 10s
+      timeout: 3s
+      retries: 10
+
+  web:
+    <<: *common
+    image: ghcr.io/davisantbjj/devquest-web:${DEVQUEST_VERSION:-main}
+    build:
+      context: ../..
+      dockerfile: apps/web/Dockerfile
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1/"]
+      interval: 10s
+      timeout: 3s
+      retries: 10
+
+  api:
+    <<: *common
+    image: ghcr.io/davisantbjj/devquest-api:${DEVQUEST_VERSION:-main}
+    build: ../../apps/api
+    mem_limit: ${API_MEMORY:-1g}
+    # Tempo para terminar os pedidos e e-mails em andamento.
+    stop_grace_period: 40s
+    environment:
+      DB_HOST: db
+      DB_PASSWORD: ${POSTGRES_PASSWORD:?preencha POSTGRES_PASSWORD no .env}
+      WEB_URL: https://${DOMAIN}
+      SMTP_HOST: ${SMTP_HOST:-localhost}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_USERNAME: ${SMTP_USERNAME:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      SMTP_AUTH: "true"
+      SMTP_STARTTLS: "true"
+      MAIL_FROM: ${MAIL_FROM:-DevQuest <nao-responda@${DOMAIN}>}
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
+      ALLOW_SELF_REVIEW: ${ALLOW_SELF_REVIEW:-true}
+      ERASE_AGAIN: ${ERASE_AGAIN:-}
+      ASSETS_DIR: /data/assets
+      LOGGING_STRUCTURED_FORMAT_CONSOLE: ecs
+    volumes:
+      - asset-data:/data/assets
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/api/actuator/health"]
+      interval: 10s
+      timeout: 6s
+      retries: 20
+      start_period: 60s
+
+  # Sem porta aberta: só a API chega ao banco.
+  db:
+    <<: *common
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: devquest
+      POSTGRES_USER: devquest
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    stop_grace_period: 60s
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h localhost -U devquest -d devquest"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+volumes:
+  proxy-data:
+  asset-data:
+  db-data:

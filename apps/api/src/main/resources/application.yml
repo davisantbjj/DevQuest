@@ -93,3 +93,5 @@ devquest:
   admin:
     email: ${ADMIN_EMAIL:}
     password: ${ADMIN_PASSWORD:}
+  # Contas a excluir de novo depois de restaurar uma cópia de segurança. Preenchido por infra/producao/restaurar.sh.
+  erase-again: ${ERASE_AGAIN:}

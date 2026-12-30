@@ -97,6 +97,10 @@ Para parar, use `docker compose down`. Para apagar também os dados do banco e a
 
 Se uma porta já estiver em uso, copie `.env.example` para `.env` e troque o número. As senhas desse arquivo são só para desenvolvimento.
 
+## Pôr no ar
+
+O passo a passo para um servidor, com HTTPS, e-mail, cópias de segurança e avisos, está em [infra/producao](infra/producao/README.md).
+
 ## Programar
 
 Instale o [JDK 25](https://adoptium.net/temurin/releases/?version=25) e o [Node.js 24](https://nodejs.org). O Maven vem junto, pelo `mvnw`. No Windows, troque `./mvnw` por `mvnw.cmd`.
@@ -145,7 +149,7 @@ Antes do primeiro teste de navegador, rode `npx playwright install chromium`. O 
 | `apps/api` | API em Java 25 e Spring Boot |
 | `apps/web` | Tela em React e TypeScript |
 | `packages/api-contracts` | `openapi.yaml`, o contrato da API, e o cliente TypeScript gerado dele |
-| `infra` | Configuração do nginx |
+| `infra` | Configuração do nginx e [arquivos de produção](infra/producao/README.md) |
 | `docs/architecture` | [Decisões técnicas](docs/architecture/README.md) |
 | `docs/uml` | [Diagramas, casos de uso e histórias](docs/uml/README.md) |
 

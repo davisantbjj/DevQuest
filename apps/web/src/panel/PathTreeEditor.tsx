@@ -435,16 +435,29 @@ function RenameForm({ pathId, kind, item, onClose }: RenameFormProps) {
   );
 }
 
+/**
+ * O campo esvazia ao enviar, e não quando a API responde: com a rede lenta, isso apagaria o título seguinte, que a
+ * pessoa já está digitando. Se a API recusar, o texto volta.
+ */
+function useNewTitle(pathId: string, create: (body: { title: string }) => Promise<unknown>) {
+  const [title, setTitle] = useState("");
+  const { mutateAsync, error, isPending } = usePathChange(pathId, create);
+  const submit = () => {
+    setTitle("");
+    mutateAsync({ title }).catch(() => setTitle((typed) => typed || title));
+  };
+  return { title, setTitle, submit, error, pending: isPending && !title };
+}
+
 /** Cria uma unidade no módulo ou, sem ele, um módulo na trilha. O foco continua no campo, para criar vários. */
 function AddItem({ pathId, module }: { pathId: string; module?: Item }) {
-  const [title, setTitle] = useState("");
-  const { mutate, error, isPending } = usePathChange(pathId, (body: { title: string }) =>
+  const { title, setTitle, submit, error, pending } = useNewTitle(pathId, (body) =>
     module
       ? unwrap(api.POST("/admin/modules/{id}/units", { params: { path: { id: module.id } }, body }))
       : unwrap(api.POST("/admin/learning-paths/{id}/modules", { params: { path: { id: pathId } }, body })),
   );
   return (
-    <Form error={error} pending={isPending} onSubmit={() => mutate({ title }, { onSuccess: () => setTitle("") })}>
+    <Form error={error} pending={pending} onSubmit={submit}>
       <TextField
         label={module ? `Nova unidade em ${module.title}` : "Novo módulo"}
         name="title"
@@ -453,7 +466,7 @@ function AddItem({ pathId, module }: { pathId: string; module?: Item }) {
         onChange={(event) => setTitle(event.target.value)}
         error={fieldError(error, "title")}
         addon={
-          <Button type="submit" variant="secondary" pending={isPending}>
+          <Button type="submit" variant="secondary" pending={pending}>
             Criar
           </Button>
         }
@@ -465,8 +478,7 @@ function AddItem({ pathId, module }: { pathId: string; module?: Item }) {
 /** O campo só aparece quando a pessoa pede, para a lista não ficar cheia de campos vazios. */
 function AddLesson({ pathId, unit }: { pathId: string; unit: Item }) {
   const [open, setOpen] = useState(false);
-  const [title, setTitle] = useState("");
-  const { mutate, error, isPending } = usePathChange(pathId, (body: { title: string }) =>
+  const { title, setTitle, submit, error, pending } = useNewTitle(pathId, (body) =>
     unwrap(api.POST("/admin/units/{id}/lessons", { params: { path: { id: unit.id } }, body })),
   );
   if (!open) {
@@ -477,7 +489,7 @@ function AddLesson({ pathId, unit }: { pathId: string; unit: Item }) {
     );
   }
   return (
-    <Form error={error} pending={isPending} onSubmit={() => mutate({ title }, { onSuccess: () => setTitle("") })}>
+    <Form error={error} pending={pending} onSubmit={submit}>
       <TextField
         label={`Título da nova lição em ${unit.title}`}
         name="title"
@@ -487,7 +499,7 @@ function AddLesson({ pathId, unit }: { pathId: string; unit: Item }) {
         onChange={(event) => setTitle(event.target.value)}
         error={fieldError(error, "title")}
         addon={
-          <Button type="submit" variant="secondary" pending={isPending}>
+          <Button type="submit" variant="secondary" pending={pending}>
             Criar
           </Button>
         }

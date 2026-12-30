@@ -16,6 +16,7 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.context.request.WebRequest;
 import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
+import org.springframework.web.util.DisconnectedClientHelper;
 
 /** Converte todo erro da API no formato {@code Problem} do openapi.yaml (RFC 9457). */
 @RestControllerAdvice
@@ -64,7 +65,7 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
 
     @ExceptionHandler(Exception.class)
     ResponseEntity<Object> handleUnexpected(Exception ex) {
-        log.error("Erro não tratado", ex);
+        logUnexpected(ex);
         return respond(problem(HttpStatus.INTERNAL_SERVER_ERROR), new HttpHeaders());
     }
 
@@ -85,9 +86,16 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
     protected ResponseEntity<Object> handleExceptionInternal(
             Exception ex, Object body, HttpHeaders headers, HttpStatusCode status, WebRequest request) {
         if (status.is5xxServerError()) {
-            log.error("Erro não tratado", ex);
+            logUnexpected(ex);
         }
         return respond(problem(status), headers);
+    }
+
+    /** Quem sai da página antes de a resposta terminar também cai aqui, e não há o que investigar. */
+    private static void logUnexpected(Exception ex) {
+        if (!DisconnectedClientHelper.isClientDisconnectedException(ex)) {
+            log.error("Erro não tratado", ex);
+        }
     }
 
     private static ProblemDetail problem(HttpStatusCode status) {

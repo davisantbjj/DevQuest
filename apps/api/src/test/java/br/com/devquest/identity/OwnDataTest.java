@@ -18,6 +18,7 @@ import com.jayway.jsonpath.JsonPath;
 import jakarta.servlet.http.Cookie;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
@@ -67,6 +68,12 @@ class OwnDataTest {
 
     @Autowired
     private JdbcClient jdbc;
+
+    @Autowired
+    private OwnData ownData;
+
+    @Autowired
+    private Sessions sessions;
 
     /** Uma tabela nova ligada à pessoa quebra este teste até alguém decidir o que acontece com ela. */
     @Test
@@ -137,6 +144,24 @@ class OwnDataTest {
         assertThat(jdbc.sql("SELECT action FROM audit_logs WHERE target_id = ?::uuid ORDER BY created_at").param(id)
                 .query(String.class).list()).containsExactly("USER_BLOCKED", "USER_DELETED");
         assertThat(inbox.to(email, 2).getLast().getSubject()).contains("excluída");
+    }
+
+    /** Uma cópia de segurança restaurada traz a conta de volta; a API refaz a exclusão ao subir. */
+    @Test
+    void refazAExclusaoDepoisDeUmaRestauracao() throws Exception {
+        String email = accounts.registerActive();
+        Cookie session = accounts.session(email);
+        UUID id = UUID.fromString(JsonPath.read(LessonFlow.body(accounts.me(session)), "$.id"));
+        var restored = new RestoredAccounts(ownData, sessions, Set.of(id, UUID.randomUUID()));
+
+        restored.run(null);
+        restored.run(null);
+
+        accounts.me(session).andExpect(status().isUnauthorized());
+        assertThat(jdbc.sql("SELECT status FROM users WHERE id = ? AND email IS NULL").param(id)
+                .query(String.class).single()).isEqualTo("DELETED");
+        assertThat(jdbc.sql("SELECT action FROM audit_logs WHERE target_id = ?").param(id)
+                .query(String.class).list()).containsExactly("USER_DELETED");
     }
 
     @Test
